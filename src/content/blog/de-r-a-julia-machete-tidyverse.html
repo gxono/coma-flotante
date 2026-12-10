@@ -1,0 +1,210 @@
+---
+title: "De R a Julia: un machete para quien viene del tidyverse"
+description: "Lo esencial de un machete para pasar del tidyverse a DataFrames.jl: los verbos con otros nombres, el punto del broadcasting, el mini-lenguaje de pares, ByRow, missing en lugar de NA y DataFramesMeta para traducir casi línea por línea."
+pubDate: 2026-06-24
+tags: ["Julia", "R"]
+---
+<p>Este post sale de un machete que armé para estudiantes y colegas que vienen de R y se encuentran con Julia. El machete es largo: recorre dplyr, tidyr, purrr, stringr y forcats, sección por sección, con el código de R a la izquierda y el de Julia a la derecha. Aquí no vamos a recorrerlo entero. Veamos, en cambio, lo esencial: las pocas ideas que, una vez entendidas, hacen que el resto se lea solo.</p>
+
+<p>Para los ejemplos usemos un pequeño registro de ventas (con un precio faltante, porque nunca falta un precio faltante):</p>
+
+<pre><code class="language-r">library(dplyr)
+
+ventas &lt;- tribble(
+  ~region, ~producto,  ~cantidad, ~precio, ~costo,
+  "Norte", "yerba",    10,        2500,    1800,
+  "Norte", "mate",      3,        9000,    6000,
+  "Sur",   "yerba",     8,        2600,    1900,
+  "Sur",   "bombilla",  5,        NA,      2000,
+  "Sur",   "mate",      2,        8500,    5500)</code></pre>
+
+<pre><code class="language-julia">using DataFrames, DataFramesMeta, Chain, Statistics, StatsBase
+
+ventas = DataFrame(
+    region   = ["Norte", "Norte", "Sur", "Sur", "Sur"],
+    producto = ["yerba", "mate", "yerba", "bombilla", "mate"],
+    cantidad = [10, 3, 8, 5, 2],
+    precio   = [2500.0, 9000.0, 2600.0, missing, 8500.0],
+    costo    = [1800.0, 6000.0, 1900.0, 2000.0, 5500.0])</code></pre>
+
+<h2>Los mismos verbos, con otros nombres</h2>
+
+<p>La primera impresión suele ser de desconcierto: <code>groupby</code>, <code>combine</code> y <code>transform</code> donde uno esperaba <code>group_by</code>, <code>summarise</code> y <code>mutate</code>. Pues bien, los verbos son prácticamente los mismos; cambian los nombres.</p>
+
+<table><tbody>
+<tr><th>dplyr</th><th>DataFrames.jl</th></tr>
+<tr><td><code>filter</code></td><td><code>subset</code></td></tr>
+<tr><td><code>select</code></td><td><code>select</code></td></tr>
+<tr><td><code>mutate</code></td><td><code>transform</code></td></tr>
+<tr><td><code>group_by</code></td><td><code>groupby</code></td></tr>
+<tr><td><code>summarise</code></td><td><code>combine</code></td></tr>
+<tr><td><code>arrange</code></td><td><code>sort</code></td></tr>
+<tr><td><code>n()</code></td><td><code>nrow</code></td></tr>
+<tr><td><code>|&gt;</code> o <code>%&gt;%</code></td><td><code>@chain</code> (del paquete Chain.jl)</td></tr>
+</tbody></table>
+
+<p>Notemos también que las columnas se nombran con <em>símbolos</em>: <code>:precio</code> en lugar de <code>precio</code>. Los dos puntos distinguen el nombre de la columna de su contenido, que en R se resuelve con la evaluación no estándar del tidyverse.</p>
+
+<h2>Antes que nada, el punto</h2>
+
+<p>En R todo está vectorizado: <code>x^2</code>, <code>log(x)</code> y <code>x &gt; 0</code> operan elemento a elemento sin que nadie lo pida. En Julia no. Si <code>v</code> es un vector, <code>v^2</code> da un error, porque elevar un vector al cuadrado no tiene sentido matemático. Para aplicar una operación a cada elemento se agrega un punto:</p>
+
+<pre><code class="language-julia">v = [1, 2, 3]
+
+v^2       # ERROR: MethodError
+v .^ 2    # [1, 4, 9]
+v .&gt; 1    # [false, true, true]
+log.(v)   # log aplicado a cada elemento</code></pre>
+
+<p>Esto se llama <em>broadcasting</em>, y conviene tenerlo presente desde el principio: en un momento va a reaparecer donde menos se lo espera.</p>
+
+<h2>El mini-lenguaje de pares</h2>
+
+<p>El corazón de DataFrames.jl es una notación con la flecha <code>=&gt;</code>, que en Julia construye un par (un <code>Pair</code>). Una operación se escribe así:</p>
+
+<pre><code class="language-julia">columna =&gt; función =&gt; nombre_del_resultado</code></pre>
+
+<p>Es decir: qué entra, qué se le hace y cómo se llama lo que sale. Por ejemplo, el total vendido por región:</p>
+
+<pre><code class="language-r">ventas |&gt;
+  group_by(region) |&gt;
+  summarise(n = n(), total = sum(cantidad))</code></pre>
+
+<pre><code class="language-julia">combine(groupby(ventas, :region), nrow =&gt; :n, :cantidad =&gt; sum =&gt; :total)</code></pre>
+
+<pre class="output"><code>2×3 DataFrame
+ Row │ region  n      total
+     │ String  Int64  Int64
+─────┼──────────────────────
+   1 │ Norte       2     13
+   2 │ Sur         3     15</code></pre>
+
+<p>Si omitimos el nombre del resultado, DataFrames lo arma solo: <code>:cantidad =&gt; sum</code> produce una columna llamada <code>cantidad_sum</code>.</p>
+
+<p>Ahora bien, ¿qué recibe la función? El vector completo. <code>sum</code> recibe toda la columna <code>cantidad</code> (de cada grupo) y devuelve un número. Y si a la izquierda de la flecha ponemos varias columnas, la función las recibe a todas juntas, como argumentos:</p>
+
+<pre><code class="language-julia">combine(ventas, [:cantidad, :costo] =&gt; cor)   # cor(cantidad, costo): -0.847</code></pre>
+
+<h2><code>across</code> sin <code>across</code></h2>
+
+<p>¿Y si queremos aplicar la misma función a varias columnas por separado? En dplyr está <code>across</code>. En DataFrames.jl no hay una función especial: alcanza con el punto del broadcasting, aplicado a la flecha.</p>
+
+<pre><code class="language-julia">[:precio, :costo] .=&gt; mean
+# [:precio =&gt; mean, :costo =&gt; mean]</code></pre>
+
+<p>Esto es Julia común y corriente, sin nada de DataFrames: <code>.=&gt;</code> arma un vector de pares, uno por columna. Lo que le da el sentido de "aplicar a cada columna" es que <code>transform</code>, <code>select</code> y <code>combine</code> aceptan vectores de pares. Así, estandarizar dos columnas queda:</p>
+
+<pre><code class="language-r">ventas |&gt;
+  mutate(across(c(cantidad, costo), ~ scale(.x)[, 1], .names = "{.col}_z"))</code></pre>
+
+<pre><code class="language-julia">transform(ventas, [:cantidad, :costo] .=&gt; zscore .=&gt; [:cantidad_z, :costo_z])</code></pre>
+
+<p>La diferencia entre <code>=&gt;</code> y <code>.=&gt;</code> es la misma que entre llamar a la función una vez con todas las columnas o una vez por columna: <code>[:cantidad, :costo] =&gt; cor</code> es <code>cor(cantidad, costo)</code>, mientras que <code>[:cantidad, :costo] .=&gt; mean</code> es <code>mean(cantidad)</code> y, por otro lado, <code>mean(costo)</code>.</p>
+
+<h2>Fila por fila: <code>ByRow</code></h2>
+
+<p>Que la función reciba el vector completo tiene una consecuencia. En R escribimos <code>mutate(gasto = cantidad * costo)</code> y funciona, porque <code>*</code> está vectorizado. En Julia, <code>[:cantidad, :costo] =&gt; (*)</code> intenta multiplicar dos vectores como matrices, y falla. Para operar fila por fila se envuelve la función en <code>ByRow</code>:</p>
+
+<pre><code class="language-r">ventas |&gt; mutate(gasto = cantidad * costo)</code></pre>
+
+<pre><code class="language-julia">transform(ventas, [:cantidad, :costo] =&gt; ByRow(*) =&gt; :gasto)</code></pre>
+
+<p>Lo mismo para filtrar: <code>subset</code> espera un vector de verdaderos y falsos, así que la condición también va con <code>ByRow</code>:</p>
+
+<pre><code class="language-julia">subset(ventas, :cantidad =&gt; ByRow(&gt;(4)))   # filter(ventas, cantidad &gt; 4)</code></pre>
+
+<p>(<code>&gt;(4)</code> es la función "mayor que 4". En Julia, los operadores también son funciones, y se pueden pasar como cualquier otra.)</p>
+
+<h2><code>missing</code> en lugar de <code>NA</code></h2>
+
+<p>El <code>NA</code> de R se llama <code>missing</code> en Julia, y se propaga igual: <code>sum([1, missing, 3])</code> da <code>missing</code>. La diferencia está en cómo se lo esquiva. No hay un <code>na.rm = TRUE</code>; en su lugar, <code>skipmissing</code> envuelve el vector y lo recorre salteando los faltantes. Veamos el precio medio por región:</p>
+
+<pre><code class="language-julia">combine(groupby(ventas, :region), :precio =&gt; mean =&gt; :precio_medio)</code></pre>
+
+<pre class="output"><code>2×2 DataFrame
+ Row │ region  precio_medio
+     │ String  Float64?
+─────┼──────────────────────
+   1 │ Norte         5750.0
+   2 │ Sur        missing</code></pre>
+
+<p>La bombilla sin precio arrastró a todo el Sur. Para que no lo haga, componemos <code>mean</code> con <code>skipmissing</code> mediante <code>∘</code>, el operador de composición de funciones:</p>
+
+<pre><code class="language-julia">combine(groupby(ventas, :region), :precio =&gt; mean ∘ skipmissing =&gt; :precio_medio)</code></pre>
+
+<pre class="output"><code>2×2 DataFrame
+ Row │ region  precio_medio
+     │ String  Float64
+─────┼──────────────────────
+   1 │ Norte         5750.0
+   2 │ Sur           5550.0</code></pre>
+
+<p>Un detalle más, que tiene que ver con los tipos. En Julia, una columna que puede tener faltantes es de otro tipo: <code>precio</code> no es un vector de <code>Float64</code> sino de <code>Union{Missing, Float64}</code> (el signo de pregunta en <code>Float64?</code>). Por eso, el equivalente de <code>across(where(is.numeric))</code> tiene una trampa:</p>
+
+<pre><code class="language-julia">names(ventas, Number)                   # ["cantidad", "costo"]
+names(ventas, Union{Missing, Number})   # ["cantidad", "precio", "costo"]</code></pre>
+
+<p>Con el primero, el precio desaparece de la selección sin aviso. Bueno, desaparece porque tiene un faltante, que es justamente lo que el tipo dice.</p>
+
+<h2>DataFramesMeta: casi línea por línea</h2>
+
+<p>Si todo esto parece mucha flecha, existe DataFramesMeta.jl, que agrega macros para escribir las expresiones como en dplyr. Las más usadas:</p>
+
+<table><tbody>
+<tr><th>DataFramesMeta</th><th>Equivale a</th><th>Análoga a</th></tr>
+<tr><td><code>@rsubset</code></td><td><code>subset</code> + <code>ByRow</code></td><td><code>filter</code></td></tr>
+<tr><td><code>@rtransform</code></td><td><code>transform</code> + <code>ByRow</code></td><td><code>mutate</code></td></tr>
+<tr><td><code>@by</code></td><td><code>groupby</code> + <code>combine</code></td><td><code>group_by</code> + <code>summarise</code></td></tr>
+<tr><td><code>@orderby</code></td><td><code>sort</code></td><td><code>arrange</code></td></tr>
+</tbody></table>
+
+<p>La <code>r</code> de <code>@rsubset</code> y <code>@rtransform</code> es de <em>row</em>: la expresión se escribe para una fila, como en <code>mutate</code>. Comparemos un análisis completo en las tres versiones: las ventas de más de dos unidades, su margen y el margen medio por región.</p>
+
+<pre><code class="language-r">ventas |&gt;
+  filter(cantidad &gt; 2) |&gt;
+  mutate(margen = precio - costo) |&gt;
+  group_by(region) |&gt;
+  summarise(n = n(), margen_medio = mean(margen, na.rm = TRUE))</code></pre>
+
+<pre><code class="language-julia">@chain ventas begin
+    @rsubset :cantidad &gt; 2
+    @rtransform :margen = :precio - :costo
+    @by :region begin
+        :n = length(:producto)
+        :margen_medio = mean(skipmissing(:margen))
+    end
+end</code></pre>
+
+<pre><code class="language-julia">@chain ventas begin
+    subset(:cantidad =&gt; ByRow(&gt;(2)))
+    transform([:precio, :costo] =&gt; ByRow(-) =&gt; :margen)
+    groupby(:region)
+    combine(nrow =&gt; :n, :margen =&gt; mean ∘ skipmissing =&gt; :margen_medio)
+end</code></pre>
+
+<pre class="output"><code>2×3 DataFrame
+ Row │ region  n      margen_medio
+     │ String  Int64  Float64
+─────┼─────────────────────────────
+   1 │ Norte       2        1850.0
+   2 │ Sur         2         700.0</code></pre>
+
+<p>Las dos versiones de Julia dan exactamente el mismo resultado, y se pueden mezclar dentro del mismo <code>@chain</code>. <code>@chain</code> cumple el papel del pipe: pasa el resultado de cada línea como primer argumento de la siguiente.</p>
+
+<h2>Un signo de exclamación</h2>
+
+<p>Una última convención, que aparece en toda la API. En R, las funciones nunca modifican su argumento: <code>sort(x)</code> devuelve una copia ordenada y <code>x</code> queda como estaba. En Julia hay dos versiones, y las que modifican el argumento terminan en <code>!</code>:</p>
+
+<pre><code class="language-julia">w = [3, 1, 2]
+sort(w)     # devuelve [1, 2, 3]; w sigue siendo [3, 1, 2]
+sort!(w)    # ahora w es [1, 2, 3]</code></pre>
+
+<p>Lo mismo con los data frames: <code>transform!</code>, <code>select!</code>, <code>subset!</code>, <code>dropmissing!</code>. Las versiones sin <code>!</code> se comportan como en R; las otras ahorran la copia. El signo no es decorativo: avisa que el argumento no va a salir igual que como entró.</p>
+
+<h2>Para terminar</h2>
+
+<p>Con esto (los nombres de los verbos, el punto, los pares, <code>ByRow</code>, <code>skipmissing</code> y el <code>!</code>) se puede leer buena parte del código de DataFrames.jl que anda por ahí. El machete sigue con todo lo demás: <code>pivot_longer</code> y <code>pivot_wider</code>, joins, las funciones de purrr, expresiones regulares y factores con CategoricalArrays.jl.</p>
+
+<p>Una aclaración, para quien quiera ir todavía más cerca de R: existe <a href="https://github.com/TidierOrg/Tidier.jl">Tidier.jl</a>, que reimplementa en Julia la sintaxis del tidyverse, con <code>@filter</code>, <code>@mutate</code>, <code>@group_by</code> y <code>@summarize</code>. Funciona sobre DataFrames.jl, que sigue siendo el estándar, y por eso el machete se queda con DataFrames.</p>
+
+<p>Para practicar, el camino más directo es tomar un análisis que ya sepan hacer en R y rehacerlo en Julia: primero con DataFramesMeta, para que la traducción sea casi literal, y después con los pares, cuando la lógica ya resulte familiar. Y si en algún momento un promedio da <code>missing</code>... ya saben dónde buscar a la bombilla.</p>
