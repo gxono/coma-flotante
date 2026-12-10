@@ -15,7 +15,7 @@ import { createHighlighter, type Highlighter } from 'shiki';
 import YAML from 'yaml';
 
 // Lenguajes que Shiki colorea; los alias apuntan a uno de ellos.
-const LANGS = ['julia', 'r', 'python', 'latex', 'tex', 'bash', 'toml', 'json', 'html', 'css', 'javascript'];
+const LANGS = ['julia', 'r', 'python', 'latex', 'tex', 'typst', 'bash', 'toml', 'json', 'html', 'css', 'javascript'];
 const ALIAS: Record<string, string> = { metapost: 'tex', metafun: 'tex', context: 'tex', mp: 'tex', jl: 'julia', py: 'python', sh: 'bash', js: 'javascript' };
 const THEMES = { light: 'github-light', dark: 'github-dark' };
 

@@ -1,0 +1,147 @@
+---
+title: "pgf-go: las novedades de 2026"
+description: "Un repaso por todo lo que trajo pgf-go este año: partidas SGF, problemas, capturas y territorio, diagramas dentro del texto, nuevos perfiles, diez idiomas y análisis de IA."
+pubDate: 2026-12-10
+tags: ["LaTeX", "Go"]
+---
+<p>Cuando salió la <a href="../pgf-go-diagramas-de-go-en-latex/">primera versión de pgf-go</a>, en marzo de 2025, cerré la entrada diciendo que leer archivos SGF quedaba "para más adelante". Pues bien, ese "más adelante" llegó este año, y no vino solo: entre octubre y noviembre salieron cuatro versiones (13, 23 y 30 de octubre, y 27 de noviembre) que cambiaron el paquete casi por completo. El changelog de 2026 tiene casi mil líneas, así que en esta entrada me voy a limitar a lo más importante. Quien quiera el detalle completo lo encuentra en <a href="https://ctan.org/pkg/pgf-go">CTAN</a>, junto con los manuales en español y en inglés (este último, finalmente, completo).</p>
+
+<h2>Primero, por dentro</h2>
+
+<p>El cambio menos visible es el que hizo posible todo lo demás: los cálculos se separaron del dibujo. Ahora pgf-go tiene un <em>núcleo de cálculo</em> que decide dónde va cada piedra, qué se captura y de quién es cada punto, y otra parte que solo se encarga de dibujar. Ese núcleo viene en dos sabores, uno en expl3 y otro en Lua, y se elige con la opción <code>kernel</code>:</p>
+
+<pre><code class="language-latex">\usepackage[kernel = lua]{pgf-go}</code></pre>
+
+<p>Por defecto se usa Lua con LuaLaTeX y expl3 con los otros motores. Ambos dibujan los mismos diagramas, pero lo que sigue (leer SGF, quitar piedras capturadas, encontrar el territorio) necesita LuaLaTeX. Es decir, pdfLaTeX sigue funcionando, pero se pierde la parte más divertida.</p>
+
+<h2>Partidas SGF</h2>
+
+<p>SGF es el formato en el que prácticamente todos los programas y servidores de Go guardan las partidas. pgf-go ahora las lee, y lo hace de varias maneras:</p>
+
+<ul>
+<li><code>\sgf</code> dibuja una partida (o parte de ella) dentro de un <code>goban</code>.</li>
+<li><code>\sgfinfo</code> y <code>\sgfcomment</code> escriben en el texto los datos y los comentarios del archivo: jugadores, komi, resultado...</li>
+<li><code>\sgfdiagrams</code> parte la partida en diagramas, como en los libros.</li>
+<li><code>\sgfanimation</code> la recorre jugada por jugada con el paquete <code>animate</code>.</li>
+</ul>
+
+<p>Por ejemplo, la partida entre Maeda Nobuaki y Segoe Kensaku de 1940, en diagramas de 50 jugadas, con las capturas resueltas y en una grilla de dos columnas:</p>
+
+<pre><code class="language-latex">\pgfgodefinesgf{game}{maeda-segoe.sgf}
+\pgfgoset{profile = yunzi, goban = {label = {at = {south, west}}}}
+
+\sgfdiagrams[step = 50, goban = {captures}, layout = {columns = 2, fit}]{game}</code></pre>
+
+<figure><img src="figura-1.png" alt="La partida Maeda–Segoe de 1940 en cinco diagramas de 19×19 numerados, con el resultado al final" loading="lazy"></figure>
+
+<p>Con <code>\pgfgodefinesgf</code> la ruta del archivo se escribe una sola vez y después alcanza con su nombre. Ahora bien, <code>\sgfdiagrams</code> hace bastante más que cortar la partida: dibuja las variantes como diagramas propios ("Diagrama 3a"), pone los comentarios debajo o al costado de cada tablero, escribe el resultado en palabras ("Black wins by resignation") y, si el archivo marca el territorio, el puntaje de cada jugador.</p>
+
+<p>Además, lee archivos en las codificaciones chinas, japonesas y coreanas (GBK, Big5, Shift_JIS, EUC-KR...), los diagramas en ASCII de Sensei's Library y, con el entorno <code>pgfgosgf</code>, archivos escritos dentro del mismo documento.</p>
+
+<h2>Problemas</h2>
+
+<p><code>\sgfproblem</code> dibuja un problema (un tsumego) a partir de un archivo SGF: el enunciado y un diagrama por cada línea de la solución. Con <code>game</code> se eligen varios problemas de una colección, con la misma sintaxis de rangos que las coordenadas. Así, una hoja de problemas del <em>Igo Hatsuyōron</em> sale con una sola macro:</p>
+
+<pre><code class="language-latex">\sgfproblem[
+	game = {1:3, 6, 7, 9:11},
+	to play = black,
+	comments = false,
+	layout = {columns = 4, fit}
+]{hatsuyoron.sgf}</code></pre>
+
+<figure><img src="figura-2.png" alt="Ocho problemas del Igo Hatsuyōron en una grilla de cuatro columnas, cada uno con la leyenda Black to play" loading="lazy"></figure>
+
+<p>Las soluciones pueden decir si son correctas o incorrectas (<code>verdict</code>), y con <code>hyperref</code> cada enunciado enlaza con su solución y viceversa (<code>links</code>). Ideal para armar un cuadernillo de ejercicios.</p>
+
+<h2>Capturas y territorio</h2>
+
+<p>Con la opción <code>captures</code>, las piedras capturadas desaparecen del tablero (o quedan atenuadas, según se prefiera). Y con <code>\territory{auto}</code> pgf-go encuentra el territorio de cada jugador; <code>\pgfgoscore</code> lo cuenta:</p>
+
+<pre><code class="language-latex">\begin{goban}[sgf size = game, captures]
+	\sgf[marks = false, numbers = false]{game}
+	\prisoner[w]{B3} % La piedra blanca muerta.
+	\territory{auto}
+\end{goban}
+
+Black \pgfgoscore{b}, White \pgfgoscore[komi = 6.5]{w}.
+Result in the file: \sgfinfo{game}{RE}.</code></pre>
+
+<figure><img src="figura-3.png" alt="Final de una partida de 7×7 con el territorio marcado y el recuento: negro 21, blanco 20.5" loading="lazy"></figure>
+
+<p>Las piedras muertas sí hay que indicarlas a mano: pgf-go cuenta, pero todavía no discute.</p>
+
+<h2>Diagramas dentro del texto</h2>
+
+<p>Esta es probablemente mi favorita. Un <code>goban</code> con nombre guarda todo lo que dibujó, y <code>\pgfgoview</code> muestra un punto o un rectángulo de ese tablero en medio de un párrafo. Como <code>\ref</code>, puede aparecer antes que el tablero al que se refiere (eso sí, hay que compilar dos veces):</p>
+
+<pre><code class="language-latex">\textbf{1.} The eye space of White is a bent three [...]:
+Black plays at the corner, \pgfgoview{one}{A1}.
+
+\begin{goban}[name = one]
+	\stones[w]{A:B3, B:C2, C1}
+	\stones[b]{A:C4, C3, D1:3}
+	\moves{A1}
+\end{goban}</code></pre>
+
+<figure><img src="figura-4.png" alt="Un párrafo con respuestas a tres problemas, con piedras numeradas dentro del texto, y los tres tableros debajo" loading="lazy"></figure>
+
+<p>Para una piedra suelta, sin tablero, está <code>\pgfgostone</code>. Con <code>goban/export</code> y <code>\pgfgoimport</code>, además, un tablero puede viajar de un documento a otro.</p>
+
+<h2>Más coordenadas</h2>
+
+<p>La sintaxis de coordenadas de la primera versión era, digamos, generosa. Pues bien, ahora lo es todavía más:</p>
+
+<ul>
+<li><code>A1 -- E6</code> ya no tiene que ser horizontal ni vertical: pone una piedra por fila (o por columna) sobre el punto más cercano a la recta.</li>
+<li><code>A1 -|- E6</code> y <code>A1 |-| E6</code> arman escaleras conectadas.</li>
+<li><code>A1:C3</code> es un rectángulo, con la misma escritura que <code>partial</code>.</li>
+<li><code>shift = {columnas, filas}</code> mueve las coordenadas de un comando: un mismo patrón, guardado en una macro, va a cualquier parte del tablero.</li>
+<li>Dentro de un <code>goban</code>, <code>(go cs:C3)</code> es la intersección C3 para cualquier comando de TikZ.</li>
+<li>Hay flechas y líneas (<code>\arrow</code> y <code>\line</code>), rectas o curvas.</li>
+</ul>
+
+<p>Con todo esto, una escalera (un <em>shicho</em>) se escribe dando solo los extremos de cada tramo:</p>
+
+<pre><code class="language-latex">\begin{goban}
+	\stones[w]{D4 -|- F6 -- G6}
+	\stones[b]{C4, D3, D5 -- F7, E3 -- G5}
+	\arrow{G6}{I8}
+\end{goban}</code></pre>
+
+<figure><img src="figura-5.png" alt="Una escalera en un tablero de 9×9: las piedras blancas en zigzag perseguidas por las negras, con una flecha roja hacia la esquina" loading="lazy"></figure>
+
+<h2>Perfiles nuevos</h2>
+
+<p>A los perfiles de la primera versión (el predeterminado, <code>pgfgo</code>, <code>pgfgosmooth</code> y <code>wain</code>) se sumaron cinco: <code>shell</code>, <code>yunzi</code> y <code>baduktv</code>, que dibujan las piedras y el tablero con imágenes (las piedras blancas de <code>shell</code> incluso tienen sus vetas, giradas un poco al azar), y <code>simple</code> y <code>draft</code>, en blanco y negro, pensados para imprimir. Sí, el paquete que nació para dejar atrás los tableros en blanco y negro ahora tiene dos perfiles en blanco y negro. Pero son <em>opcionales</em>.</p>
+
+<figure><img src="figura-6.png" alt="La misma posición de 9×9 dibujada con los nueve perfiles del paquete" loading="lazy"></figure>
+
+<p>Además, cualquiera puede usar sus propias imágenes para las piedras, el fondo, la cuadrícula, los hoshi, las sombras y los brillos, rellenar con tramas de TikZ (<code>fill/pattern</code>) o definir marcas nuevas con <code>\pgfgodefinemark</code>.</p>
+
+<h2>Diez idiomas</h2>
+
+<p>Los textos que escribe el paquete (las leyendas de los diagramas, el resultado, las notas como "3 en 1") están traducidos a diez idiomas: inglés, español, francés, alemán, portugués, italiano, japonés, chino, coreano y esperanto. Siguen el idioma de babel o polyglossia, y las coordenadas del borde también pueden ir al estilo japonés o chino, con kanji:</p>
+
+<figure><img src="figura-7.png" alt="Una partida corta en un tablero de 7×7 con coordenadas en kanji, leyendas y comentarios en japonés" loading="lazy"></figure>
+
+<p>Lo del esperanto no lo voy a justificar.</p>
+
+<h2>Tableros raros</h2>
+
+<p>Para quien quiera salirse del 19×19: <code>goban/blank</code> quita intersecciones del tablero (y así se arma un tablero en forma de cruz), después de la Z vienen las columnas AA, AB..., y el borde de la cuadrícula puede ir más grueso o en otro color.</p>
+
+<figure><img src="figura-8.png" alt="Tres tableros poco comunes: uno en forma de cruz, uno con letras minúsculas y borde grueso, y uno muy ancho con columnas AA a AE" loading="lazy"></figure>
+
+<h2>Análisis de IA</h2>
+
+<p>La última versión, la del 27 de noviembre, lee el análisis que KaTrain, Lizzie, q5Go, Sabaki y Ogatak guardan en el archivo SGF. Con eso pgf-go puede dibujar las jugadas candidatas del motor, su línea, de quién es cada punto según el motor, el gráfico de porcentaje de victoria de toda la partida (<code>\sgfgraph</code>) y diagramas con los peores errores, cada uno con la línea que proponía la IA en su lugar. Esta parte merece una entrada propia, con una partida analizada de verdad.</p>
+
+<h2>Y además, más rápido</h2>
+
+<p>Con tanto agregado era de esperar que el paquete se pusiera lento. No fue así: un tablero de 19×19 lleno ahora compila en un tercio del tiempo con LuaLaTeX, y los 900 problemas de una colección de Cho Chikun pasaron de 214 a unos 85 segundos. Y con la opción <code>pages</code>, cada <code>goban</code> del documento puede salir como una imagen suelta (SVG, PNG o PDF), lista para usar en una página web.</p>
+
+<h2>Para cerrar</h2>
+
+<p>En la primera entrada decía que escribir una partida de 19×19 coordenada por coordenada requería paciencia. Hoy alcanza con una línea y un archivo SGF. La paciencia, por suerte o por desgracia, la sigue poniendo el que juega.</p>
+
+<p>¿Y ahora qué? Si todo va bien, el año que viene quizá llegue la versión 1.0, con la que pienso dar por terminado el proyecto. Voluntariamente, quiero decir: la decisión es mía. Claro que los bugs pueden opinar lo contrario... y suelen tener la última palabra.</p>

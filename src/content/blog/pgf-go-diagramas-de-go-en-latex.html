@@ -1,0 +1,135 @@
+---
+title: "pgf-go: diagramas de Go en LaTeX"
+description: "Presentación de pgf-go, un paquete para dibujar tableros y posiciones de Go con PGF/TikZ: perfiles de estilo y una sintaxis compacta para las coordenadas."
+pubDate: 2025-03-07
+tags: ["LaTeX", "Go"]
+---
+<p>Hoy sale la primera versión de <a href="https://ctan.org/pkg/pgf-go"><strong>pgf-go</strong></a>, un paquete de LaTeX para dibujar tableros y posiciones de Go (weiqi, baduk, igo, según de qué lado del mar se lo mire). Todavía está en desarrollo, pero la sintaxis no va a cambiar.</p>
+
+<figure><img src="figura-1.png" alt="Fragmento de un tablero de 9×9 con esquina redondeada, piedras con sombra, marcas triangulares y círculos rojos" loading="lazy"></figure>
+
+<h2>¿Por qué otro paquete?</h2>
+
+<p>La respuesta corta es: frustración. Los paquetes que probé dibujan tableros en blanco y negro, ideales para imprimir... y bastante tristes en una diapositiva de <code>beamer</code> o en cualquier documento que uno quiera a color.</p>
+
+<p>Al principio, pgf-go iba a limitarse a eso: ponerle color a los tableros. Ahora bien, a medida que avanzaba lo empecé a pensar más como una interfaz para manejar <em>estilos</em> y <em>estados</em>, de manera de no repetir formato directo en cada diagrama. Por eso todo el paquete está organizado como un árbol de <em>keys</em>, al estilo de TikZ.</p>
+
+<p>En cuanto al nombre: las macros están escritas en PGF y en LaTeX3 (expl3), y el tablero se arma sobre un <code>tikzpicture</code>. Así, quien ya conozca TikZ puede usar sus propias herramientas dentro del tablero.</p>
+
+<h2>Lo básico</h2>
+
+<p>Comencemos por lo mínimo: cargar el paquete y abrir un entorno <code>goban</code>. Funciona con LaTeX y con LuaLaTeX, y carga TikZ y xparse por su cuenta. Por ahora, para instalarlo alcanza con copiar los archivos del paquete en la carpeta del documento.</p>
+
+<pre><code class="language-latex">\usepackage{pgf-go}
+
+\begin{document}
+\begin{goban}[9]
+	\stones[b]{C3}
+	\stones[w]{E5}
+\end{goban}
+\end{document}</code></pre>
+
+<p>Dentro del <code>goban</code> tenemos tres familias de macros:</p>
+
+<ul>
+<li><code>\stone</code> y <code>\stones</code> colocan piedras: <code>b</code> para las negras, <code>w</code> para las blancas, o neutras si no se indica nada.</li>
+<li><code>\moves</code> coloca jugadas numeradas, alternando los colores.</li>
+<li><code>\mark</code> y <code>\marks</code> agregan marcas: triángulos, círculos, cuadrados, secuencias de letras o números, o un texto cualquiera con <code>custom</code>.</li>
+</ul>
+
+<p>Con <code>partial</code> se dibuja solo una porción del tablero. La figura del comienzo se hizo así:</p>
+
+<pre><code class="language-latex">\pgfgouseprofile{pgfgosmooth}
+\begin{goban}[9, partial = {from = A2 to H9}]
+	\stones{A7,B6,C8,C7}
+	\stones[mark=triangle]{D6,D5,D4}
+	\stones[w]{C3,C4,C5,C6,D7,E7,E6}
+	\stone[w, mark = {custom = 1}]{E3}
+	\marks[circle, line = {color = red!80!black}]{D3,E4,E5}
+\end{goban}</code></pre>
+
+<h2>Coordenadas a montones</h2>
+
+<p>Escribir las coordenadas de una posición una por una es tedioso, y en un tablero de 19×19 lo es todavía más. Por eso las macros en plural (<code>\stones</code>, <code>\moves</code>, <code>\marks</code>) aceptan una sintaxis que algunos van a encontrar familiar:</p>
+
+<ul>
+<li><code>B2:4</code> es el segmento vertical de B2 a B4, y <code>A:E5</code> el horizontal de A5 a E5.</li>
+<li><code>A1 -| D3</code> va de A1 a D1 y después sube hasta D3. Quien use TikZ reconocerá el operador <code>-|</code>: la idea es de ahí, y la tomé prestada sin pedir permiso. También existen <code>|-</code> y <code>--</code>, y todos se pueden encadenar.</li>
+<li><code>A1 R E6</code> es un rectángulo relleno, y <code>A1 r E6</code> solo su contorno.</li>
+<li><code>A[1:3, 5]</code> y <code>[A, C, E:G]12</code> factorizan la letra o el número, como en un producto cartesiano. Existe incluso un producto cartesiano sin restricciones, <code>[A, D:F][2, 5, 7:9]</code>, que es más un capricho que otra cosa: claro está que nadie abstrae tanto al momento de poner piedras.</li>
+</ul>
+
+<p>Además, el <code>;</code> alterna entre un grupo <em>aditivo</em> y uno <em>sustractivo</em>: lo que viene después del punto y coma se resta de lo anterior. Es decir, en lugar de describir una forma pieza por pieza, podemos pensarla como un rectángulo al que le faltan cosas. Es lo que se ve en el tablero de la derecha:</p>
+
+<pre><code class="language-latex">% Izquierda
+\stones[fill = {color = red}]{A1 -| D3}
+\stones[fill = {color = blue}]{A:E5}
+\stones[fill = {color = orange}]{A9 -| C7 -| G5}
+\stones[fill = {color = magenta}]{H9:6}
+
+% Derecha
+\stones[b]{A1 R E6; A 1:2, C6 |- E3}</code></pre>
+
+<figure><img src="figura-2.png" alt="Dos tableros de 9×9: a la izquierda, grupos de piedras de colores dibujados con segmentos y recorridos; a la derecha, un rectángulo de piedras negras con huecos" loading="lazy"></figure>
+
+<p>Ahora, un pequeño desafío. ¿Qué dibuja lo siguiente?</p>
+
+<pre><code class="language-latex">\stones[fill = {color = magenta}]{F1 |- I3 -| E4}</code></pre>
+
+<p>Piénsenlo un momento antes de bajar.</p>
+
+<p>...</p>
+
+<p>Primero sube de F1 a F3, después va hacia la derecha hasta I3, y desde ahí vuelve hacia la izquierda hasta E3 para subir a E4. El resultado parece más un cartel de tránsito que una posición de Go, pero sirve para ver cómo se encadenan los operadores:</p>
+
+<figure><img src="figura-5.png" alt="Tablero de 9×9 con piedras magenta que forman un recorrido en forma de cruz torcida entre F1, I3, E3 y E4" loading="lazy"></figure>
+
+<p>Eso sí, hay una restricción: la letra va en mayúscula y pegada al número. <code>B5</code> se entiende; <code>b5</code> y <code>B 5</code> no.</p>
+
+<h2>Jugadas numeradas</h2>
+
+<p><code>\moves</code> numera las jugadas y alterna los colores por su cuenta. Con la variante <code>\moves*</code>, los números quedan dentro de las piedras:</p>
+
+<pre><code class="language-latex">\pgfgouseprofile{pgfgo}
+\begin{goban}[9, label = {at = {south, west}}]
+	\stones[b]{C7}
+	\stones[w]{B6,B7,C8,D7}
+	\moves*[b]{C6,C5,D6,E6,D5,D4,E5,F5,E4,E3}
+\end{goban}</code></pre>
+
+<figure><img src="figura-3.png" alt="Tablero de 9×9 con diez jugadas numeradas que alternan negras y blancas" loading="lazy"></figure>
+
+<h2>Perfiles</h2>
+
+<p>Los perfiles cumplen el papel de los estilos de TikZ: guardan con un nombre una configuración del tablero y de las piedras de cada jugador. Además del predeterminado, el paquete trae tres (<code>pgfgo</code>, <code>pgfgosmooth</code> y <code>wain</code>), y cada uno se puede copiar y modificar con <code>\pgfgodefinegoban</code> y <code>\pgfgodefineplayer</code>.</p>
+
+<p>Con <code>remember</code> y <code>resume</code>, un <code>goban</code> guarda lo que se dibujó y otro lo repite. Si combinamos esto con los perfiles, podemos ver la misma posición con cuatro estilos distintos sin reescribir una sola coordenada:</p>
+
+<pre><code class="language-latex">\begin{goban}[remember]
+	\stones[b]{A6|-B5|-D1|-E2, C4, E9-|F4, D5-|G7--D7, H6, H8, I7}
+	\stones[w]{E8-|C5, B:E6, A7, B8, D9, I6|-H5, H2:3, F1|-C3, C2, D:E4, G4}
+	\stones[b, prisoner]{H1-|I2}
+	\prisoner[w]{A1}
+	\marks[b, t-circle]{A1:4, G8|-I9, I8, H7}
+	\marks[w, t-square]{G3|-I1|-H4, C9-|A8, B7}
+	\marks[t-square, fill = {color = red}]{E1}
+\end{goban}
+
+\pgfgouseprofile{pgfgo}
+\begin{goban}[resume]\end{goban}
+
+\pgfgouseprofile{pgfgosmooth}
+\begin{goban}[resume]\end{goban}
+
+\pgfgouseprofile{wain}
+\begin{goban}[resume]\end{goban}</code></pre>
+
+<figure><img src="figura-4.png" alt="La misma posición final de una partida de 9×9 dibujada con cuatro perfiles: blanco y negro, madera, madera con esquinas redondeadas y fondo oscuro" loading="lazy"></figure>
+
+<p>Sí, esa lista de coordenadas de arriba es una partida entera de 9×9 escrita en dos líneas. No es lo más legible del mundo, pero es lo que pasa cuando uno se entusiasma con su propia sintaxis.</p>
+
+<h2>Qué sigue</h2>
+
+<p>Es una primera versión, así que faltan cosas y seguro aparecen errores. El paquete viene con un manual en español, con las <em>keys</em> y bastantes ejemplos; el manual en inglés todavía está en camino. Si lo prueban y algo no anda, o les falta algo, me encantaría saberlo.</p>
+
+<p>Mientras tanto, cada partida hay que escribirla a mano, coordenada por coordenada. Leer archivos SGF queda para más adelante... junto con la paciencia que hace falta para tipear una partida de 19×19 completa.</p>
