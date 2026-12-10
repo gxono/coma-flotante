@@ -1,0 +1,22 @@
+---
+title: "¿Por qué mis flechas de TikZ no funcionan? El conflicto con Babel y el español"
+description: "Por qué babel en español rompe las puntas de flecha de TikZ y cómo se soluciona con una línea."
+pubDate: 2025-10-01
+tags: ["LaTeX"]
+---
+<p>Si estás trabajando en LaTeX con el paquete TikZ para crear gráficos y, de repente, algo tan sencillo como añadir una punta de flecha con [&lt;-&gt;] o [-&gt;] genera un error incomprensible, no te preocupes: no es tu código, es el idioma.</p>
+
+<h2>El Problema: Los caracteres "activos"</h2>
+
+<p>Cuando usamos el paquete \usepackage[spanish]{babel} para escribir en español, LaTeX modifica el comportamiento de los caracteres &lt; y &gt;. Estos se convierten en caracteres "activos" para facilitar la escritura de comillas latinas (ej. &lt;&lt;texto&gt;&gt;).</p>
+
+<p>Sin embargo, TikZ utiliza esos mismos caracteres para definir las puntas de las flechas. Al intentar compilar, TikZ espera un símbolo gráfico y se encuentra con una instrucción de idioma, lo que provoca no reconozca la flecha y falle la compilación.</p>
+
+<h2>La Solución: La librería babel de TikZ</h2>
+
+<p>Afortunadamente, el desarrollador de TikZ creó una solución específica para esto. Solo debes añadir la librería de compatibilidad en tu preámbulo:</p>
+
+<pre><code class="language-latex">\usepackage[spanish]{babel}
+\usepackage{tikz}
+
+\usetikzlibrary{babel} %&lt;--- Acá</code></pre>

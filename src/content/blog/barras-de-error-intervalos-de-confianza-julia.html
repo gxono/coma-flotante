@@ -1,0 +1,171 @@
+---
+title: "Graficar barras de error para intervalos de confianza"
+description: "Construcción paso a paso, con CairoMakie, de un gráfico de barras de error para 100 intervalos de confianza simulados."
+pubDate: 2026-07-25
+tags: ["Julia", "Estadística"]
+---
+<p>En este cuaderno vamos a construir, paso a paso con <code>CairoMakie</code>, un gráfico de barras de error. Lo vamos a usar para representar una simulación clásica en inferencia: repetimos 100 veces el muestreo, calculamos el intervalo de confianza en cada repetición y marcamos con color si ese intervalo contiene o no a la media teórica.</p>
+<p>Empecemos cargando el paquete.</p>
+<pre><code class="language-julia">using CairoMakie</code></pre>
+
+<p>Comencemos simulando unos valores para la media y supongamos que el error es de 1 unidad.</p>
+<pre><code class="language-julia">medias = randn(100)
+err = 1</code></pre>
+<p>Cada elemento de <code>medias</code> representa la media muestral obtenida en una repetición distinta del muestreo, bajo el supuesto de que la media teórica (poblacional) es \(0\). Como las 100 repeticiones comparten el mismo tamaño de muestra y la misma varianza, el margen de error <code>err</code> (el semiancho del intervalo) es igual para todas; lo único que cambia de una repetición a otra es la media muestral. Con <code>err = 1</code> estamos construyendo intervalos de, aproximadamente, 1 desvío estándar (\(\approx 68\%\) de confianza); si quisiéramos, por ejemplo, un intervalo de confianza del 95% habría que usar <code>err ≈ 1.96</code>.</p>
+<p>y el gráfico sobre el que trabajaremos.</p>
+<pre><code class="language-julia">fig = Figure(size = (700, 400))
+ax = Axis(fig[1,1])
+
+fig</code></pre>
+
+<figure><img src="figura-1.png" alt="Figura 1" loading="lazy"></figure>
+
+<p>Comencemos agregando la línea horizontal de media teórica con <code>hlines!()</code></p>
+<pre><code class="language-julia">fig = Figure(size = (700, 400))
+ax = Axis(fig[1,1])
+
+hlines!(ax, 0)
+
+fig</code></pre>
+
+<figure><img src="figura-2.png" alt="Figura 2" loading="lazy"></figure>
+
+<p>Sigamos agregando los puntos de las medias. Para ello, usaremos <code>scatter!()</code>.</p>
+<pre><code class="language-julia">fig = Figure(size = (700, 400))
+ax = Axis(fig[1,1])
+
+hlines!(ax, 0)
+scatter!(ax, eachindex(medias), medias)
+
+fig</code></pre>
+<p>En este caso, eachindex(medias) nos genera un vector de <code>1, 2, 3...</code> para cada elemento de <code>medias</code> que actuará como coordenada \(x\).</p>
+
+<figure><img src="figura-3.png" alt="Figura 3" loading="lazy"></figure>
+
+<p>Para las barras de error verticales utilizaremos <code>errorbars!()</code>. A esta función le pasamos las coordenadas \(x\) e \(y\) de cada punto (el centro de la barra) y el margen de error, y ella se encarga de dibujar, para cada punto, un segmento vertical que va desde \(y - \text{err}\) hasta \(y + \text{err}\). A diferencia de construir los segmentos a mano con <code>linesegments!()</code>, acá no hace falta duplicar las coordenadas \(x\) ni calcular los extremos de cada intervalo: <code>errorbars!()</code> lo hace por nosotros.</p>
+<pre><code class="language-julia">errorbars!(ax, eachindex(medias), medias, err)</code></pre>
+<p>Como el margen de error es el mismo para las 100 repeticiones, alcanza con pasar <code>err</code> como un único número: <code>errorbars!()</code> lo aplica a cada punto.</p>
+
+<p>Agreguemos las barras de error al gráfico, junto con la línea de la media teórica y los puntos de las medias.</p>
+<pre><code class="language-julia">fig = Figure(size = (700, 400))
+ax = Axis(fig[1,1])
+
+hlines!(ax, 0)
+errorbars!(ax, eachindex(medias), medias, err)
+scatter!(ax, eachindex(medias), medias)
+
+fig</code></pre>
+
+<figure><img src="figura-4.png" alt="Figura 4" loading="lazy"></figure>
+
+<p>Y así de sencillo es hacer el esqueleto del gráfico.</p>
+<p>Ahora, vamos a mejorar un poco la apariencia. Algunas de las cosas que son más triviales:</p>
+<ul>
+<li><p>Etiqueta en el eje \(x\) (<code>xlabel = "Número de muestra"</code>).</p>
+</li>
+<li><p>Etiqueta en el eje \(y\) (<code>ylabel = "Media"</code>).</p>
+</li>
+<li><p>Achicar el tamaño de los puntos (<code>markersize = 6</code>).</p>
+</li>
+<li><p>Cambiar el color de la línea de media teórica (<code>color = :black</code>).</p>
+</li>
+<li><p>Cambiar el estilo de línea de la media teórica (<code>linestyle = :dash</code>).</p>
+</li>
+<li><p>Agregar la etiqueta y la leyenda de la línea de media teórica (<code>axislegend()</code>).</p>
+</li>
+<li><p>Agregar terminaciones ("bigotes") a las barras de error para que sean más fáciles de leer (<code>whiskerwidth = 5</code>).</p>
+</li>
+</ul>
+<pre><code class="language-julia">fig = Figure(size = (700, 400))
+ax = Axis(fig[1,1],
+	xlabel = "Número de muestra",
+	ylabel = "Media")
+
+hlines!(ax, 0, color = :black, linestyle = :dash, label = "Media teórica")
+errorbars!(ax, eachindex(medias), medias, err, whiskerwidth = 5)
+scatter!(ax, eachindex(medias), medias, markersize = 6)
+
+fig</code></pre>
+
+<figure><img src="figura-5.png" alt="Figura 5" loading="lazy"></figure>
+
+<p>Vamos ahora con algo un poco más complejo. Supongamos que queremos pintar de verde los intervalos que contienen a la media teórica, y de rojo los que no. Para identificar a qué grupo pertenece cada intervalo, crearemos una máscara: un vector booleano que contenga <code>true</code> si el intervalo contiene a la media teórica y <code>false</code> si no. Para ello, queremos que la distancia entre la media experimental y la media teórica sea menor o igual que el error <code>err</code>.</p>
+<pre><code class="language-julia">mascara = [abs(m - 0) &lt;= err for m in medias]</code></pre>
+
+<p>Con esta máscara podemos, por ejemplo, colorear cada punto según si su intervalo contiene o no a la media teórica, usando <code>ifelse.()</code> para elegir el color de acuerdo al valor de la máscara.</p>
+<pre><code class="language-julia">scatter!(ax, eachindex(medias), medias,
+	markersize = 6,
+	color = ifelse.(mascara, :green, :red))</code></pre>
+
+<figure><img src="figura-6.png" alt="Figura 6" loading="lazy"></figure>
+
+<p>Ya coloreamos los puntos según el grupo al que pertenecen, pero las barras de error siguen siendo todas del mismo color. Si además queremos que cada grupo tenga su propia entrada en la leyenda, un solo <code>errorbars!()</code> con colores mezclados no alcanza (una única llamada solo puede tener un <code>label</code>). Necesitamos, entonces, una llamada a <code>errorbars!()</code> por grupo, cada una con su propio color y su propio <code>label</code>, indexando <code>eachindex(medias)</code> y <code>medias</code> con la máscara (y su negación) tal como ya hicimos con <code>scatter!()</code>.</p>
+<pre><code class="language-julia">errorbars!(ax, eachindex(medias)[mascara], medias[mascara], err,
+	whiskerwidth = 5,
+	color = :green,
+	label = "IC contiene a la media")
+
+errorbars!(ax, eachindex(medias)[.!(mascara)], medias[.!(mascara)], err,
+	whiskerwidth = 5,
+	color = :red,
+	label = "IC no contiene a la media")</code></pre>
+<p>Ahora sí, agregando <code>axislegend()</code> para poder ver las leyendas, todo lo hecho hasta el momento es</p>
+<pre><code class="language-julia">fig = Figure(size = (700, 400))
+ax = Axis(fig[1,1],
+	xlabel = "Número de muestra",
+	ylabel = "Media")
+
+hlines!(ax, 0, color = :black, linestyle = :dash, label = "Media teórica")
+
+errorbars!(ax, eachindex(medias)[mascara], medias[mascara], err,
+	whiskerwidth = 5,
+	color = :green,
+	label = "IC contiene a la media")
+
+errorbars!(ax, eachindex(medias)[.!(mascara)], medias[.!(mascara)], err,
+	whiskerwidth = 5,
+	color = :red,
+	label = "IC no contiene a la media")
+
+scatter!(ax, eachindex(medias), medias,
+	markersize = 6,
+	color = ifelse.(mascara, :green, :red))
+
+axislegend()
+
+fig</code></pre>
+
+<figure><img src="figura-7.png" alt="Figura 7" loading="lazy"></figure>
+
+<h2 id="El-código-completo">El código completo</h2>
+<pre><code class="language-julia">using CairoMakie
+
+medias = randn(100)
+err = 1
+
+mascara = [abs(m - 0) &lt;= err for m in medias]
+
+fig = Figure(size = (700, 400))
+ax = Axis(fig[1,1],
+	xlabel = "Número de muestra",
+	ylabel = "Media")
+
+hlines!(ax, 0, color = :black, linestyle = :dash, label = "Media teórica")
+
+errorbars!(ax, eachindex(medias)[mascara], medias[mascara], err,
+	whiskerwidth = 5,
+	color = :green,
+	label = "IC contiene a la media")
+
+errorbars!(ax, eachindex(medias)[.!(mascara)], medias[.!(mascara)], err,
+	whiskerwidth = 5,
+	color = :red,
+	label = "IC no contiene a la media")
+
+scatter!(ax, eachindex(medias), medias,
+	markersize = 6,
+	color = ifelse.(mascara, :green, :red))
+
+axislegend()
+
+fig</code></pre>

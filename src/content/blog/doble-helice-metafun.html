@@ -1,0 +1,119 @@
+---
+title: "Dibujando una doble hélice con Metafun"
+description: "Dos maneras de dibujar dos hebras entrelazadas con Metafun: sortedintersectiontimes y crossingunder."
+pubDate: 2026-03-10
+tags: ["ConTeXt"]
+---
+<p>Este post sale de la <a href="https://tex.stackexchange.com/questions/751870/draw-two-strands-that-twist-around-each-other-in-tikz/751872#751872">pregunta de un usuario en TEX-SE</a>.</p>
+
+<p>Como el grueso de la comunidad conoce LaTeX y conoce TiKZ, decidí enfocar mi respuesta a Metafun, solo para que quede asentada una referencia.</p>
+
+<h2>Una solución: sortedintersectiontimes</h2>
+
+<p>Utilizando sortedintersectiontimes la solución puede verse así</p>
+
+<pre><code class="language-metapost">% Source - https://tex.stackexchange.com/a/751872
+% Posted by gxono, modified by community. See post 'Timeline' for change history
+% Retrieved 2026-03-10, License - CC BY-SA 4.0
+
+\starttext
+\startMPcode
+   path Curve[]; u = 0.75cm;
+   Curve1 := (0,0){dir 0} for i = 1 upto 10: .. (i, i mod 2) endfor {dir 0};
+   Curve1 := Curve1 scaled u; Curve2 := Curve1 xshifted u;
+   
+   path ITL; numeric T[][], Cutter; Cutter := 0.1;
+   ITL := Curve1 sortedintersectiontimes Curve2;
+   T[1][0] := 0; T[2][0] := 0;
+
+   pickup pencircle scaled 1pt; Max := (length ITL / 2) + 1;
+   for i = 1 upto Max:
+      T[1][i] := xpart point (2*(i-1)) of ITL; T[2][i] := ypart point (2*(i-1)+1) of ITL;
+      
+      draw subpath(T[1][i-1] + Cutter, T[1][i] - Cutter) of Curve1;
+      if i &lt; Max: draw subpath(T[2][i-1] + Cutter, T[2][i] - Cutter) of Curve2 withcolor darkgray; fi;
+      
+      if i = Max:
+         draw subpath(T[1][i] + Cutter, length Curve1) of Curve1;
+         draw subpath(T[2][i-1] + Cutter, length Curve2) of Curve2 withcolor darkgray;
+      fi;
+   endfor;
+\stopMPcode
+\stoptext</code></pre>
+
+<figure><img src="figura-1.png" alt="Figura 1" loading="lazy"></figure>
+
+<p>y cambiando xshifted u por xshifted 0.7u se obtiene</p>
+
+<figure><img src="figura-2.png" alt="Figura 2" loading="lazy"></figure>
+
+<p>o xshifted 0.4u</p>
+
+<figure><img src="figura-3.png" alt="Figura 3" loading="lazy"></figure>
+
+<p>o, tocando opciones de la pluma y la tensión</p>
+
+<pre><code class="language-metapost">% Source - https://tex.stackexchange.com/a/751872
+% Posted by gxono, modified by community. See post 'Timeline' for change history
+% Retrieved 2026-03-10, License - CC BY-SA 4.0
+
+...
+   Curve1 := (0,0){dir 0} for i = 1 upto 10: .. tension 1.5 .. (i*0.8, i mod 2) endfor {dir 0};
+   Curve2 := Curve1 xshifted 0.7u;
+...
+   pickup pencircle xscaled 2pt yscaled 0.4pt rotated 60;
+...</code></pre>
+
+<figure><img src="figura-4.png" alt="Figura 4" loading="lazy"></figure>
+
+<h2>Otra solución: crossingunder</h2>
+
+<p>Leyendo uno de los manuales de ConTeXt encontré crossingunder. Este operador se usa para hacer que dos aristas se sobrepongan, pero se puede usar con cualquier trayecto (path).</p>
+
+<pre><code class="language-metapost">% Source - https://tex.stackexchange.com/a/751872
+% Posted by gxono, modified by community. See post 'Timeline' for change history
+% Retrieved 2026-03-10, License - CC BY-SA 4.0
+
+\starttext
+\startMPcode
+   path Curve[]; u = 0.75cm;
+   Curve1 := (0,0){dir 0} for i = 1 upto 10: .. (i, i mod 2) endfor {dir 0};
+   Curve1 := Curve1 scaled u;
+   Curve2 := Curve1 xshifted u;
+  
+  pickup pencircle scaled 1pt;
+  draw Curve1 withcolor darkred;
+  draw Curve2 crossingunder Curve1 withcolor darkblue;
+\stopMPcode
+\stoptext</code></pre>
+
+<figure><img src="figura-5.png" alt="Figura 5" loading="lazy"></figure>
+
+<p>Esto permite simplificar bastante las operaciones... por lo menos desde el punto de vista del usuario.</p>
+
+<pre><code class="language-metapost">% Source - https://tex.stackexchange.com/a/751872
+% Posted by gxono, modified by community. See post 'Timeline' for change history
+% Retrieved 2026-03-10, License - CC BY-SA 4.0
+
+\starttext
+\startMPcode
+  path Curve[], P[]; u = 0.75cm;
+  Curve1 := (0,0){dir 0} for i = 1 upto 10: .. (i, i mod 2) endfor {dir 0};
+  Curve1 := Curve1 scaled u; Curve2 := Curve1 xshifted u;
+  
+  draw subpath(0,1) of Curve1 withcolor darkred;
+  for i = 1 upto length Curve1:
+    P1 := subpath(i,i+1) of Curve1;
+    P2 := subpath(i-1,i) of Curve2;
+    if i mod 2 = 0:
+      draw P1 withcolor darkred;
+      draw P2 crossingunder P1 withcolor darkblue;
+    else:
+      draw P2 withcolor darkblue;
+      draw P1 crossingunder P2 withcolor darkred;
+    fi;
+  endfor;
+\stopMPcode
+\stoptext</code></pre>
+
+<figure><img src="figura-6.png" alt="Figura 6" loading="lazy"></figure>

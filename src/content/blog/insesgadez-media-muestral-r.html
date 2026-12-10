@@ -1,0 +1,82 @@
+---
+title: "Verificación de la insesgadez del estadístico de la media muestral con R"
+description: "Simulación en R sobre el comportamiento de la media muestral como estimador de la media poblacional."
+pubDate: 2025-12-03
+tags: ["R", "Estadística"]
+---
+<p>En este documento se presenta una simulación en R cuyo objetivo es analizar el comportamiento de la media muestral como estimador de la media poblacional. Para ello, se genera una población artificial con distribución normal conocida y se extraen múltiples muestras de tamaño fijo, calculando la media de cada una. A partir de estas medias muestrales se estudia su distribución y se construye una sucesión de medias progresivas, que permite observar empíricamente cómo, al aumentar la cantidad de muestras consideradas, el promedio de las medias muestrales se aproxima a la media de la población. El análisis ilustra de manera sencilla y visual la idea de insesgadez de la media muestral y su vínculo con la ley de los grandes números.</p>
+
+<h2>Implementación</h2>
+<p>Comenzamos cargando las librerías necesarias</p>
+<div>
+<pre><code class="language-r">set.seed(4)
+
+library(ggplot2)
+
+tamano_poblacion  &lt;- 10000
+cantidad_muestras &lt;- 2000
+tamano_muestra    &lt;- 50
+poblacion         &lt;- rnorm(tamano_poblacion, 5, 1)
+media_poblacional &lt;- mean(poblacion)
+
+message(sprintf("Media poblacional: %0.5f", media_poblacional))</code></pre>
+<pre class="output">Media poblacional: 4.98801</pre>
+</div>
+<p>y las variables que estarán involucradas en nuestro problema: el tamaño de la población, la cantidad de muestras que vamos a extraer, el tamaño de cada muestra y la población simulada, que en este caso seguirá una distribución normal.</p>
+<p>En este experimento, la población simulada tiene media verdadera igual a 5, pero la media muestral de la población generada, <code>media_poblacional</code>, resulta ser aproximadamente 4.988. Este será el valor de referencia frente al cual compararemos las medias de las muestras.</p>
+<p>A continuación, generamos muchas muestras de la población y calculamos su media. Para ello usamos la función <code>replicate()</code> en R, que nos permite repetir una misma instrucción varias veces y devolver el resultado en un vector.</p>
+<div>
+<pre><code class="language-r">media_muestras &lt;- replicate(
+  cantidad_muestras,
+  mean(sample(poblacion, size = tamano_muestra, replace = FALSE))
+)</code></pre>
+</div>
+<p>La media de este conjunto la podemos obtener a través de la siguiente instrucción:</p>
+<div>
+<pre><code class="language-r">mean(media_muestras)</code></pre>
+<pre class="output">[1] 4.989429</pre>
+</div>
+<p>El valor <code>mean(media_muestras)</code> es el promedio de las medias muestrales. En un experimento de este tipo esperamos que sea cercano a <code>media_poblacional</code>, lo que es coherente con que la media muestral sea un estimador insesgado de la media poblacional.</p>
+<p>Si exploramos los datos de las medias muestrales, podemos ver cómo se distribuyen alrededor de la media poblacional.</p>
+<div>
+<div class="cell-output-display">
+<div>
+<figure><img src="figura-1.png" alt="Figura 1" loading="lazy"></figure>
+</div>
+</div>
+</div>
+<p>En el histograma observamos que las medias muestrales se concentran alrededor de 4.988. La línea vertical marca el valor de la media poblacional. Esto ilustra que, si bien cada media muestral es aleatoria, en promedio se ubican alrededor de la verdadera media de la población.</p>
+<p>Ahora queremos analizar cómo se comporta el promedio de las medias muestrales a medida que aumentamos la cantidad de muestras consideradas. Para ello construimos lo que llamaremos una <em>media progresiva</em>.</p>
+<p>El vector <code>media_progresiva</code> se define de la siguiente manera:</p>
+<ul>
+<li>La primera posición contiene la media de la primera muestra.</li>
+<li>La segunda posición contiene el promedio de las medias de las primeras dos muestras.</li>
+<li>La tercera posición contiene el promedio de las medias de las primeras tres muestras.</li>
+<li>Y así sucesivamente, hasta usar todas las muestras disponibles.</li>
+</ul>
+<p>En términos matemáticos, si denotamos por \(\bar X_1, \bar X_2, \dots, \bar X_k\) las medias muestrales, definimos la sucesión</p>
+<p></p><p class="math-display">\[
+M_k = \frac{1}{k}\sum_{i=1}^k \bar X_i.
+\]</p><p></p>
+<p>Si la media muestral es un buen estimador, esperamos que \(M_k\) se acerque a la media poblacional a medida que \(k\) crece. Esta idea está vinculada con la ley de los grandes números.</p>
+<p>Construimos esta sucesión de manera vectorizada usando <code>cumsum()</code> (suma acumulada) y <code>seq_along(media_muestras)</code>.</p>
+<div>
+<pre><code class="language-r">media_progresiva &lt;- cumsum(media_muestras) / seq_along(media_muestras)
+head(media_progresiva)</code></pre>
+<pre class="output">[1] 4.805025 4.757012 4.851666 4.836775 4.839357 4.857286</pre>
+</div>
+<p>La función <code>cumsum(media_muestras)</code> devuelve un vector donde cada posición contiene la suma de las medias muestrales hasta ese punto. Al dividir cada una de esas sumas acumuladas por el índice correspondiente (<code>seq_along(media_muestras)</code>), obtenemos el promedio de las medias muestrales hasta ese instante.</p>
+<p>Representamos gráficamente la sucesión <code>M_k</code> y la comparamos con la media poblacional.</p>
+<div>
+<div class="cell-output-display">
+<div>
+<figure><img src="figura-2.png" alt="Figura 2" loading="lazy"></figure>
+</div>
+</div>
+</div>
+<p>En el gráfico se aprecia que la media progresiva comienza con cierta variabilidad, pero se va estabilizando en torno al valor 4.988 a medida que aumenta el número de muestras consideradas. Esto ilustra empíricamente que:</p>
+<ol type="1">
+<li>La media muestral se distribuye alrededor de la media poblacional (no presenta sesgo sistemático).</li>
+<li>A medida que usamos más información (más muestras), el promedio de las medias muestrales se aproxima al valor verdadero de la media de la población, reduciendo la variabilidad.</li>
+</ol>
+<p>En conjunto, esta simulación apoya la idea de que la media muestral es un buen estimador de la media poblacional: es insesgado y, al aumentar el tamaño de la muestra o la cantidad de muestras, las estimaciones se concentran cada vez más cerca del valor verdadero.</p>

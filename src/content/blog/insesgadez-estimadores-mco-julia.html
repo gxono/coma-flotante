@@ -1,0 +1,121 @@
+---
+title: "Verificación de la insesgadez de los estimadores de MCO de la regresión lineal con Julia"
+description: "Simulación en Julia para comprobar que los estimadores de mínimos cuadrados ordinarios son insesgados."
+pubDate: 2026-04-17
+tags: ["Julia", "Estadística"]
+---
+<pre><code class="language-julia">begin
+	using StatsBase  	# Para usar sample().
+	using CairoMakie 	# Para graficar.
+	using GLM 			# Para el modelo de regresión.
+	using DataFrames 	# Para trabajar los datos más comodamente.
+end</code></pre>
+
+<p>Comenzamos el experimento definiendo una <strong>Población</strong> de \(N =\) 500 <strong>datos</strong> que sigue un <strong>Modelo de Regresión Lineal Verdadero</strong>, aunque <strong>desconocido</strong> para el investigador: </p>
+<p class="math-display">\[Y = \beta_0 + \beta_1 X + \epsilon\]</p>
+<ul>
+<li><p>La variable independiente, \(X\), sigue una distribución <strong>Normal</strong> con media \(\mu=10\) y \(\sigma=2.5\).</p>
+</li>
+<li><p>La componente de error, \(\epsilon\), sigue una distribución <strong>Normal</strong> centrada en cero: \(\mathcal{N}(0, 1.5)\).</p>
+</li>
+<li><p>La relación verdadera que forzamos es: \(Y = 3 + 1X + \epsilon\).</p>
+</li>
+</ul>
+<p>Debido a la naturaleza estocástica de las variables muestreadas, los coeficientes estimados por MCO (\(\hat{\beta}_0, \hat{\beta}_1\)) nunca serán exactamente \(3\) y \(1\) en una población finita.</p>
+
+<pre><code class="language-julia">begin
+	n_poblacion = 500
+	
+	# x ~ N(10, 2.5²)
+	x_vec = randn(n_poblacion) * 2.5 .+ 10 
+	
+	# u ~ N(0, 1.5²)
+	u_vec = randn(n_poblacion) * 1.5
+	
+	# Relación Verdadera (Poblacional): Y = 3 + 1 ⋅ X + u
+	y_vec = @. 3 + x_vec + u_vec 
+	
+	datos = DataFrame(x = x_vec, u = u_vec, y = y_vec)
+	
+	@info datos
+end</code></pre>
+
+<p>La siguiente nube de puntos muestra la <strong>dispersión</strong> de nuestra población generada artificialmente. Esta es la "verdad" subyacente que intentaremos estimar.</p>
+
+<figure><img src="figura-1.png" alt="Figura 1" loading="lazy"></figure>
+
+<p>Ahora ajustamos el estimador de <strong>Mínimos Cuadrados Ordinarios (MCO)</strong> a la población completa (\(N = 500\) datos). Esta es nuestra <strong>Recta Poblacional Estimada</strong> o "verdad observada", que utilizaremos como referencia (\(\beta\)) en la simulación.</p>
+
+<pre><code class="language-julia">begin
+	formula = @formula(y ~ x)
+
+	modelo = fit(LinearModel, formula, datos) 
+	betas = coef(modelo)
+	
+	@info "Modelo de Regresión Poblacional (N=$(n_poblacion)):\nIntercepto (β₀): $(round(betas[1], digits=4));\nPendiente (β₁): $(round(betas[2], digits=4))."
+end</code></pre>
+
+<figure><img src="figura-2.png" alt="Figura 2" loading="lazy"></figure>
+
+<h2 id="El-Experimento-de-la-Insesgadez">El Experimento de la Insesgadez</h2>
+<p>Para entender la insesgadez, necesitamos distinguir entre el <strong>Estimador</strong> (la fórmula de MCO) y la <strong>Estimación</strong> (el resultado de esa fórmula con una muestra).</p>
+<p>Tomemos tres <strong>muestras pequeñas</strong> (\(N_{\text{muestra}} =\) 25 datos) de nuestra población. Cada muestra generará una <strong>Recta Muestral</strong> (\(\hat{\beta}\)), distinta de la Recta Poblacional.</p>
+<p>El gráfico a continuación muestra:</p>
+<ul>
+<li><p>La población en gris claro.</p>
+</li>
+<li><p>La recta poblacional (\(\beta\)) en gris oscuro.</p>
+</li>
+<li><p>Los puntos y la recta de regresión ajustada a cada una de las 3 muestras, en colores distintos.</p>
+</li>
+</ul>
+
+<figure><img src="figura-3.png" alt="Figura 3" loading="lazy"></figure>
+
+<h2 id="¿Qué-es-la-Insesgadez-de-MCO?">¿Qué es la Insesgadez de MCO?</h2>
+<p>La <strong>insesgadez</strong> es una <strong>propiedad teórica del Estimador (la fórmula)</strong>, no de la estimación que obtenemos con una sola muestra. Una sola estimación (\(\hat\beta\)) no puede ser insesgada, al igual que un solo disparo no puede ser insesgado.</p>
+<p>Para verificar la propiedad del estimador MCO, debemos simular el proceso <strong>muchas veces</strong>.</p>
+<p>En nuestro experimento:</p>
+<ul>
+<li><p>Generamos \(N_{\text{repeticiones}} =\) 100 estimaciones independientes.</p>
+</li>
+<li><p>Cada estimación se basa en una muestra de solo \(N_{\text{muestra}} =\) 25 puntos elegidos al azar.</p>
+</li>
+</ul>
+<p>Ahora, pensemos: ¿Qué significa que <em>MCO</em> sea insesgado en el contexto de este experimento?</p>
+
+<pre><code class="language-julia">begin
+	n_repeticion = 100  #Cantidad de muestras que se tomarán
+	n_muestra = 25  	#Tamaño de la muestra
+	
+	betas_muestra = Matrix{Float64}(undef, n_repeticion, 2)
+	indices_muestra = Matrix{Int64}(undef, n_repeticion, n_muestra)
+	
+	for i in 1:n_repeticion
+		indices_muestra[i,:] = sample(1:n_poblacion, n_muestra)
+		modelo2 = lm(formula, @view datos[indices_muestra[i,:], :])
+		betas_muestra[i,:] = coef(modelo2)
+	end
+end;</code></pre>
+
+<figure><img src="figura-4.png" alt="Figura 4" loading="lazy"></figure>
+
+<h2 id="El-Resultado-y-la-Conclusión">El Resultado y la Conclusión</h2>
+<h3 id="Demostración-Visual">Demostración Visual</h3>
+<p>Insesgado significa que, si promediamos todas las <strong>Rectas Muestrales</strong> (las 100 rectas grises), el promedio <strong>acierta</strong> a la <strong>Recta Poblacional</strong> (la naranja).</p>
+<h3 id="La-Propiedad-del-Estimador">La Propiedad del Estimador</h3>
+<p>La insesgadez es una <strong>propiedad de la fórmula de MCO</strong> (el rifle), no de la estimación individual que te toca (el disparo).</p>
+<ul>
+<li><p>El estimador MCO es <strong>justo</strong>; no favorece sistemáticamente ninguna dirección.</p>
+</li>
+<li><p>Ante la incertidumbre de qué muestra te tocará, debes <strong>apostar</strong> por la fórmula insesgada.</p>
+</li>
+</ul>
+<h3 id="Más-allá-de-la-Insesgadez">Más allá de la Insesgadez</h3>
+<p>Para que la estimación sea <strong>precisa</strong>, no basta con la insesgadez; debemos considerar la <strong>Varianza</strong> (qué tan dispersas están las rectas muestrales). Menor varianza implica mayor precisión.</p>
+<p>No se puede ver la insesgadez en una sola salida de regresión. La propiedad se estudia analizando la <strong>FORMULA</strong> matemática.</p>
+
+<h2 id="La-aproximación">La aproximación</h2>
+<p>Supongamos ahora que tomamos una muestra de 50. Veamos que las estimaciones \(\hat\beta_0\) y \(\hat\beta_1\) se aproximan cada vez mas a los parámetros \(\beta_0\) y \(\beta_1\) en la medida en la que tomamos más muestras.</p>
+
+<figure><img src="figura-5.png" alt="Figura 5" loading="lazy"></figure>

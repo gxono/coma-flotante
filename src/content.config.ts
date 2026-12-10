@@ -1,20 +1,21 @@
 import { defineCollection } from 'astro:content';
-import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { postsLoader } from './loaders/posts';
 
 const blog = defineCollection({
-	// Load Markdown and MDX files in the `src/content/blog/` directory.
-	loader: glob({ base: './src/content/blog', pattern: '**/*.{md,mdx}' }),
-	// Type-check frontmatter using a schema
-	schema: ({ image }) =>
-		z.object({
-			title: z.string(),
-			description: z.string(),
-			// Transform string to Date object
-			pubDate: z.coerce.date(),
-			updatedDate: z.coerce.date().optional(),
-			heroImage: z.optional(image()),
-		}),
+	// Posts en src/content/blog/: archivos .html (o .md) con encabezado YAML.
+	loader: postsLoader({ base: './src/content/blog' }),
+	schema: z.object({
+		title: z.string(),
+		description: z.string(),
+		pubDate: z.coerce.date(),
+		updatedDate: z.coerce.date().optional(),
+		tags: z.array(z.string()).default([]),
+		// Archivo descargable (p. ej. el cuaderno Pluto), dentro de public/blog/<post>/
+		notebook: z.string().optional(),
+		// true = no se publica
+		draft: z.boolean().default(false),
+	}),
 });
 
 export const collections = { blog };

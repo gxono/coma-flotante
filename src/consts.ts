@@ -1,5 +1,5 @@
-// Place any global data in this file.
-// You can import this data from anywhere in your site by using the `import` keyword.
-
-export const SITE_TITLE = 'Astro Blog';
-export const SITE_DESCRIPTION = 'Welcome to my website!';
+// Datos generales del sitio.
+export const SITE_TITLE = 'Coma flotante';
+export const SITE_DESCRIPTION = 'Técnica, análisis y TeX: Julia, R, estadística, cálculo, LaTeX y ConTeXt.';
+export const SITE_AUTHOR = 'Jonatán Perren';
+export const SITE_LANG = 'es';

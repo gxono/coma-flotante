@@ -1,0 +1,46 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import FormattedDate from '../components/FormattedDate.astro';
+import Tags from '../components/Tags.astro';
+import { url } from '../utils/url';
+import Base from './Base.astro';
+
+interface Props {
+	post: CollectionEntry<'blog'>;
+}
+const { post } = Astro.props;
+const { title, description, pubDate, updatedDate, tags, notebook } = post.data;
+---
+
+<Base title={title} description={description} type="article">
+	<article>
+		<header class="post-header">
+			<Tags tags={tags} />
+			<h1>{title}</h1>
+			<p class="post-date">
+				<FormattedDate date={pubDate} />
+				{
+					updatedDate && (
+						<span>
+							· actualizado el <FormattedDate date={updatedDate} />
+						</span>
+					)
+				}
+			</p>
+		</header>
+		<div class="prose">
+			<slot />
+		</div>
+		{
+			notebook && (
+				<aside class="download">
+					<a href={url(`/blog/${post.id}/${notebook}`)} download>
+						Descargar el cuaderno Pluto (.{notebook.split('.').pop()})
+					</a>
+					<span>Abrilo con Pluto.jl para ejecutar y modificar el código.</span>
+				</aside>
+			)
+		}
+		<p class="back"><a href={url('/blog/')}>← Todos los artículos</a></p>
+	</article>
+</Base>

@@ -1,0 +1,297 @@
+---
+title: "Crear un puente en el gráfico de cascada con Julia"
+description: "Cómo construir con CairoMakie un gráfico de cascada con segmentos conectores (puentes) entre barras."
+pubDate: 2026-07-20
+tags: ["Julia"]
+---
+<p>El gráfico de cascada es una forma potente de visualizar cómo un valor inicial se ve afectado por una serie de cambios intermedios (positivos o negativos) hasta llegar a un valor final. A diferencia de un gráfico de barras tradicional, la cascada permite desglosar la atribución de cada variación, haciendo evidente qué factores tuvieron mayor impacto en el resultado.</p>
+
+<figure><img src="figura-1.png" alt="Figura 1" loading="lazy"></figure>
+
+<p>En este notebook nos enfocaremos solamente en la creación del puente central, que es el que más detalles y variables tiene. Para todo lo que haremos necesitaremos únicamente dos librerías: <code>DataFrames</code> para el manejo y transformación de datos, y <code>CairoMakie</code> para los gráficos. Aunque DataFrames no es estrictamente necesario, lo usaremos aquí para aprovechar su método <code>transform!</code>. Recuerde tambien que:</p>
+<ul>
+<li><p>podes ignorar en tu <em>script</em> los <code>begin</code> y <code>end</code> que estan al comienzo y final de la celada.</p>
+</li>
+<li><p>debes ignorar los <code>@info</code>.</p>
+</li>
+</ul>
+<p>Comencemos cargando los datos manuales:</p>
+<ul>
+<li><p>las variaciones y</p>
+</li>
+<li><p>los nombre de los meses</p>
+</li>
+</ul>
+<p>y creando el marco de datos.</p>
+
+<pre><code class="language-julia">begin #using DataFrames, CairoMakie
+
+variacion = [
+	75, -173, 233, -45, -92, 15,
+	-105, 66, 87, -32, -80, -20]
+
+mes_nombre = [
+	"Enero", "Febrero", "Marzo", "Abril",
+	"Mayo", "Junio", "Julio", "Agosto",
+	"Septiembre", "Octubre", "Noviembre", "Diciembre"]
+
+datos = DataFrame(; variacion, mes_nombre)
+end</code></pre>
+
+<div class="table-wrap"><table class="df">
+<thead><tr><th></th><th>variacion</th><th>mes_nombre</th></tr></thead>
+<tbody>
+<tr><th>1</th><td>75</td><td>Enero</td></tr>
+<tr><th>2</th><td>-173</td><td>Febrero</td></tr>
+<tr><th>3</th><td>233</td><td>Marzo</td></tr>
+<tr><th>4</th><td>-45</td><td>Abril</td></tr>
+<tr><th>5</th><td>-92</td><td>Mayo</td></tr>
+<tr><th>6</th><td>15</td><td>Junio</td></tr>
+<tr><th>7</th><td>-105</td><td>Julio</td></tr>
+<tr><th>8</th><td>66</td><td>Agosto</td></tr>
+<tr><th>9</th><td>87</td><td>Septiembre</td></tr>
+<tr><th>10</th><td>-32</td><td>Octubre</td></tr>
+<tr><th>11</th><td>-80</td><td>Noviembre</td></tr>
+<tr><th>12</th><td>-20</td><td>Diciembre</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Actualmente, nuestro marco de datos tiene dos variables y doce observaciones. Para poder construir el puente, necesitaremos crear las siguientes variables:</p>
+<ul>
+<li><p><code>mes_numero</code>: servirá para indicar en qué posición del eje <em>x</em> queremos ubicar cada mes.</p>
+</li>
+<li><p><code>es_positiva</code>: una variable <em>booleana</em> que nos permitirá usar una sintaxis más simple al crear otras variables (como, por ejemplo, el color).</p>
+</li>
+<li><p><code>color</code>: como cada observación puede tener un color distinto, necesitamos una variable para controlarlo.</p>
+</li>
+<li><p><code>etiqueta_ypos</code>: indicará la posición vertical de la etiqueta.</p>
+</li>
+<li><p><code>etiqueta_offset</code>: notemos en el primer gráfico del notebook que, si el valor de la variación es positivo, entonces la etiqueta está desplazada hacia arriba; y si es negativo, está levemente desplazada hacia abajo.</p>
+</li>
+</ul>
+
+<pre><code class="language-julia">begin
+	#Para los meses utilizaremos números entre 1 y 12
+	datos.mes_numero = 1:12
+
+	#Para esta variable, solo comprobamos si las variaciones son positivas
+	datos.es_positiva = [v &gt; 0 for v in datos.variacion]
+
+	#Para el color, si la variación es positiva usamos verde, sino rojo.
+	datos.color = [v ? :green : :red for v in datos.es_positiva]
+
+	#Para la posición de las etiquetas.
+	datos.etiqueta_ypos = cumsum(datos.variacion)
+
+	#Para desplazar un poco hacia arriba o hacia abajo (8px) la etiqueta.
+	datos.etiqueta_offset = [v ? (0,8) : (0,-8) for v in datos.es_positiva]
+	datos
+end</code></pre>
+
+<div class="table-wrap"><table class="df">
+<thead><tr><th></th><th>variacion</th><th>mes_nombre</th><th>mes_numero</th><th>es_positiva</th><th>color</th><th>etiqueta_ypos</th><th>etiqueta_offset</th></tr></thead>
+<tbody>
+<tr><th>1</th><td>75</td><td>Enero</td><td>1</td><td>true</td><td>:green</td><td>75</td><td>Dict{Any, Any}(objectid =&gt; f2740b9bf789ce84, type =&gt; Tuple, elements =&gt; Vector{Any}[[1, [0, text/plain]], [2, [8, text/plain]]])</td></tr>
+<tr><th>2</th><td>-173</td><td>Febrero</td><td>2</td><td>false</td><td>:red</td><td>-98</td><td>Dict{Any, Any}(objectid =&gt; f7379e7c80df83a3, type =&gt; Tuple, elements =&gt; Vector{Any}[[1, [0, text/plain]], [2, [-8, text/plain]]])</td></tr>
+<tr><th>3</th><td>233</td><td>Marzo</td><td>3</td><td>true</td><td>:green</td><td>135</td><td>Dict{Any, Any}(objectid =&gt; f2740b9bf789ce84, type =&gt; Tuple, elements =&gt; Vector{Any}[[1, [0, text/plain]], [2, [8, text/plain]]])</td></tr>
+<tr><th>4</th><td>-45</td><td>Abril</td><td>4</td><td>false</td><td>:red</td><td>90</td><td>Dict{Any, Any}(objectid =&gt; f7379e7c80df83a3, type =&gt; Tuple, elements =&gt; Vector{Any}[[1, [0, text/plain]], [2, [-8, text/plain]]])</td></tr>
+<tr><th>5</th><td>-92</td><td>Mayo</td><td>5</td><td>false</td><td>:red</td><td>-2</td><td>Dict{Any, Any}(objectid =&gt; f7379e7c80df83a3, type =&gt; Tuple, elements =&gt; Vector{Any}[[1, [0, text/plain]], [2, [-8, text/plain]]])</td></tr>
+<tr><th>6</th><td>15</td><td>Junio</td><td>6</td><td>true</td><td>:green</td><td>13</td><td>Dict{Any, Any}(objectid =&gt; f2740b9bf789ce84, type =&gt; Tuple, elements =&gt; Vector{Any}[[1, [0, text/plain]], [2, [8, text/plain]]])</td></tr>
+<tr><th>7</th><td>-105</td><td>Julio</td><td>7</td><td>false</td><td>:red</td><td>-92</td><td>Dict{Any, Any}(objectid =&gt; f7379e7c80df83a3, type =&gt; Tuple, elements =&gt; Vector{Any}[[1, [0, text/plain]], [2, [-8, text/plain]]])</td></tr>
+<tr><th>8</th><td>66</td><td>Agosto</td><td>8</td><td>true</td><td>:green</td><td>-26</td><td>Dict{Any, Any}(objectid =&gt; f2740b9bf789ce84, type =&gt; Tuple, elements =&gt; Vector{Any}[[1, [0, text/plain]], [2, [8, text/plain]]])</td></tr>
+<tr><th>9</th><td>87</td><td>Septiembre</td><td>9</td><td>true</td><td>:green</td><td>61</td><td>Dict{Any, Any}(objectid =&gt; f2740b9bf789ce84, type =&gt; Tuple, elements =&gt; Vector{Any}[[1, [0, text/plain]], [2, [8, text/plain]]])</td></tr>
+<tr><th>10</th><td>-32</td><td>Octubre</td><td>10</td><td>false</td><td>:red</td><td>29</td><td>Dict{Any, Any}(objectid =&gt; f7379e7c80df83a3, type =&gt; Tuple, elements =&gt; Vector{Any}[[1, [0, text/plain]], [2, [-8, text/plain]]])</td></tr>
+<tr><th>11</th><td>-80</td><td>Noviembre</td><td>11</td><td>false</td><td>:red</td><td>-51</td><td>Dict{Any, Any}(objectid =&gt; f7379e7c80df83a3, type =&gt; Tuple, elements =&gt; Vector{Any}[[1, [0, text/plain]], [2, [-8, text/plain]]])</td></tr>
+<tr><th>12</th><td>-20</td><td>Diciembre</td><td>12</td><td>false</td><td>:red</td><td>-71</td><td>Dict{Any, Any}(objectid =&gt; f7379e7c80df83a3, type =&gt; Tuple, elements =&gt; Vector{Any}[[1, [0, text/plain]], [2, [-8, text/plain]]])</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Comencemos con el bosquejo del gráfico. Para ello, primero necesitaremos crear una figura y, en su interior, un sistema de ejes:</p>
+<ul>
+<li><p>Para la figura, utilizaremos un tamaño de 800 por 600 píxeles.</p>
+</li>
+<li><p>Ubicaremos los ejes en la posición (1, 1) de la figura (como solo usaremos un sistema de ejes, esto equivale a decir que ocuparán toda la figura).</p>
+</li>
+</ul>
+
+<pre><code class="language-julia">begin
+	fig = Figure(size = (800, 400))
+	axis = Axis(fig[1,1],
+		xticks = (datos.mes_numero, datos.mes_nombre), #&lt;-- posicion y nombre de mes
+		xticklabelrotation = pi/4) #&lt;- rotar 45 grados las etiquetas.
+
+	fig
+end</code></pre>
+
+<figure><img src="figura-2.png" alt="Figura 2" loading="lazy"></figure>
+
+<p>Ahora bien, para graficar la cascada necesitaremos el método <code>waterfall!</code>, indicándole en orden: los ejes, el vector de la variable horizontal (número de mes) y el vector de la variable vertical (variación).</p>
+<p>También, para indicar los colores, solamente pasamos la variable <code>color</code> de nuestro marco de datos a la clave <code>color</code> del método de <code>waterfall!</code>.</p>
+
+<pre><code class="language-julia">begin
+	waterfall!(axis,
+		datos.mes_numero, datos.variacion;
+		color = datos.color)
+
+	fig
+end</code></pre>
+
+<figure><img src="figura-3.png" alt="Figura 3" loading="lazy"></figure>
+
+<p>Ahora solo resta poner las etiquetas con los números: por encima de la barra si la variación es positiva, y por debajo si es negativa. Estas posiciones corresponden a los valores finales acumulados en cada mes. El problema es que <code>datos.variacion</code> contiene únicamente los cambios individuales, y no el nivel donde terminará la barra luego de aplicar esas variaciones. Por ejemplo, supongamos que tenemos tres variaciones positivas de una unidad y una negativa de dos unidades. El valor final es 1, ya que \(1+1+1-2 = 1\). Por lo tanto, para cada mes, necesitamos acumular o sumar todas las variaciones de los meses anteriores. Estos valores son los que ya tiene <code>datos.etiqueta_ypos</code>.</p>
+<p>Grafiquemos ahora sí estas etiquetas. Para ello utilizaremos el método <code>text!()</code> y le indicaremos los ejes, la posición horizontal, la posición vertical y el texto a mostrar. Este último será el que tenemos en <code>datos.variacion</code>, pero como esos valores son de tipo numérico y necesitamos cadenas de texto, los convertiremos utilizando la función <code>string</code>.</p>
+<p>Empezaremos mejorando la apariencia de estas etiquetas centrando vertical y horizontalmente sus posiciones mediante <code>align = (:center, :center)</code>. También optaremos por cambiarle el peso a la fuente con <code>font = :bold</code>. No debemos tambien aplicar el <em>offset correspondiente</em> y el color.</p>
+
+<pre><code class="language-julia">let
+	text!(axis,
+		datos.mes_numero, datos.etiqueta_ypos;
+		text = string.(datos.variacion),
+		align = (:center, :center), #&lt;-- para centrar la etiqueta
+		font = :bold, #&lt;-- usar negritas
+		offset = datos.etiqueta_offset, #&lt;-- desplaza levemente la etiqueta
+		color = datos.color) #&lt;-- este ya deberian saber
+
+	fig
+end</code></pre>
+
+<figure><img src="figura-4.png" alt="Figura 4" loading="lazy"></figure>
+
+<p>Ahora viene un pequeño detalle que puede parecer imperceptible, pero que hace una gran diferencia visual: los segmentos que conectan las barras (pueden observarlos en la primera figura del notebook). Para graficar estas líneas de conexión utilizaremos el método <code>linesegments!()</code>, pasándole primero nuestro sistema de ejes y luego:</p>
+<ul>
+<li><p>un vector con las posiciones horizontales (<em>x</em>).</p>
+</li>
+<li><p>un vector con las posiciones verticales (<em>y</em>).</p>
+</li>
+</ul>
+<p>Es importante entender cómo funciona este método. Lo que hace es agrupar los puntos de a pares para trazar cada línea. Es decir, si le damos los vectores <code>x_pos = [0, 2, 4, 6]</code> y <code>y_pos = [1, 3, 5, 7]</code>, la función generará un segmento desde el punto <code>(0, 1)</code> hasta el <code>(2, 3)</code>, y otro desde el <code>(4, 5)</code> hasta el <code>(6, 7)</code>.</p>
+<p>Notemos que, en nuestro gráfico de cascada, las posiciones en <em>x</em> tendrán la forma <code>[1, 2, 2, 3, 3, 4, ..., 11, 11, 12]</code>. Esto se debe a que necesitamos un segmento horizontal que vaya de la columna 1 a la 2, otro que retome en la 2 y vaya hasta la 3, y así sucesivamente hasta conectar la columna 11 con la 12.</p>
+<p>Las posiciones en <em>y</em> son aún más sencillas: corresponden a las sumas acumuladas (es decir, la altura exacta donde termina cada barra, o sea, <code>etiqueta_ypos</code>). Por lo tanto, tendrán la forma <code>[s1, s1, s2, s2, s3, s3, ..., s11, s11]</code>. Noten que el último valor no se repite ni conecta hacia adelante, ya que la última columna no tiene nada a su derecha.</p>
+<p>Para calcular estos vectores procedemos de la siguiente manera:</p>
+
+<p>Ahora viene un pequeño gran detalle que puede parecer imperceptible, pero que hace toda la diferencia visual: los segmentos conectores (esas finas líneas horizontales que unen las barras y que pueden observar en la primera figura del notebook).</p>
+<p>Para trazar estos "puentes" entre columnas, utilizaremos el método <code>linesegments!()</code>. Este método recibe nuestro sistema de ejes y dos vectores principales:</p>
+<ul>
+<li><p>Un vector con todas las posiciones horizontales (<em>x</em>).</p>
+</li>
+<li><p>Un vector con todas las posiciones verticales (<em>y</em>).</p>
+</li>
+</ul>
+<p>El truco está en entender cómo la función agrupa los puntos. A diferencia de otras funciones que dibujan un trazo continuo, <code>linesegments!</code> toma los puntos <strong>de a pares</strong>. Si le damos los vectores <code>x_pos = [0, 2, 4, 6]</code> e <code>y_pos = [1, 3, 5, 7]</code>, la función unirá el primer punto con el segundo trazando el segmento <code>(0, 1) -- (2, 3)</code>, y luego unirá el tercer punto con el cuarto trazando <code>(4, 5) -- (6, 7)</code>.</p>
+<p>Aplicando esta lógica a nuestra cascada: Lo que nosotros necesitamos son <strong>líneas horizontales</strong> que vayan desde el centro de una barra hasta el centro de la siguiente. Por ejemplo, el primer segmento debe ir desde el mes 1 hasta el mes 2, manteniéndose siempre a la altura donde terminó la primera barra (llamémosla \(s_1\)). El segundo segmento irá del mes 2 al mes 3, manteniéndose a la altura acumulada de la segunda barra (\(s_2\)).</p>
+<p>Si pensamos en las coordenadas exactas de esos pares, la estructura se ve así:</p>
+<ul>
+<li><p>Segmento 1: <code>(1, s1) -- (2, s1)</code></p>
+</li>
+<li><p>Segmento 2: <code>(2, s2) -- (3, s2)</code></p>
+</li>
+<li><p>Segmento 3: <code>(3, s3) -- (4, s3)</code></p>
+</li>
+<li><p>...y así sucesivamente, hasta conectar el mes 11 con el 12.</p>
+</li>
+</ul>
+<p>Si ahora separamos todas las coordenadas <em>x</em> por un lado, y todas las coordenadas <em>y</em> por el otro (que es exactamente lo que nos pide Makie), notaremos de inmediato el patrón numérico que necesitamos construir:</p>
+<ul>
+<li><p>Las posiciones en <em>x</em> tendrán la forma: <code>[1, 2, 2, 3, 3, 4, ..., 11, 11, 12]</code>. Noten cómo los meses intermedios se repiten porque son a la vez el fin de un segmento y el inicio del siguiente.</p>
+</li>
+<li><p>Las posiciones en <em>y</em> corresponderán a las sumas acumuladas (<code>etiqueta_ypos</code>) y tendrán la forma: <code>[s1, s1, s2, s2, s3, s3, ..., s11, s11]</code>. El último valor no conecta hacia adelante, por lo que la secuencia termina allí.</p>
+</li>
+</ul>
+<p>Para calcular e intercalar estos vectores dinámicamente usando las herramientas de Julia, procedemos de la siguiente manera:</p>
+
+<pre><code class="language-julia">begin
+	x_coords = repeat(1:12, inner = 2)[2:end-1]
+	y_coords = repeat(datos.etiqueta_ypos, inner = 2)[1:end-2]
+
+	@info "Valores de x para cada coordenada" x_coords
+	@info "Valores de y para cada coordenada" y_coords
+end</code></pre>
+
+<p>Y ahora si proseguimos con el grafico</p>
+
+<pre><code class="language-julia">begin
+	linesegments!(axis,
+		x_coords, y_coords;
+		color = :black)
+	
+	fig
+end</code></pre>
+
+<figure><img src="figura-5.png" alt="Figura 5" loading="lazy"></figure>
+
+<p>Ahora bien, para evitar que las lineas negras tapen las barras o produzcan saltos desagradables haremos dos cosas:</p>
+<ul>
+<li><p>Poner el <code>linesegments!()</code> antes del <code>waterfall!()</code> y</p>
+</li>
+<li><p>Ponerle un contorno a las barras del <code>waterfall!()</code> respetando su color y adaptando el grosor.</p>
+</li>
+</ul>
+
+<pre><code class="language-julia">begin
+	linesegments!(axis,
+				  x_coords, y_coords;
+				 color = :black)
+	
+	waterfall!(axis,
+		datos.mes_numero, datos.variacion;
+		color = datos.color,
+			  strokecolor = datos.color, #&lt;-- color del borde de las barras.
+			  strokewidth = 2) #&lt;-- ancho del borde de las barras.
+
+	fig
+end</code></pre>
+
+<figure><img src="figura-6.png" alt="Figura 6" loading="lazy"></figure>
+
+<p>Aquí les dejo el código completo. La única diferencia es que he cambiado <code>text!()</code> por <code>textlabel!()</code>, ya que esta última opción nos permite agregar un color de fondo. Al asignarle un fondo blanco, evitamos que los números se mezclen o queden superpuestos con la cuadrícula de los ejes, como ocurría en la imagen anterior. Es un detalle menor, pero mejora muchísimo la legibilidad.</p>
+
+<pre><code class="language-julia">let
+	variacion = [
+		75, -173, 233, -45, -92, 15,
+		-105, 66, 87, -32, -80, -20]
+	
+	mes_nombre = [
+		"Enero", "Febrero", "Marzo", "Abril",
+		"Mayo", "Junio", "Julio", "Agosto",
+		"Septiembre", "Octubre", "Noviembre", "Diciembre"]
+
+	datos = DataFrame(; variacion, mes_nombre)
+	datos.mes_numero = 1:12
+	datos.es_positiva = [v &gt; 0 for v in datos.variacion]
+	datos.color = [v ? :green : :red for v in datos.es_positiva]
+	datos.etiqueta_ypos = cumsum(datos.variacion)
+	datos.etiqueta_offset = [v ? (0,8) : (0,-8) for v in datos.es_positiva]
+	
+	fig = Figure(size = (800, 400))
+	axis = Axis(fig[1,1],
+		xticks = (datos.mes_numero, datos.mes_nombre),
+		xticklabelrotation = pi/4)
+	
+	linesegments!(axis,
+				  x_coords, y_coords;
+				 color = :black)
+
+	textlabel!(axis, #&lt;- textlabel!() en lugar de text!()
+		datos.mes_numero, datos.etiqueta_ypos;
+		text = string.(datos.variacion),
+		text_align = (:center, :center), #&lt;- en lugar de align
+		font = :bold,
+		offset = datos.etiqueta_offset,
+		text_color = datos.color, #&lt;- en lugar de color
+		draw_on_top = false, #&lt;- para que no se ponga por encima de todo
+		strokecolor = :white) #&lt;- color del borde
+	
+	waterfall!(axis,
+		datos.mes_numero, datos.variacion;
+		color = datos.color,
+			  strokecolor = datos.color,
+			  strokewidth = 2)
+	
+	fig
+end</code></pre>
+
+<figure><img src="figura-7.png" alt="Figura 7" loading="lazy"></figure>
+
+<p>Con esto, hemos logrado construir nuestro gráfico de cascada desde cero. Como vimos, lo que parecía un simple capricho estético de barras flotantes es, en realidad, una excelente excusa para visualizar conceptos fundamentales del cálculo: el impacto de las variaciones discretas (nuestras queridas tasas de cambio) y el comportamiento de las sumas acumuladas a lo largo del tiempo.</p>
+<p>Ahora que saben cómo construir un puente matemáticamente exacto, están un paso más cerca de la ingeniería civil... o, al menos, de poder explicar con muchísima precisión analítica a dónde fue a parar su dinero a fin de mes. El cálculo del área bajo este puente, por suerte o por desgracia, lo dejaremos para cuando hablemos de integrales.</p>

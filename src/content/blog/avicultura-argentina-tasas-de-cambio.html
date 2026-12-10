@@ -1,0 +1,100 @@
+---
+title: "Avicultura en Argentina, variaciones y tasas de cambio"
+description: "Variaciones absolutas, tasas promedio diarias y variaciones relativas en el peso de pollos semana a semana, calculadas con Julia."
+pubDate: 2026-07-26
+tags: ["Cálculo", "Julia"]
+---
+<p><em>Reportar erratas a jperren@fce.unl.edu.ar</em></p>
+<h2 id="Tasas-de-cambio">Tasas de cambio</h2>
+<h3 id="Ejemplo-1.1.2:-Avicultura-en-Argentina">Ejemplo 1.1.2: Avicultura en Argentina</h3>
+<p><em>(Ejemplo correspondiente al libro Cálculo para Ciencias Económicas: Abordaje conceptual significativo)</em></p>
+<p>En el ejemplo podemos combinar las tablas ofrecidas para construir una como la que se ve a continuacion:</p>
+
+<table><tbody><tr><th align="right"><strong>Semana</strong></th><th align="right"><strong>Día</strong></th><th align="right"><strong>Masa</strong></th><th align="right"><strong>Variación semanal de la masa</strong></th><th align="right"><strong>Tasa promedio diaria</strong></th><th align="right"><strong>Variación relativa semanal</strong></th><th align="right"><strong>Variación porcentual semanal</strong></th></tr><tr><td align="right">0</td><td align="right">0</td><td align="right">42.0</td><td align="right">missing</td><td align="right">missing</td><td align="right">missing</td><td align="right">missing</td></tr><tr><td align="right">1</td><td align="right">7</td><td align="right">167.0</td><td align="right">125.0</td><td align="right">17.8571</td><td align="right">2.97619</td><td align="right">297.619</td></tr><tr><td align="right">2</td><td align="right">14</td><td align="right">428.5</td><td align="right">261.5</td><td align="right">37.3571</td><td align="right">1.56587</td><td align="right">156.587</td></tr><tr><td align="right">3</td><td align="right">21</td><td align="right">819.5</td><td align="right">391.0</td><td align="right">55.8571</td><td align="right">0.912485</td><td align="right">91.2485</td></tr><tr><td align="right">4</td><td align="right">28</td><td align="right">1316.0</td><td align="right">496.5</td><td align="right">70.9286</td><td align="right">0.605857</td><td align="right">60.5857</td></tr><tr><td align="right">5</td><td align="right">35</td><td align="right">1881.5</td><td align="right">565.5</td><td align="right">80.7857</td><td align="right">0.429711</td><td align="right">42.9711</td></tr><tr><td align="right">6</td><td align="right">42</td><td align="right">2474.0</td><td align="right">592.5</td><td align="right">84.6429</td><td align="right">0.314908</td><td align="right">31.4908</td></tr><tr><td align="right">7</td><td align="right">49</td><td align="right">3150.5</td><td align="right">676.5</td><td align="right">96.6429</td><td align="right">0.273444</td><td align="right">27.3444</td></tr><tr><td align="right">8</td><td align="right">56</td><td align="right">3579.0</td><td align="right">428.5</td><td align="right">61.2143</td><td align="right">0.13601</td><td align="right">13.601</td></tr><tr><td align="right">9</td><td align="right">63</td><td align="right">3997.0</td><td align="right">418.0</td><td align="right">59.7143</td><td align="right">0.116792</td><td align="right">11.6792</td></tr></tbody></table>
+
+<p>Antes de continuar, y teniendo presente la tabla superior, definamos algunas variables para poder utilizar en expresiones posteriores:</p>
+<ul>
+<li><p>\(\mathrm{masa}_{n}\): Representa la masa de un pollo transcurridas \(n\) semanas. Así, tenemos por ejemplo que \(\mathrm{masa}_{3}=819.5\).</p>
+</li>
+<li><p>\(\mathrm{variacion\_masa}_{n}\): Representa la variación semanal de la masa de un pollo en la semana \(n\). Es decir que</p>
+</li>
+</ul>
+<p class="math-display">\[\mathrm{variacion\_masa}_{n} = \mathrm{masa}_{n} - \mathrm{masa}_{n-1}.\]</p>
+<ul>
+<li><p>\(\mathrm{tasa\_promedio\_diaria}_{n}\): Indica la tasa promedio diaria de variación de peso para una semana \(n\). Es decir</p>
+</li>
+</ul>
+<p class="math-display">\[\mathrm{tasa\_promedio\_diaria}_{n} = \frac{\mathrm{variacion\_masa}_{n}}{7}\]</p>
+<ul>
+<li><p>\(\mathrm{variacion\_relativa\_semanal}_{n}\): Indica la variación relativa semanal del peso para una semana \(n\). Es decir</p>
+</li>
+</ul>
+<p class="math-display">\[\mathrm{variacion\_relativa\_semanal}_{n} = \frac{\mathrm{variacion\_masa}_{n}}{\mathrm{masa}_{n-1}}.\]</p>
+<ul>
+<li><p>\(\mathrm{variacion\_porcentual\_semanal}_{n}\): Indica la variación porcentual semanal del peso para una semana \(n\). Es decir</p>
+</li>
+</ul>
+<p class="math-display">\[\mathrm{variacion\_porcentual\_semanal}_{n} = 100\cdot\mathrm{variacion\_relativa\_semanal}_{n}.\]</p>
+
+<h4 id="Sobre-la-gráfica-de-la-variación-semanal-absoluta">Sobre la gráfica de la variación semanal absoluta</h4>
+<p>Comencemos representando el peso total de los pollos frente a su incremento semanal. Es importante elegir el tipo de gráfico adecuado para no dar un mensaje matemático equivocado:</p>
+<ul>
+<li><p>El peso total (estado continuo): Lo graficamos con una línea continua. El crecimiento del animal es un proceso ininterrumpido; tiene una masa exacta en cada instante de tiempo. La línea refleja esta continuidad, mostrando cómo el peso evoluciona y se acumula gradualmente.</p>
+</li>
+<li><p>La variación semanal (cambio en un intervalo): La representamos mediante barras. La ganancia de peso no ocurre en un instante específico, sino que es el resumen de todo lo acumulado a lo largo de 7 días completos. Si usáramos una línea, sugeriría visualmente variaciones intermedias a mitad de semana que no corresponden con nuestra medida. La barra agrupa y le da forma a todo ese bloque de tiempo. Más adelante, utilizaremos un gráfico de cascada para ver exactamente cómo estos bloques individuales construyen el peso total.</p>
+</li>
+</ul>
+
+<figure><img src="figura-1.png" alt="Figura 1" loading="lazy"></figure>
+
+<p><em>A priori</em>, no parece evidente la relación geométrica que existe entre el peso acumulado y su variación cada semana. Una forma más directa de observar cómo estos incrementos definen la trayectoria de la gráfica del peso es "apilarlos", tal como se muestra en la siguiente figura.</p>
+
+<figure><img src="figura-2.png" alt="Figura 2" loading="lazy"></figure>
+
+<p>Ahora bien, como señalamos antes, aunque estos incrementos definen la trayectoria, observamos que los rectángulos no alcanzan la curva. El motivo de este desfase entre las barras y la línea es que las variaciones, por sí solas, no contienen información sobre el punto de partida. No "saben" que el pollo pesaba 42 g inicialmente; solo representan el cambio ocurrido en cada periodo. Por lo tanto, el gráfico de barras acumuladas realmente muestra el recorrido de los incrementos netos partiendo desde cero.</p>
+<p>Esto se comprende mejor con la siguiente situación:</p>
+<p>Supongamos que tenemos dos contenedores, uno con una carga inicial de 30 kg y otro de 60 kg. Si diariamente depositamos 10 kg en cada uno de ellos, el incremento será idéntico para ambos, pero el peso total será distinto en todo momento. Esta diferencia se aprecia claramente en las siguientes gráficas:</p>
+
+<figure><img src="figura-3.png" alt="Figura 3" loading="lazy"></figure>
+
+<p>Como podemos observar si prestamos atención, la distancia vertical entre la primera barra y la línea del primer contenedor es exactamente igual a su peso inicial. Lo mismo ocurre con el segundo contenedor: existe un "salto" constante que corresponde a la carga original.</p>
+<p>Si trasladamos estas barras verticalmente de acuerdo con el peso inicial de cada recipiente, el resultado obtenido es el siguiente:</p>
+
+<figure><img src="figura-4.png" alt="Figura 4" loading="lazy"></figure>
+
+<p>¿Qué pasaría si no supiéramos cuánto pesaba el contenedor al principio?, ¿podríamos recrear la curva de peso real? Sobre estás preguntas volveremos en el futuro.</p>
+
+<p>Ahora bien, retomando el gráfico de los pollos: si desplazamos las barras verticales de acuerdo con el peso inicial de 42 g, el resultado obtenido es el siguiente:</p>
+
+<figure><img src="figura-5.png" alt="Figura 5" loading="lazy"></figure>
+
+<p>Como hemos comprobado, al desplazar las barras según la condición inicial de 42 g, estas encajan perfectamente bajo la trayectoria del peso total. Este fenómeno nos revela que el peso de los pollos en cualquier semana no es más que la acumulación de sus crecimientos pasados sumada a su peso al nacer.</p>
+<p>En términos matemáticos, hemos reconstruido la función original a partir de sus incrementos. Sin embargo, surge una pregunta: ¿un aumento de 100 g tiene el mismo impacto cuando el pollo pesa 200 g que cuando pesa 3 kg? Para responder esto, debemos dejar de observar cuánto peso ganan en absoluto y empezar a analizar cuánto crecen en proporción a su tamaño actual.</p>
+
+<h4 id="Sobre-la-gráfica-de-la-variación-semanal-relativa">Sobre la gráfica de la variación semanal relativa</h4>
+
+<p>Los siguientes gráficos muestran, por un lado, la variación absoluta semanal de la masa de los pollos a lo largo de las 10 semanas, elemento que ya hemos visto en la primera parte. Por otro lado, el segundo gráfico representa las variaciones relativas semanales, que se presentan por primera vez aquí. No tiene sentido graficarlas en el mismo sistema de ejes que la variación absoluta porque no comparten unidades: la unidad de la variación absoluta son los gramos, mientras que la variación relativa es una proporción adimensional (gramos sobre gramos), por lo que suele expresarse como un porcentaje o un factor decimal.</p>
+
+<figure><img src="figura-6.png" alt="Figura 6" loading="lazy"></figure>
+
+<p>Ahora bien, podemos ver que la variación absoluta tiene una tendencia creciente (salvo en las últimas dos columnas), mientras que la variación relativa muestra una tendencia decreciente en todo su recorrido. ¿Dónde se esconde este comportamiento en el gráfico principal de la masa?</p>
+<p>Para conectar el gráfico del peso total y sus variaciones absolutas con este nuevo gráfico de variaciones relativas, vamos a necesitar algunos agregados visuales... un poco de conocimiento sobre razones y proporciones... y, bueno, bastante imaginación.</p>
+
+<figure><img src="figura-7.png" alt="Figura 7" loading="lazy"></figure>
+
+<p>En los dos gráficos anteriores hemos agregado algunos elementos:</p>
+<ul>
+<li><p>En el primero: barras celestes que representan el peso del pollo en la semana anterior.</p>
+</li>
+<li><p>En el segundo: una barra azul para denotar los valores entre 0 y 100%.&nbsp;</p>
+</li>
+</ul>
+<p>Tomemos ahora las barras de las semanas 3, 4 y 5 de ambos gráficos y comparémoslas. No hace falta usar aún la imaginación para notar que no tienen el mismo tamaño: la barra azul del segundo gráfico siempre tiene la misma altura, mientras que en el primero va creciendo. Pero, ¿qué pasa si observamos cómo se distribuye la porción verde dentro de la barra azul en la semana 3 del gráfico izquierdo, y lo comparamos con la semana 3 del gráfico derecho? ¿Y si repetimos esto con las semanas 4 y 5?</p>
+<p>Efectivamente, al mirar dentro de cada semana, las porciones parecen distribuirse de la misma manera. Tienen la misma estructura, aunque distinto tamaño; es decir, mantienen la misma <em>proporción</em>.&nbsp;</p>
+<p>Como esto ocurre con cada una de las barras, una forma visual de obtener el segundo gráfico a partir del primero sería "aplastar" las barras azules hasta que todas midan exactamente 1 (o 100%), permitiendo que las barras verdes se ajusten conservando su proporción original. Como la imaginación a veces nos falla, en la siguiente animación podemos ver exactamente qué sucede al llevar a cabo esta acción, limpiando primero algunos elementos innecesarios del gráfico.</p>
+
+<figure><video controls="" src="video-8.mp4"></video></figure>
+
+<p>Y así, al forzar a todas nuestras barras azules a medir exactamente 1, revelamos el verdadero <em>esfuerzo</em> en el crecimiento de los pollos. El gráfico nos confirma visualmente lo que calculamos antes: aunque el pollo cada semana gana más y más gramos absolutos, su ritmo de crecimiento relativo, su <em>esfuerzo</em> proporcional, va disminuyendo.</p>
+<p>El hecho de que esto funcione no debería sorprendernos tanto. Recordemos que la variación relativa semanal se define (en nuestro caso) como la variación absoluta del peso sobre la masa del mes anterior, es decir, una proporción: la misma que se ve en la gráfica.</p>
+<p>Ya dominamos cómo cambia la masa en gramos y cómo cambia en porcentaje. Ahora estamos listos para dejar a los pollos descansar un rato y un paso más cerca de aplicar esta misma lógica de variaciones y proporciones a curvas matemáticas puras.</p>

@@ -1,0 +1,22 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getTags } from '../../utils/posts';
+import { url } from '../../utils/url';
+
+const tags = await getTags();
+---
+
+<Base title="Etiquetas" description="Artículos por tema.">
+	<h1 class="page-title">Etiquetas</h1>
+	<ul class="tag-cloud big">
+		{
+			tags.map((t) => (
+				<li>
+					<a href={url(`/etiquetas/${t.slug}/`)}>
+						{t.tag} <span>{t.n}</span>
+					</a>
+				</li>
+			))
+		}
+	</ul>
+</Base>

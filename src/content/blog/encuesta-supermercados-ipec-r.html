@@ -1,0 +1,295 @@
+---
+title: "Encuesta de supermercados (IPEC) con R"
+description: "Lectura y análisis con R y tidyverse de la encuesta de supermercados del IPEC de Santa Fe."
+pubDate: 2026-01-20
+tags: ["R"]
+---
+<p>Lo que hice acá es reproducir el mismo resultado obtenido con Julia con las herramientas de R. Me limitaré a comentar el código. La motivación del por qué de este fichero y de su persistencia se pueden encontrar en la <a href="https://sites.google.com/view/jperren/julia/encuesta-de-supermercados-ipec">entrada correspondiente a Julia</a>. Es más recomendable empezar por ahí.</p>
+
+<pre><code class="language-r">library(tidyverse)
+library(janitor)   #Permite limpiar nombres de columnas
+library(lubridate) #Manejo de fechas
+library(readxl)    #Leer xlsx</code></pre>
+
+<pre><code class="language-r">#La función para variaciones relativas.
+get_varrel = function(x) (x - lag(x)) / lag(x)</code></pre>
+
+<pre><code class="language-r">url &lt;- "https://www.estadisticasantafe.gob.ar/wp-content/uploads/sites/24/2026/01/Cuadros-encuesta-supermercados-prov-Santa-Fe-3.xlsx"
+filename &lt;- "supermercados_santafe.xlsx"
+
+download.file(url, filename, mode = "wb")</code></pre>
+
+<pre><code class="language-r">#Acá el vector de meses: "Ene",  "Feb"...
+#Lo fuí parcheando tanto que al final quizá era mejor cargarlo a mano...
+meses_es &lt;- month(make_date(2026, 1:12), label = TRUE) |&gt;
+  as.character() |&gt;
+  str_to_sentence() |&gt; #Capitalizar
+  str_sub(end = 3)     #Para que "Sept" -&gt; "Sep"
+
+dicc_meses &lt;- set_names(1:12, meses_es)</code></pre>
+
+<pre><code class="language-r">raw_data &lt;- read_xlsx(
+    filename, 
+    sheet = 4, 
+    range = cell_cols("A:N"),
+    skip = 2
+  ) |&gt;
+  as_tibble() |&gt;
+  row_to_names(row_number = 1)</code></pre>
+
+<pre><code class="language-r">rubros_etiquetas &lt;- colnames(raw_data)[4:ncol(raw_data)] 
+#Las etiquetas para los graficos. Se extraen antes de la limpieza porque...</code></pre>
+
+<pre><code class="language-r">ventas &lt;- raw_data |&gt;
+  clean_names() |&gt; #... acá ya los nombres se formalizan y no servirían.
+  remove_empty("rows") |&gt;
+  #Quitar la primera y última fila (tenían artefactos)
+  slice(-1,  -n()) |&gt; 
+  #Renombrar las primeras dos columnas
+  rename_with(~ c("anio", "mes"), 1:2) |&gt;
+  #Rellenar las observaciones faltantes de los años.
+  fill(anio, .direction = "down") |&gt;
+  mutate(
+    mes = str_sub(mes, end = 3), #Acortar los nombres de los meses
+    #Y construir la fecha con estos datos y el diccionario.
+    fecha = make_date(year = anio, month = dicc_meses[mes])
+    ) |&gt;
+  #Reordeno las primeras tres columnas
+  relocate(anio, mes, fecha) |&gt;
+  #Convierto en numerico la primera y desde la 4 al final
+  mutate(across(c(1,4:last_col()), as.numeric)) |&gt;
+  #Quito la columna "total", porque total no sirve.
+  select(-total)</code></pre>
+
+<pre><code class="language-r">#Extraigo los nombres de los rubros (ya siendo variables)
+rubros &lt;- colnames(ventas)[4:ncol(ventas)]
+
+#Hago un diccionario de rubros y etiquetas (para el pivot_longer).
+dicc_rubros &lt;- set_names(rubros_etiquetas, rubros)</code></pre>
+
+<pre><code class="language-r">#Construimos el data frame de las variaciones relativas.
+ventas_vr &lt;- ventas |&gt;
+  #A traves de todos los rubros ejecutamos get_varrel.
+  mutate(across(all_of(rubros), get_varrel)) |&gt;
+  #Quitamos la primera observacion, porque la vr no existe ahi.
+  slice(-1)</code></pre>
+
+<pre><code class="language-r">#Ahora bien, para el grafico, las variables de rubros deberian
+# convertirse en observaciones (para poder usar facet_wrap y
+# los colores)
+ventas_vr_p &lt;- ventas_vr |&gt;
+  pivot_longer(
+    cols = all_of(rubros), 
+    names_to = "rubro", 
+    values_to = "variacion_relativa"
+  ) |&gt;
+  #De paso, cambio las observaciones de rubro con las etiquetas.
+  mutate(rubro = dicc_rubros[rubro])</code></pre>
+
+<pre><code class="language-r">ventas_vr_p |&gt; ggplot(aes(fecha, variacion_relativa)) + 
+  #Para graficar todas las lineas grises, es necesario que
+  #no exista la variable rubro en esta geometria. Asi
+  #que le paso un df modificado y me salto la restriccion.
+  geom_line(
+    data = rename(ventas_vr_p, rubro_ = rubro),
+    aes(group = rubro_),
+    color = "gray",
+    linewidth = 0.5) +
+  #Las lineas coloreadas
+  geom_line(aes(color = rubro), linewidth = 1) +
+  #El facet para la grilla
+  facet_wrap(
+    vars(rubro),
+    ncol = 4,
+    scales = "free_x", #Para tener eje x en todos lados
+    #Para ajustar titulos.
+    labeller = label_wrap_gen(width = 30) 
+  ) + 
+  theme_minimal() +
+  theme(
+    axis.line.x = element_line(color = "black"),
+    axis.line.y = element_blank(),
+    legend.position = "none",
+    axis.title.x = element_blank(),
+    axis.title.y = element_blank()
+  )</code></pre>
+<div class="cell-output-display">
+<div>
+<figure><img src="figura-1.png" alt="Figura 1" loading="lazy"></figure>
+</div>
+</div>
+
+<pre><code class="language-r">#Para el grafico de las medias mensuales (recorda revisar la entrada
+#en el fichero de Julia en el enlace del principio) agrupamos por mes
+ventas_vr_2p &lt;- ventas_vr |&gt;
+  group_by(mes) |&gt;
+  #y calculamos la media para cada rubro.
+  summarise(across(all_of(rubros), mean)) |&gt;
+  #Y de aca para abajo es igual al anterior.
+  pivot_longer(
+    cols = all_of(rubros), 
+    names_to = "rubro", 
+    values_to = "variacion_relativa"
+  ) |&gt;
+  ungroup() |&gt;
+  mutate(
+    rubro = dicc_rubros[rubro],
+    #Salvo por esto. R automaticamente ordena alfabeticamente,
+    #Y los meses los queremos segun nuestro orden.
+    mes = factor(mes, levels = meses_es, ordered = TRUE)
+  ) |&gt;
+  arrange(mes)</code></pre>
+
+<pre><code class="language-r">#El group 1 es para que entienda el geom_line que las observaciones
+#de los meses corresponden al "mismo grafico" y no son cosas disjuntas
+ventas_vr_2p |&gt; ggplot(aes(x = mes, y = variacion_relativa, group = 1)) + 
+  geom_line(
+    data = ventas_vr_p, #&lt;- Es el df anterior. Pero me viene bien.
+    #Y este group es para que cada linea gris este bien
+    #agrupada por año...
+    aes(group = anio),
+    color = "gray",
+    linewidth = 0.5) +
+  geom_line(aes(color = rubro), linewidth = 1) +
+  facet_wrap(
+    vars(rubro), 
+    ncol = 4, 
+    scales = "free_x",
+    labeller = label_wrap_gen(width = 30)
+  ) + 
+  theme_minimal() +
+  theme(
+    axis.line.x = element_line(color = "black"),
+    axis.line.y = element_blank(),
+    legend.position = "none",
+    axis.title.x = element_blank(),
+    axis.title.y = element_blank(),
+    axis.text.x = element_text(angle = 90)
+  )</code></pre>
+<div class="cell-output-display">
+<div>
+<figure><img src="figura-2.png" alt="Figura 2" loading="lazy"></figure>
+</div>
+</div>
+
+<h2 data-anchor-id="ahora-todo-sin-comentarios">Ahora todo sin comentarios</h2>
+<div>
+<pre><code class="language-r">library(tidyverse)
+library(janitor)
+library(lubridate) 
+library(readxl) 
+
+get_varrel = function(x) (x - lag(x)) / lag(x)
+
+url &lt;- "https://www.estadisticasantafe.gob.ar/wp-content/uploads/sites/24/2026/01/Cuadros-encuesta-supermercados-prov-Santa-Fe-3.xlsx"
+filename &lt;- "supermercados_santafe.xlsx"
+
+download.file(url, filename, mode = "wb")
+
+meses_es &lt;- month(make_date(2026, 1:12), label = TRUE) |&gt;
+  as.character() |&gt;
+  str_to_sentence() |&gt; 
+  str_sub(end = 3)     
+
+dicc_meses &lt;- set_names(1:12, meses_es)
+
+raw_data &lt;- read_xlsx(
+    filename, 
+    sheet = 4, 
+    range = cell_cols("A:N"),
+    skip = 2
+  ) |&gt;
+  as_tibble() |&gt;
+  row_to_names(row_number = 1)
+
+rubros_etiquetas &lt;- colnames(raw_data)[4:ncol(raw_data)] 
+
+ventas &lt;- raw_data |&gt;
+  clean_names() |&gt;
+  remove_empty("rows") |&gt;
+  slice(-1,  -n()) |&gt; 
+  rename_with(~ c("anio", "mes"), 1:2) |&gt;
+  fill(anio, .direction = "down") |&gt;
+  mutate(
+    mes = str_sub(mes, end = 3),
+    fecha = make_date(year = anio, month = dicc_meses[mes])
+    ) |&gt;
+  relocate(anio, mes, fecha) |&gt;
+  mutate(across(c(1,4:last_col()), as.numeric)) |&gt;
+  select(-total)
+
+rubros &lt;- colnames(ventas)[4:ncol(ventas)]
+dicc_rubros &lt;- set_names(rubros_etiquetas, rubros)
+
+ventas_vr &lt;- ventas |&gt;
+  mutate(across(all_of(rubros), get_varrel)) |&gt;
+  slice(-1)
+
+ventas_vr_p &lt;- ventas_vr |&gt;
+  pivot_longer(
+    cols = all_of(rubros), 
+    names_to = "rubro", 
+    values_to = "variacion_relativa"
+  ) |&gt;
+  mutate(rubro = dicc_rubros[rubro])
+
+ventas_vr_p |&gt; ggplot(aes(fecha, variacion_relativa)) + 
+  geom_line(
+    data = rename(ventas_vr_p, rubro_ = rubro),
+    aes(group = rubro_),
+    color = "gray",
+    linewidth = 0.5) +
+  geom_line(aes(color = rubro), linewidth = 1) +
+  facet_wrap(
+    vars(rubro),
+    ncol = 4,
+    scales = "free_x",
+    labeller = label_wrap_gen(width = 30) 
+  ) + 
+  theme_minimal() +
+  theme(
+    axis.line.x = element_line(color = "black"),
+    axis.line.y = element_blank(),
+    legend.position = "none",
+    axis.title.x = element_blank(),
+    axis.title.y = element_blank()
+  )
+
+ventas_vr_2p &lt;- ventas_vr |&gt;
+  group_by(mes) |&gt;
+  summarise(across(all_of(rubros), mean)) |&gt;
+  pivot_longer(
+    cols = all_of(rubros), 
+    names_to = "rubro", 
+    values_to = "variacion_relativa"
+  ) |&gt;
+  ungroup() |&gt;
+  mutate(
+    rubro = dicc_rubros[rubro],
+    mes = factor(mes, levels = meses_es, ordered = TRUE)
+  ) |&gt;
+  arrange(mes)
+
+ventas_vr_2p |&gt; ggplot(aes(x = mes, y = variacion_relativa, group = 1)) + 
+  geom_line(
+    data = ventas_vr_p,
+    aes(group = anio),
+    color = "gray",
+    linewidth = 0.5) +
+  geom_line(aes(color = rubro), linewidth = 1) +
+  facet_wrap(
+    vars(rubro), 
+    ncol = 4, 
+    scales = "free_x",
+    labeller = label_wrap_gen(width = 30)
+  ) + 
+  theme_minimal() +
+  theme(
+    axis.line.x = element_line(color = "black"),
+    axis.line.y = element_blank(),
+    legend.position = "none",
+    axis.title.x = element_blank(),
+    axis.title.y = element_blank(),
+    axis.text.x = element_text(angle = 90)
+  )</code></pre>
+</div>

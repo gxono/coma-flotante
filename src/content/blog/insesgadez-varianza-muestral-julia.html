@@ -1,0 +1,119 @@
+---
+title: "Verificación de la insesgadez del estadístico de la varianza muestral con Julia"
+description: "Simulación en Julia para contrastar que la varianza muestral con n − 1 es un estimador insesgado y la que divide por n no lo es."
+pubDate: 2026-04-22
+tags: ["Julia", "Estadística"]
+---
+<h2 id="Descripción-del-fichero">Descripción del fichero</h2>
+<p>En este documento se presenta una simulacion en Julia cuyo objetivo es contrartar que la expresión</p>
+<p class="math-display">\[s^2 = \frac{1}{n-1}\sum_{i=1}^{\infty}(x_i-\mu)^2\]</p>
+<p>correspondiente a la varianza muestral es un estimador insesgado de la varianza poblacional, mientras que </p>
+<p class="math-display">\[s^2_n = \frac{1}{n}\sum_{i=1}^{\infty}(x_i-\mu)^2\]</p>
+<p>no lo es. Recordemos que</p>
+<p class="math-display">\[\mathbb{E}[s^2] = \sigma^2\quad\text{mientras que}\quad\mathbb{E}[s_n^2] = \frac{n-1}{n}\sigma^2.\]</p>
+<p>Para ello, se genera una poblacion artificial con distribucion normal conocida y se extraen multiples muestras de tamano fijo, calculando la varianza de cada una. A partir de estas varianzas muestrales se estudia su distribucion y se construye una sucesion de promedios de varianzas progresivas, que permite observar empiricamente como, al aumentar la cantidad de muestras consideradas, el promedio de las varianzas muestrales se aproxima a la varianza de la poblacion. El analisis ilustra de manera sencilla y visual la idea de insesgadez del estimador muestral de varianza y su relacion con la ley de los grandes numeros.</p>
+<h2 id="Implementación">Implementación</h2>
+<p>Comenzamos cargando las librerías</p>
+
+<pre><code class="language-julia">begin
+using Random 		# Para controlar la seed.
+using Distributions 	# Para usar la funcion sample().
+using Statistics 	# Para acceder a la funcion mean().
+using LaTeXStrings 	# Para usar cadenas LaTeX en graficos.
+using Plots
+using CairoMakie 	# Para los gráficos.
+
+Random.seed!(123)
+end;</code></pre>
+
+<p>y las variables que estarán involucradas en nuestro problema: el tamaño de la población, la cantidad de muestras que vamos a extraer, el tamaño de cada muestra y la población simulada, que en este caso seguirá una distribución normal.</p>
+
+<pre><code class="language-julia">begin
+tamano_poblacion     = 10000
+cantidad_muestras    = 1000
+tamano_muestra       = 50
+poblacion            = 5 .+ randn(tamano_poblacion)
+varianza_poblacional = var(poblacion)
+@info "Varianza poblacional: $varianza_poblacional"
+end</code></pre>
+
+<p>En este experimento, la población simulada tiene varianza verdadera igual a 1, pero la varianza muestral de la población generada, <code>varianza_poblacional</code>, resulta ser aproximadamente 1.004. Este será el valor de referencia frente al cual compararemos las varianzas de las muestras.</p>
+<p>A continuación, generamos muchas muestras de la población y calculamos su varianza. Para ello usamos una comprensión de listas en Julia, que nos permite repetir una misma instrucción varias veces y devolver el resultado en un vector.</p>
+
+<pre><code class="language-julia">begin
+varianza_muestras = [
+    var(sample(poblacion, tamano_muestra, replace = false))
+    for _ in 1:cantidad_muestras
+]
+@info varianza_muestras
+end</code></pre>
+
+<p>La media de este conjunto la podemos obtener a través de la siguiente instrucción</p>
+
+<pre><code class="language-julia">@info mean(varianza_muestras)</code></pre>
+
+<p>El valor <code>var(media_muestras)</code> es el promedio de las medias muestrales. En un experimento de este tipo esperamos que sea cercano a <code>varianza_poblacional</code>, lo que es coherente con que la varianza muestral sea un estimador insesgado de la varianza poblacional.</p>
+<p>Si exploramos los datos de las medias muestrales, podemos ver cómo se distribuyen alrededor de la media poblacional.</p>
+
+<figure><img src="figura-1.png" alt="Figura 1" loading="lazy"></figure>
+
+<p>En el histograma observamos que las varianzas muestrales se concentran alrededor de 1.004. La línea vertical marca el valor de la varianza poblacional. Esto ilustra que, si bien cada varianza muestral es aleatoria, en promedio se ubican alrededor de la verdadera varianza de la población.</p>
+<p>Ahora queremos analizar cómo se comporta el promedio de las varianzas muestrales a medida que aumentamos la cantidad de muestras consideradas. Para ello construimos lo que llamaremos una <em>varianza progresiva</em>.</p>
+<p>El vector <code>varianza_progresiva</code> se define de la siguiente manera:</p>
+<ul>
+<li><p>La primera posición contiene la varianza de la primera muestra.</p>
+</li>
+<li><p>La segunda posición contiene el promedio de las varianzas de las primeras dos muestras.</p>
+</li>
+<li><p>La tercera posición contiene el promedio de las varianzas de las primeras tres muestras.</p>
+</li>
+<li><p>Y así sucesivamente, hasta usar todas las muestras disponibles.</p>
+</li>
+</ul>
+<p>En términos matemáticos, si denotamos por \(X_1, X_2, \dots, X_k\) las muestras, definimos la sucesión</p>
+<p class="math-display">\[V_k = \frac{1}{k}\sum_{i=1}^k \mathrm{Var}(X_i).\]</p>
+<p>Si la varianza muestral es un buen estimador, esperamos que \(V_k\) se acerque a la varianza poblacional a medida que \(k\) crece. Esta idea está vinculada con la ley de los grandes números.</p>
+<p>Construimos esta sucesión de manera vectorizada usando <code>cumsum()</code> (suma acumulada) y los índices naturales <code>1:length(varianza_muestras)</code>.</p>
+
+<pre><code class="language-julia">begin
+varianza_progresiva = cumsum(varianza_muestras) ./ (1:cantidad_muestras)
+@info varianza_progresiva
+end</code></pre>
+
+<p>La función <code>cumsum(varianza_muestras)</code> devuelve un vector donde cada posición contiene la suma de las medias muestrales hasta ese punto. Al dividir cada una de esas sumas acumuladas por el índice correspondiente (<code>1:length(varianza_muestras)</code>), obtenemos el promedio de las medias muestrales hasta ese instante.</p>
+<p>Representamos gráficamente la sucesión \(V_k\) y la comparamos con la varianza poblacional.</p>
+
+<figure><img src="figura-2.png" alt="Figura 2" loading="lazy"></figure>
+
+<p>En el gráfico se aprecia que la varianza progresiva comienza con cierta variabilidad, pero se va estabilizando en torno al valor 1.004 a medida que aumenta el número de muestras consideradas. Esto ilustra empíricamente que:</p>
+<ol>
+<li><p>La varianza muestral se distribuye alrededor de la varianza poblacional (no presenta sesgo sistemático).</p>
+</li>
+<li><p>A medida que usamos más información (más muestras), el promedio de las varianzas muestrales se aproxima al valor verdadero de la varianza de la población, reduciendo la variabilidad.</p>
+</li>
+</ol>
+<p>En conjunto, esta simulación apoya la idea de que la varianza muestral es un buen estimador de la varianza poblacional: es insesgado y, al aumentar el tamaño de la muestra o la cantidad de muestras, las estimaciones se concentran cada vez más cerca del valor verdadero.</p>
+<p>Ahora bien, supongamos que tomamos 1000 muestras otra vez y calculamos las varianzas dividiendo entre \(n\). Para ello, usamos la opción <code>corrected = false</code> de la función <code>Statistics.var()</code>:</p>
+
+<pre><code class="language-julia">begin
+varianza_sesgada_muestras = [
+    var(sample(poblacion, tamano_muestra, replace = false), corrected = false)
+    for _ in 1:cantidad_muestras
+]
+@info varianza_sesgada_muestras
+end</code></pre>
+
+<p>Calculamos nuevamente la varianza progresiva</p>
+
+<pre><code class="language-julia">begin
+varianza_sesgada_progresiva = cumsum(varianza_sesgada_muestras) ./ (1:cantidad_muestras)
+@info varianza_sesgada_progresiva
+end</code></pre>
+
+<p>y si graficamos</p>
+
+<figure><img src="figura-3.png" alt="Figura 3" loading="lazy"></figure>
+
+<p>podemos ver que las medias progresivas <em>no</em> tienden a la varianza poblacional. Es decir, el estimador de la varianza</p>
+<p class="math-display">\[s_n^2 = \frac{1}{n}\sum_{i=1}^{\infty}(x_i-\mu)^2\]</p>
+<p>esta sesgado.</p>
