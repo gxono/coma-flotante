@@ -1,7 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import { url } from '../utils/url';
-import FormattedDate from './FormattedDate.astro';
 import Tags from './Tags.astro';
 
 interface Props {
@@ -12,17 +11,20 @@ const { posts } = Astro.props;
 
 <ul class="post-list">
 	{
-		posts.map((p) => (
-			<li>
-				<div class="meta">
-					<FormattedDate date={p.data.pubDate} />
-					<Tags tags={p.data.tags} />
-				</div>
-				<h3>
-					<a href={url(`/blog/${p.id}/`)}>{p.data.title}</a>
-				</h3>
-				<p>{p.data.description}</p>
-			</li>
-		))
+		posts.map((p) => {
+			const iso = p.data.pubDate.toISOString().slice(0, 10);
+			return (
+				<li>
+					<time datetime={iso}>{iso}</time>
+					<div>
+						<h2>
+							<a href={url(`/blog/${p.id}/`)}>{p.data.title}</a>
+						</h2>
+						<p class="desc">{p.data.description}</p>
+						<Tags tags={p.data.tags} />
+					</div>
+				</li>
+			);
+		})
 	}
 </ul>

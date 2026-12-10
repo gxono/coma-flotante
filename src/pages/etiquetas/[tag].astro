@@ -1,8 +1,8 @@
 ---
 import PostList from '../../components/PostList.astro';
+import Prompt from '../../components/Prompt.astro';
 import Base from '../../layouts/Base.astro';
 import { getPosts, getTags, tagSlug } from '../../utils/posts';
-import { url } from '../../utils/url';
 
 export async function getStaticPaths() {
 	const posts = await getPosts();
@@ -16,7 +16,6 @@ const { tag, posts } = Astro.props;
 ---
 
 <Base title={tag} description={`Artículos sobre ${tag}.`}>
-	<p class="crumb"><a href={url('/etiquetas/')}>Etiquetas</a></p>
-	<h1 class="page-title">{tag}</h1>
+	<Prompt title={tag} path="artículos/" flag={`--etiqueta "${tag}"`} n={posts.length} />
 	<PostList posts={posts} />
 </Base>

@@ -1,33 +1,14 @@
 ---
 import PostList from '../components/PostList.astro';
+import Prompt from '../components/Prompt.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 import Base from '../layouts/Base.astro';
-import { getPosts, getTags } from '../utils/posts';
-import { url } from '../utils/url';
+import { getPosts } from '../utils/posts';
 
 const posts = await getPosts();
-const tags = await getTags();
-const RECIENTES = 6;
 ---
 
 <Base title={SITE_TITLE} description={SITE_DESCRIPTION}>
-	<section class="intro">
-		<h1>{SITE_TITLE}</h1>
-		<p class="lead">Técnica, análisis y TeX. Acá voy subiendo las cosas que tengo sueltas por ahí.</p>
-		<ul class="tag-cloud">
-			{
-				tags.map((t) => (
-					<li>
-						<a href={url(`/etiquetas/${t.slug}/`)}>
-							{t.tag} <span>{t.n}</span>
-						</a>
-					</li>
-				))
-			}
-		</ul>
-	</section>
-
-	<h2 class="section-title">Lo más reciente</h2>
-	<PostList posts={posts.slice(0, RECIENTES)} />
-	{posts.length > RECIENTES && <p class="more"><a href={url('/blog/')}>Ver los {posts.length} artículos →</a></p>}
+	<Prompt title={SITE_TITLE} path="artículos/" n={posts.length} />
+	<PostList posts={posts} />
 </Base>

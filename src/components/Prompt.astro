@@ -1,0 +1,18 @@
+---
+// Línea de "consola" que encabeza los listados: $ ls artículos/ → 18 resultados
+interface Props {
+	title: string; // título real de la página (para lectores de pantalla)
+	path: string; // lo que va después de "ls"
+	flag?: string; // p. ej. --etiqueta "Julia"
+	n: number;
+	unit?: string;
+}
+const { title, path, flag, n, unit = n === 1 ? 'resultado' : 'resultados' } = Astro.props;
+---
+
+<h1 class="sr-only">{title}</h1>
+<p class="prompt" aria-hidden="true">
+	<span class="ps1">$</span> ls {path}
+	{flag && <span class="flag">{flag}</span>}
+	<span class="res">→ {n} {unit}</span>
+</p>

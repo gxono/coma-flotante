@@ -1,5 +1,6 @@
 ---
 import PostList from '../../components/PostList.astro';
+import Prompt from '../../components/Prompt.astro';
 import { SITE_TITLE } from '../../consts';
 import Base from '../../layouts/Base.astro';
 import { getPosts } from '../../utils/posts';
@@ -8,6 +9,6 @@ const posts = await getPosts();
 ---
 
 <Base title="Artículos" description={`Todos los artículos de ${SITE_TITLE}.`}>
-	<h1 class="page-title">Artículos</h1>
+	<Prompt title="Artículos" path="artículos/" n={posts.length} />
 	<PostList posts={posts} />
 </Base>

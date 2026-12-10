@@ -1,4 +1,5 @@
 ---
+import Prompt from '../../components/Prompt.astro';
 import Base from '../../layouts/Base.astro';
 import { getTags } from '../../utils/posts';
 import { url } from '../../utils/url';
@@ -7,14 +8,13 @@ const tags = await getTags();
 ---
 
 <Base title="Etiquetas" description="Artículos por tema.">
-	<h1 class="page-title">Etiquetas</h1>
-	<ul class="tag-cloud big">
+	<Prompt title="Etiquetas" path="etiquetas/" n={tags.length} />
+	<ul class="tag-index">
 		{
 			tags.map((t) => (
 				<li>
-					<a href={url(`/etiquetas/${t.slug}/`)}>
-						{t.tag} <span>{t.n}</span>
-					</a>
+					<a href={url(`/etiquetas/${t.slug}/`)}>{t.tag}</a>
+					<span>{t.n} {t.n === 1 ? 'artículo' : 'artículos'}</span>
 				</li>
 			))
 		}
