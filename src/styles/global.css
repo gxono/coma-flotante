@@ -417,3 +417,11 @@ pre.output {
 		font-size: 1.9rem;
 	}
 }
+
+/* Imágenes chicas en línea con el texto (p. ej. números cuneiformes) */
+.prose figure.small {
+	margin: 1rem 0;
+}
+.prose figure.small img {
+	background: transparent;
+}
