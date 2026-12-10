@@ -1,0 +1,87 @@
+---
+title: "Typst no es mejor que LaTeX (y no tiene por qué serlo)"
+description: "Typst tiene menos paquetes, menos control fino y menos estabilidad que LaTeX y ConTeXt, y casi ninguna revista lo acepta. Aun así, para la mayoría de la gente que necesita un sistema de composición es una excelente herramienta."
+pubDate: 2026-07-20
+updatedDate: 2026-11-30
+tags: ["Typst", "LaTeX", "ConTeXt"]
+---
+<p>Con la salida de Typst 0.15 (el 15 de junio, y la 0.15.1 el 17 de julio) volvió a aparecer la discusión de siempre, la de si Typst viene a reemplazar a LaTeX. En esta entrada voy a argumentar que Typst no es mejor que LaTeX ni que ConTeXt, pero que es una excelente herramienta para la mayoría de la gente que necesita un sistema como estos.</p>
+
+<h2>¿Mejor para qué?</h2>
+
+<p>Para eso conviene separar dos preguntas: qué se puede llegar a hacer con cada sistema, y cuánto cuesta hacer un documento correcto. En la primera, TeX sigue adelante. En la segunda, Typst le saca bastante ventaja.</p>
+
+<h2>Por qué no es mejor</h2>
+
+<h3>Cuarenta años contra siete</h3>
+
+<p>TeX se publicó en 1978, se reescribió en 1982 y su diseño quedó congelado con la versión 3.0, en marzo de 1990. Desde entonces solo recibe correcciones de errores, y su número de versión se acerca a \(\pi\) con cada una (la última, 3.141592653, es de 2021). Knuth dejó dicho que el cambio final, después de su muerte, será poner la versión en \(\pi\), y que los errores que queden pasarán a ser características.</p>
+
+<p>Gracias a eso, un documento de TeX escrito hace treinta años se sigue compilando, y LaTeX2e mantiene la misma interfaz básica desde 1994. Typst empezó en 2019 como el trabajo de dos estudiantes de la TU Berlin (Laurenz Mädje y Martin Haug), salió en beta pública en marzo de 2023 y todavía no llegó a la versión 1.0. La 0.15, por ejemplo, trae cambios que rompen documentos (las rutas de archivo ya no pueden llevar barras invertidas), y la documentación avisa que el espacio de nombres <code>@preview</code>, con el que se importan todos los paquetes, «será reemplazado en el futuro». Para un trabajo que se entrega la semana que viene esto importa poco, pero para un documento que tiene que seguir compilando dentro de veinte años importa mucho.</p>
+
+<h3>El ecosistema</h3>
+
+<p>CTAN tiene más de 7.000 paquetes, escritos por más de 3.000 personas (entre las que <a href="../pgf-go-diagramas-de-go-en-latex/">me incluyo</a>). Typst Universe tiene unos cuantos cientos (LWN contaba más de 800 en septiembre de 2025). (Actualización del 30 de noviembre de 2026: desde el 30 de octubre, ahí también me incluyo, con <a href="../gobanist-pgf-go-en-typst/">gobanist</a>.) Además de la cantidad, importa la antigüedad. Para casi cualquier necesidad específica (química, partituras, ajedrez, go, lingüística, ediciones críticas) en CTAN hay un paquete con años de uso y de errores corregidos, mientras que en Typst muchas veces hay uno reciente, mantenido por una sola persona, o directamente no hay.</p>
+
+<p>La guía de Typst para usuarios de LaTeX lo reconoce en su sección de limitaciones: para gráficos todavía no hay nada con la amplitud de PGF/TikZ, aunque, según la guía, el ecosistema de CeTZ «se está poniendo al día rápido».</p>
+
+<h3>El control fino</h3>
+
+<p>TeX expone su funcionamiento interno: <em>boxes</em>, <em>glue</em>, <em>penalties</em>, la forma de cada párrafo línea por línea (<code>\parshape</code>), el lugar donde se corta una página. Todo eso se puede tocar, y con LuaLaTeX se puede modelar átomo por átomo, porque desde Lua se accede a las listas de nodos que TeX arma antes de componer, y se las puede leer y modificar. Typst expone bastante menos. Algunos ejemplos:</p>
+
+<ul>
+<li>No hay un equivalente de <code>\parshape</code>, así que no se le puede dar a un párrafo una forma arbitraria.</li>
+<li>No se pueden cambiar los márgenes a mitad de página, porque la función <code>page</code> fuerza un salto (la guía sugiere usar <code>pad</code> con relleno negativo).</li>
+<li>El control de viudas y huérfanas existe (con <code>text.costs</code>), pero, según el artículo de LWN, funciona peor que el de LaTeX.</li>
+<li>LaTeX, con <code>microtype</code>, hace protrusión y expansión de fuentes. Typst agregó en la 0.14 la justificación por caracteres (ajusta el espacio entre letras, además del espacio entre palabras), que ayuda, pero no cubre lo mismo.</li>
+</ul>
+
+<p>En cambio, el corte de párrafos de Typst usa el mismo algoritmo de Knuth y Plass que TeX, y en un documento común, matemática incluida, la diferencia casi no se ve. Las diferencias aparecen en los casos difíciles.</p>
+
+<h3>ConTeXt, un caso aparte</h3>
+
+<p>ConTeXt lo desarrolla Hans Hagen, en PRAGMA ADE, desde los años noventa. Su versión actual, LMTX, corre sobre LuaMetaTeX, un motor cuyo desarrollo empezó en 2018 como continuación de LuaTeX. En un documento de ConTeXt conviven TeX, MetaPost y Lua: se puede componer sobre una grilla, procesar XML directamente y dibujar con MetaFun dentro del texto. Varias de esas cosas no tienen equivalente en Typst, ni nativo ni en paquetes. Los proyectos grandes y serios, en mi caso, los escribo en ConTeXt.</p>
+
+<h3>Las revistas</h3>
+
+<p>Por último, está la cuestión de dónde se publica. Las revistas mandan su plantilla, y casi siempre es de LaTeX. A abril de 2026, solo dos revistas aceptaban manuscritos en Typst (IJIMAI y JUTI). arXiv no compila Typst: acepta el PDF, pero sin el código fuente y sin el sello con el identificador, y el pedido para que lo soporte está abierto desde diciembre de 2025. Para quien investiga y publica, esto alcanza para quedarse con LaTeX.</p>
+
+<h2>Por qué es excelente</h2>
+
+<p>Ahora bien, la mayoría de la gente que necesita un sistema así no es tipógrafa ni escribe paquetes. Es una estudiante que tiene que entregar la tesina, un docente que arma la guía de trabajos prácticos, alguien que quiere un currículum prolijo. Para esa gente pesa lo que cuesta empezar y lo que cuesta mantener el documento, y ahí Typst tiene mucho a favor.</p>
+
+<h3>Empezar cuesta poco</h3>
+
+<p>Typst es un único ejecutable, pequeño, que no pide permisos de administrador. Y con la extensión Tinymist para VS Code es directo: se instala la extensión, que trae el compilador incluido, y se escribe con la vista previa al lado. Los paquetes se descargan solos la primera vez que se usan. Con TeX, en cambio, hay que instalar una distribución de varios gigabytes y elegir entre pdfLaTeX, XeLaTeX y LuaLaTeX. Y si ni siquiera eso, está la aplicación web, con edición colaborativa al estilo de Overleaf (y que no detesto, a diferencia de Overleaf).</p>
+
+<p>En documentos chicos, compilar lleva milisegundos, así que la vista previa se actualiza mientras se escribe. En documentos grandes no es así: en uno de unas 800 páginas, con ilustraciones, compilar desde cero lleva alrededor de un minuto; en ConTeXt, un documento así quizá tardaría unos 15 segundos. Los mensajes de error, por su parte, indican la línea y la causa, en lugar de una cascada de mensajes sobre un <code>\@ifnextchar</code> que el usuario nunca escribió.</p>
+
+<h3>Se lee como lo que es</h3>
+
+<p>La sintaxis de Typst para el texto es parecida a Markdown (<code>= Título</code>, <code>*negrita*</code>, <code>_cursiva_</code>), y la matemática se escribe con menos símbolos: <code>$a/b$</code> es una fracción, los paréntesis se ajustan solos y las variables no llevan barra invertida. La configuración del documento se hace con reglas <code>set</code>, que fijan valores por defecto:</p>
+
+<pre><code class="language-typst">#set page(paper: "a4", margin: 2.5cm)
+#set text(lang: "es", size: 11pt)
+#set par(justify: true)
+#set heading(numbering: "1.1")</code></pre>
+
+<p>Estas reglas fijan el tamaño de página y los márgenes, el idioma y el tamaño de letra, la justificación y la numeración de los títulos.</p>
+
+<h3>Un lenguaje de alto nivel</h3>
+
+<p>Typst trae un lenguaje de alto nivel, con variables, funciones, ciclos y diccionarios, y lee archivos CSV, JSON, YAML y XML. Para muchas cosas necesita menos código. Por ejemplo, para calcular el promedio de un curso a partir de una planilla:</p>
+
+<pre><code class="language-typst">#let filas = csv("notas.csv").slice(1)
+#let notas = filas.map(f => float(f.at(1)))
+
+El promedio del curso es #calc.round(notas.sum() / notas.len(), digits: 2).</code></pre>
+
+<p>Esto también se puede hacer en LaTeX (con <code>pgfplotstable</code>, con <code>l3fp</code> o con Lua en LuaLaTeX), y las macros de TeX son un lenguaje completo y muy potente. La diferencia está en el aprendizaje: en Typst esto se ve en los primeros días, y en TeX requiere bastante más experiencia.</p>
+
+<h3>Lo que viene de fábrica</h3>
+
+<p>Lo que en LaTeX son paquetes (<code>graphicx</code>, <code>hyperref</code>, <code>amsmath</code>, <code>caption</code>, <code>geometry</code>) en Typst viene incluido, así que no hay problemas por el orden en que se cargan. Desde la 0.14, los PDF salen etiquetados para accesibilidad por defecto, con soporte de PDF/UA-1. LaTeX también trabaja en eso, con el proyecto de PDF etiquetado y <code>\DocumentMetadata</code>, aunque todavía hay paquetes que no lo soportan. Además, Pandoc y Quarto pueden generar Typst, así que también se puede llegar desde Markdown.</p>
+
+<h2>Para cerrar</h2>
+
+<p>Typst no es mejor que LaTeX ni que ConTeXt: tiene menos paquetes, menos control fino y menos estabilidad, y casi ninguna revista lo acepta. Pero baja mucho el costo de hacer un documento bien compuesto, y eso es lo que necesita la mayoría de la gente. Quien después necesite más tiene a LaTeX y a ConTeXt, que siguen ahí.</p>
