@@ -1,0 +1,138 @@
+---
+title: "Un bot para estudiantes y otro para profes: la cátedra en Telegram"
+description: "Cómo están pensados los bots de Telegram de la Cátedra de Estadística: uno por materia para los estudiantes y uno para los docentes, el mismo código para todos, el contenido en YAML, el cronograma en Google Sheets y una cuenta de clases que no se rompe cuando alguien edita la planilla a mano."
+pubDate: 2026-12-10
+tags: ["Python", "Telegram"]
+---
+<p>¿Cuándo es el parcial? ¿Hay clase el lunes, que es feriado? ¿Dónde está la resolución del TP2? Cualquiera que haya dado clases conoce estas preguntas, y sabe que llegan siempre por los mismos caminos: el foro del aula virtual, el pasillo, el mail del sábado o del domingo. Las respuestas, en cambio, están desparramadas: el cronograma en un PDF, los feriados en el calendario académico, la resolución en una carpeta del Drive.</p>
+
+<p>Este post cuenta cómo están pensados los bots de Telegram de la Cátedra de Estadística de la FCE-UNL. Nunca había escrito un bot de Telegram, así que los hice con IA. Son dos clases de bots: uno por materia, para los estudiantes, y uno para los profes. Veamos primero qué hace cada uno y después cómo están hechos por dentro.</p>
+
+<h2>El bot de una materia</h2>
+
+<p>Lo primero que hace el bot, antes que cualquier otra cosa, es preguntar en qué comisión está el estudiante. No es un trámite: casi todo lo que muestra después depende de eso. Dos comisiones de la misma materia cursan en días distintos, así que un feriado del martes le saca una clase a una y a la otra no.</p>
+
+<p>Con la comisión elegida, los comandos son los que uno esperaría:</p>
+
+<ul>
+<li><code>/hoy</code>: si hay clase hoy (o si es feriado, o si se suspendió), en qué horario y qué se ve esta semana. Si mañana hay un parcial o una entrega, lo avisa.</li>
+<li><code>/semana</code>: lo que hay de lunes a domingo, con los temas, las páginas del cuaderno y los ejercicios del TP. Sábados y domingos muestra la semana que viene.</li>
+<li><code>/material</code>, <code>/fechas</code>, <code>/condiciones</code>, <code>/enlaces</code>, <code>/preguntas_frecuentes</code>: lo de siempre, con botones.</li>
+<li><code>/calendario</code>: un archivo <code>.ics</code> con todas las fechas de su comisión, para agregarlas al calendario del celular.</li>
+<li><code>/feriados</code>: los feriados, asuetos y períodos del calendario académico, mes por mes, y si cada uno le saca o no una clase a su comisión.</li>
+<li><code>/recordatorios</code>: todo (clases, parciales y entregas), solo parciales y entregas, o nada.</li>
+</ul>
+
+<p>Hay dos comandos que van en la otra dirección: <code>/preguntar</code>, para mandar una duda sobre los temas de la materia, y <code>/reportar_error</code>, para avisar que un link no anda o que una fecha está mal. Los dos son anónimos: se guarda la fecha, la comisión, la unidad y el texto, sin nombre ni número de chat. Por eso mismo el bot no responde la duda en privado; las consultas van a una planilla y se responden en el aula virtual, donde le sirven a todos.</p>
+
+<p>Por último, las resoluciones de los TP. Quedan ocultas hasta que un profe las publica o hasta su fecha de publicación, que se escribe junto al material. Ese día, a las 9, a los estudiantes con recordatorios activados les llega el aviso.</p>
+
+<h2>El bot de profes</h2>
+
+<p>El bot de profes solo responde a los docentes cuyo ID de Telegram figura en una lista. Para habilitar a alguien alcanza con que le escriba <code>/start</code>: el bot le responde con su número, y ese número se agrega a la lista (sin reiniciar nada).</p>
+
+<p>Su menú está ordenado por uso: primero lo de todos los días, después lo que toca a los estudiantes y al final lo administrativo.</p>
+
+<ul>
+<li><code>/tareas</code>: la agenda de tareas de la cátedra, que vive en una planilla de Google Sheets. Muestra las tareas propias de la más urgente a la menos (las que uno tiene a cargo y las que revisa), permite cambiarles el estado, los encargados, la fecha límite, y filtrarlas. Todos los días le llega a cada docente la lista de lo que venció o está por vencer; con <code>/mis_recordatorios</code> elige a qué hora y con cuántos días de anticipación.</li>
+<li><code>/hoy</code>: qué comisiones cursan hoy en cada materia, con su aula, sus docentes y el tema, los feriados y evaluaciones del día, y las tareas propias que vencen. Las comisiones de quien pregunta aparecen con una ⭐.</li>
+<li><code>/guias</code>: los protocolos y guías de trabajo de la cátedra, con un resumen y el enlace al documento completo.</li>
+<li><code>/publicar</code> y <code>/ocultar</code>: los materiales ocultables de cada materia. Al publicar, ofrece avisar a los estudiantes.</li>
+<li><code>/suspender</code>: avisa que se suspende la clase de un día, a una comisión o a todas. Volveremos sobre este.</li>
+<li><code>/consultas</code>: las dudas anónimas de <code>/preguntar</code> que siguen pendientes.</li>
+<li><code>/estado</code>: qué está publicado en cada materia (🟢 se ve, ⏰ se publica solo más adelante, ⚪ oculto) y los problemas que encontró en los cronogramas.</li>
+</ul>
+
+<p>Además, el bot de profes es el canal por el que llegan los avisos internos: una consulta nueva, un reporte de error de un estudiante o una falla de alguno de los bots (un token vencido, un error atendiendo un mensaje, Google que no responde). La misma falla se avisa como mucho una vez por hora, y los cortes de red no se avisan: son pasajeros.</p>
+
+<h2>Un solo código, una carpeta por bot</h2>
+
+<p>Ahora bien, ¿cuántos programas son? Uno. Todos los bots usan el mismo código, escrito en Python con <a href="https://python-telegram-bot.org/">python-telegram-bot</a>, y la regla es simple: cada carpeta con un <code>config.yaml</code> es un bot.</p>
+
+<pre class="output"><code>Cátedra de Estadística/            ← el bot de profes
+    config.yaml
+    guias.yaml
+Estadística para Administradores/  ← un bot de materia
+    config.yaml
+    contenido.yaml
+Estadística 1/
+Estadística 2/
+Matemática Aplicada/
+catedra_bots/                      ← el código, compartido</code></pre>
+
+<p>El <code>config.yaml</code> dice qué tipo de bot es (materia o profes) y trae los datos técnicos: la zona horaria, la hora de los recordatorios, las planillas que usa. Sumar una materia es, entonces, copiar una carpeta y pedirle un token nuevo a @BotFather.</p>
+
+<p>Todo lo que el bot le muestra al estudiante está en <code>contenido.yaml</code>: las unidades y sus materiales, las fechas, las condiciones, las comisiones, las preguntas frecuentes. Por ejemplo, una resolución que se publica sola el 5 de abril:</p>
+
+<pre><code class="language-yaml">      - nombre: Resolución del TP1
+        link: "https://..."
+        id: res-tp1
+        requiere_publicacion: true
+        publicar_desde: 2027-04-05</code></pre>
+
+<p>La idea es que cualquier docente pueda editar ese archivo sin saber Python. El bot toma los cambios solo, sin reiniciarse, y si el archivo queda con un error (una sangría de menos, una fecha imposible) sigue mostrando la versión anterior. Lo que se puede escribir está descripto con modelos de <a href="https://docs.pydantic.dev/">Pydantic</a>, así que antes de subir un cambio alcanza con:</p>
+
+<pre><code class="language-bash">uv run bots validar</code></pre>
+
+<p>que revisa cada <code>config.yaml</code> y cada <code>contenido.yaml</code>, y avisa si algún enlace no tiene link, no empieza con <code>https://</code> o está repetido.</p>
+
+<h2>El cronograma, en una planilla</h2>
+
+<p>Las fechas de las clases son otra historia. Un cronograma cambia durante el cuatrimestre: un paro, un asueto que se anuncia el día anterior, una clase que se recupera un sábado. Y quienes lo mantienen al día son los docentes, que trabajan cómodos en una planilla, no en un YAML. Por eso una materia puede tomar sus comisiones, sus clases y sus evaluaciones de dos libros de Google Sheets:</p>
+
+<ul>
+<li>el <strong>calendario académico</strong> de la facultad, uno solo para todas las materias, con los feriados, asuetos y turnos de examen;</li>
+<li>el <strong>cronograma de la materia</strong>, con el plan de clases (clase 1, clase 2, … con su unidad y su tema), los horarios de cada comisión, las evaluaciones y una hoja por comisión con una fila por cada día de clase.</li>
+</ul>
+
+<p>El bot lee los dos al arrancar y cada cinco minutos. Si Google no responde, sigue con la última lectura buena (que guarda en un archivo) y avisa por el bot de profes.</p>
+
+<p>En la hoja de cada comisión, el docente escribe la fecha y el estado de cada día, y el resto se calcula. Los estados son pocos, y la clave está en una pregunta: ¿ese día gasta una clase del plan?</p>
+
+<table><tbody>
+<tr><th>Estado</th><th>¿Gasta una clase del plan?</th><th>Qué pasa</th></tr>
+<tr><td>Clase</td><td>sí</td><td>se da la clase que sigue en el plan</td></tr>
+<tr><td>No hay clase</td><td>no</td><td>feriado, asueto o receso</td></tr>
+<tr><td>Suspendida, se corre</td><td>no</td><td>el tema pasa a la clase siguiente y todo se corre</td></tr>
+<tr><td>Suspendida, se pierde</td><td>sí</td><td>ese tema no se da; el cronograma sigue igual</td></tr>
+<tr><td>Suspendida, se junta con la siguiente</td><td>sí</td><td>la próxima clase da los dos temas</td></tr>
+<tr><td>Suspendida, se recupera</td><td>sí</td><td>se da otro día, en una fila de Recuperación</td></tr>
+<tr><td>Recuperación</td><td>no</td><td>da el tema de la clase que recupera</td></tr>
+</tbody></table>
+
+<p>Pongámonos en la piel de un docente que cursa lunes y miércoles, y al que el miércoles 7 le suspenden la clase. Si marca <em>se corre</em>, la clase 4 que tocaba ese día pasa al lunes 12, la 5 al miércoles 14, y así hasta el final del cuatrimestre. Si marca <em>se pierde</em>, el lunes 12 se da la clase 5, como estaba previsto, y el tema 4 queda afuera. Y si marca <em>se junta con la siguiente</em>, el lunes 12 aparece en el bot como «Clases 4 y 5». Es decir: el docente decide qué pasa con el tema, y la numeración de todas las clases que siguen se acomoda sola.</p>
+
+<h2>La cuenta la hace el bot</h2>
+
+<p>Aquí aparece un detalle de diseño que vale la pena contar. La planilla tiene unas columnas grises (número de clase, unidad, tema) calculadas con fórmulas, para que los docentes vean el resultado mientras editan. Uno estaría tentado de que el bot lea esas columnas y listo. No lo hace: el bot vuelve a hacer la cuenta por su cuenta, con la misma regla.</p>
+
+<pre><code class="language-python">orden = sorted(filas, key=lambda f: (f.fecha, f.fila))
+n = 0
+for f in orden:
+    if f.estado in AVANZAN:   # los estados que gastan una clase del plan
+        n += 1
+        f.numero = n</code></pre>
+
+<p>En orden de fecha (y, el mismo día, en orden de fila), cada fila que gasta una clase del plan se lleva la siguiente. Después se resuelven las recuperaciones, que toman el número de la clase que recuperan, y las clases que se juntan.</p>
+
+<p>¿Por qué duplicar la cuenta? Porque una planilla compartida se edita a mano, y las fórmulas son frágiles. Alguien inserta una fila en el medio, agrega una al final, ordena, copia y pega, o escribe encima de una celda gris. Si el bot leyera las columnas grises, cualquiera de esas cosas cambiaría lo que ven los estudiantes. Como hace la cuenta a partir de la fecha y el estado, las filas ni siquiera tienen que estar en orden: un día de clase extra es una fila más con esa fecha, y dos clases el mismo día son dos filas con la misma fecha.</p>
+
+<p>Lo que sí hace el bot es revisar que todo cierre. En <code>/estado</code> (y en <code>validar</code>) aparecen las advertencias: una clase en un feriado o en un turno de examen, una fecha de otro año (¿se escribió «14/4» sin el año?), una recuperación que no dice qué clase recupera, una suspendida que todavía no tiene fecha de recuperación, una columna gris con error.</p>
+
+<h2>Suspender desde Telegram</h2>
+
+<p>Desde el bot de profes solo se tocan las suspensiones y las recuperaciones; todo lo demás se edita en la planilla. <code>/suspender</code> pregunta la comisión, el día y qué pasa con la clase, y escribe la fila. Ahora bien, entre que el docente empieza a contestar y termina, otra persona puede haber editado la planilla. Por eso, antes de escribir, el bot la vuelve a leer: si ese día ya no figura como clase, no escribe nada ni avisa a nadie.</p>
+
+<p>También hay cosas que directamente no deja hacer: suspender un día que ya pasó, un día en que la comisión no cursa, o recuperar en un feriado. Si la recuperación cae en un día que la comisión no cursa, pregunta el horario, y lo entiende escrito como venga: «10 a 12», «9:30 a 11:30», «de 18 a 20 hs». Con las fechas pasa algo parecido: en diciembre, «25/3» es el 25 de marzo del año que viene, no el que ya pasó.</p>
+
+<p>Cuando la suspensión queda escrita, les llega el aviso a los estudiantes de esa comisión que tienen los recordatorios activados, y aparece en su <code>/hoy</code>, su <code>/semana</code> y su calendario.</p>
+
+<h2>Conversaciones de mentira</h2>
+
+<p>¿Cómo se prueba todo esto sin mandar mensajes de verdad? Los tests simulan conversaciones enteras sin conectarse a Telegram: un estudiante que elige comisión y pregunta <code>/hoy</code>, un docente que suspende una clase, alguien que mientras tanto edita la planilla a mano, y otra vez el estudiante, que ahora tiene que ver la suspensión. Cada uno de los casos de la tabla de arriba tiene su conversación de punta a punta.</p>
+
+<h2>Lo que el bot no guarda</h2>
+
+<p>Para terminar, la privacidad. El bot no guarda nombres ni mensajes. Solo guarda el número de chat de quienes activaron los recordatorios (con lo que eligieron recibir) y la comisión que eligió cada chat. Las consultas y los reportes de errores, como dijimos, van sin nombre, usuario ni número de chat. De los docentes sí queda registro: el texto de cada suspensión y quién la mandó.</p>
+
+<p>Así, la próxima vez que alguien pregunte si el lunes hay clase, la respuesta está a un <code>/hoy</code> de distancia. Lo que no resuelve el bot, claro, es la pregunta de si el parcial va a ser difícil... para eso todavía hace falta venir a la clase de consulta.</p>
