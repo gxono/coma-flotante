@@ -34,11 +34,11 @@ md"""
 
 En este documento se presenta una simulacion en Julia cuyo objetivo es contrartar que la expresión
 ```math
-s^2 = \frac{1}{n-1}\sum_{i=1}^{\infty}(x_i-\mu)^2
+s^2 = \frac{1}{n-1}\sum_{i=1}^{n}(x_i-\bar{x})^2
 ```
 correspondiente a la varianza muestral es un estimador insesgado de la varianza poblacional, mientras que 
 ```math
-s^2_n = \frac{1}{n}\sum_{i=1}^{\infty}(x_i-\mu)^2
+s^2_n = \frac{1}{n}\sum_{i=1}^{n}(x_i-\bar{x})^2
 ```
 no lo es. Recordemos que
 ```math
@@ -276,7 +276,7 @@ end
 md"""
 podemos ver que las medias progresivas *no* tienden a la varianza poblacional. Es decir, el estimador de la varianza
 ```math
-s_n^2 = \frac{1}{n}\sum_{i=1}^{\infty}(x_i-\mu)^2
+s_n^2 = \frac{1}{n}\sum_{i=1}^{n}(x_i-\bar{x})^2
 ```
 esta sesgado.
 """

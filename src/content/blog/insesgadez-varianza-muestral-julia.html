@@ -7,9 +7,9 @@ notebook: "insesgadez-varianza-muestral-julia.jl"
 ---
 <h2 id="Descripción-del-fichero">Descripción del fichero</h2>
 <p>En este documento se presenta una simulacion en Julia cuyo objetivo es contrartar que la expresión</p>
-<p class="math-display">\[s^2 = \frac{1}{n-1}\sum_{i=1}^{\infty}(x_i-\mu)^2\]</p>
+<p class="math-display">\[s^2 = \frac{1}{n-1}\sum_{i=1}^{n}(x_i-\bar{x})^2\]</p>
 <p>correspondiente a la varianza muestral es un estimador insesgado de la varianza poblacional, mientras que </p>
-<p class="math-display">\[s^2_n = \frac{1}{n}\sum_{i=1}^{\infty}(x_i-\mu)^2\]</p>
+<p class="math-display">\[s^2_n = \frac{1}{n}\sum_{i=1}^{n}(x_i-\bar{x})^2\]</p>
 <p>no lo es. Recordemos que</p>
 <p class="math-display">\[\mathbb{E}[s^2] = \sigma^2\quad\text{mientras que}\quad\mathbb{E}[s_n^2] = \frac{n-1}{n}\sigma^2.\]</p>
 <p>Para ello, se genera una poblacion artificial con distribucion normal conocida y se extraen multiples muestras de tamano fijo, calculando la varianza de cada una. A partir de estas varianzas muestrales se estudia su distribucion y se construye una sucesion de promedios de varianzas progresivas, que permite observar empiricamente como, al aumentar la cantidad de muestras consideradas, el promedio de las varianzas muestrales se aproxima a la varianza de la poblacion. El analisis ilustra de manera sencilla y visual la idea de insesgadez del estimador muestral de varianza y su relacion con la ley de los grandes numeros.</p>
@@ -116,5 +116,5 @@ end</code></pre>
 <figure><img src="figura-3.png" alt="Figura 3" loading="lazy"></figure>
 
 <p>podemos ver que las medias progresivas <em>no</em> tienden a la varianza poblacional. Es decir, el estimador de la varianza</p>
-<p class="math-display">\[s_n^2 = \frac{1}{n}\sum_{i=1}^{\infty}(x_i-\mu)^2\]</p>
+<p class="math-display">\[s_n^2 = \frac{1}{n}\sum_{i=1}^{n}(x_i-\bar{x})^2\]</p>
 <p>esta sesgado.</p>
