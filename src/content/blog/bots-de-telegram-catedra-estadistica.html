@@ -1,14 +1,16 @@
 ---
 title: "Un bot para estudiantes y otro para profes: la cátedra en Telegram"
-description: "Cómo están pensados los bots de Telegram de la Cátedra de Estadística: uno por materia para los estudiantes y uno para los docentes, el mismo código para todos, el contenido en YAML, el cronograma en Google Sheets y una cuenta de clases que no se rompe cuando alguien edita la planilla a mano."
+description: "Los bots de Telegram de la Cátedra de Estadística, propuestos como herramienta de comunicación de la cátedra con los estudiantes y entre los docentes: uno por materia para los estudiantes y uno para los profes, el mismo código para todos, el contenido en YAML, el cronograma en Google Sheets y una cuenta de clases que no se rompe cuando alguien edita la planilla a mano."
 pubDate: 2026-12-10
 tags: ["Python", "Telegram"]
 ---
 <p>Durante el cuatrimestre, los estudiantes preguntan una y otra vez cuándo es el parcial, si hay clase un día feriado o dónde está la resolución de un TP. Las preguntas llegan por el foro del aula virtual, en el pasillo o en el mail del sábado o del domingo, y las respuestas están repartidas entre el cronograma en PDF, el calendario académico y las carpetas del Drive.</p>
 
-<p>Este post cuenta cómo están pensados los bots de Telegram de la Cátedra de Estadística de la FCE-UNL. Nunca había escrito un bot de Telegram, así que los hice con IA. Las decisiones sobre cómo se usan (qué pregunta el bot primero, qué muestra cada comando, cómo se ordena cada menú) salen de mis años de diseño de interfaces. Son dos clases de bots: uno por materia, para los estudiantes, y uno para los profes. Veamos primero qué hace cada uno y después cómo están hechos por dentro.</p>
+<p>Este post presenta los bots de Telegram de la Cátedra de Estadística de la FCE-UNL y los propone como una herramienta para facilitar la comunicación de la cátedra con los estudiantes y de los docentes de la cátedra entre sí. Nunca había escrito un bot de Telegram, así que los hice con IA. Las decisiones sobre cómo se usan (qué pregunta el bot primero, qué muestra cada comando, cómo se ordena cada menú) salen de mis años de diseño de interfaces. Son dos clases de bots: uno por materia, para los estudiantes, y uno para los profes. Veamos primero qué hace cada uno y después cómo están hechos por dentro.</p>
 
 <h2>El bot de una materia</h2>
+
+<p>El bot de cada materia es el canal entre la cátedra y sus estudiantes. Reúne en un solo lugar lo que hoy está repartido: el cronograma, el material, las fechas de evaluación y los feriados. Además, les avisa a los estudiantes cuando algo cambia.</p>
 
 <p>Lo primero que hace el bot es preguntar en qué comisión está el estudiante, porque casi todo lo que muestra después depende de eso: los horarios, las clases y los feriados que le tocan. Por ejemplo, si una comisión cursa los martes y otra los jueves, un feriado de martes solo afecta a la primera.</p>
 
@@ -29,7 +31,7 @@ tags: ["Python", "Telegram"]
 
 <h2>El bot de profes</h2>
 
-<p>El bot de profes solo responde a los docentes cuyo ID de Telegram figura en una lista. Para habilitar a alguien alcanza con que le escriba <code>/start</code>: el bot le responde con su número, y ese número se agrega a la lista (sin reiniciar nada).</p>
+<p>El bot de profes es para la comunicación dentro de la cátedra. Por él pasan la agenda de tareas compartida, las guías de trabajo, las suspensiones de clases y los avisos de lo que llega de los estudiantes. Solo responde a los docentes cuyo ID de Telegram figura en una lista. Para habilitar a alguien alcanza con que le escriba <code>/start</code>: el bot le responde con su número, y ese número se agrega a la lista (sin reiniciar nada).</p>
 
 <p>Su menú está ordenado por uso: primero lo de todos los días, después lo que toca a los estudiantes y al final lo administrativo.</p>
 
@@ -134,5 +136,9 @@ for f in orden:
 <h2>Lo que el bot no guarda</h2>
 
 <p>Por último, sobre la privacidad: el bot no guarda nombres ni mensajes. Solo guarda el número de chat de quienes activaron los recordatorios (con lo que eligieron recibir) y la comisión que eligió cada chat. Las consultas y los reportes de errores, como dijimos, van sin nombre, usuario ni número de chat. De los docentes sí queda registro: el texto de cada suspensión y quién la mandó.</p>
+
+<h2>Estado actual</h2>
+
+<p>Hoy el bot de Estadística para Administradores funciona con el cronograma de la Comisión 1 en la planilla, y el bot de profes funciona con las tareas, las guías, las consultas y las suspensiones. Los bots de Estadística 1, Estadística 2 y Matemática Aplicada funcionan, pero todavía no tienen contenido cargado. Para sumarlos falta cargar su material y sus fechas, y que sus docentes armen el cronograma en la planilla.</p>
 
 <p>Lo que el bot no puede contestar es si el parcial va a ser difícil; para eso sigue estando la clase de consulta.</p>
