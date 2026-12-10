@@ -1,0 +1,109 @@
+---
+title: "Apollonius: geometría euclídea en Julia"
+description: "Apollonius.jl es un paquete de geometría euclídea plana para Julia que se lleva muy bien con Luxor. Empezó como un puñado de funciones para animar los banners de Cálculo y terminó en el registro general. Cómo llegó hasta ahí y qué hace."
+pubDate: 2026-10-30
+tags: ["Julia", "Geometría"]
+---
+<p>A comienzos de este año quise que los banners de mi comisión de Cálculo para Ciencias Económicas tuvieran algo de movimiento: una recta secante que se vuelve tangente, unos rectángulos que llenan el área bajo una curva, una sucesión que se acerca a su límite. Las hice en Julia, con <a href="https://github.com/Wikunia/Javis.jl">Javis</a>, que anima sobre <a href="https://github.com/JuliaGraphics/Luxor.jl">Luxor</a>.</p>
+
+<figure><img src="figura-1.gif" alt="Animación del banner de cálculo diferencial: una recta secante a una curva que, a medida que los puntos se acercan, se convierte en la recta tangente" loading="lazy"></figure>
+
+<p>Para eso escribí un archivo con funciones auxiliares: pasar de coordenadas del gráfico a coordenadas de la pantalla, dibujar los ejes, una curva, una flecha que sigue a un punto. Nada del otro mundo. Ahora bien, cada animación nueva pedía alguna construcción más (el punto medio de un segmento, la recta que pasa por dos puntos, dónde corta una recta a una circunferencia) y el archivo fue creciendo. Ese archivo es el origen de <a href="https://github.com/gxono/Apollonius.jl">Apollonius.jl</a>, que publiqué en el registro general de Julia a finales de octubre, haciendo mi primera contribución a un lenguaje que tanto amo.</p>
+
+<h2>De funciones sueltas a un paquete</h2>
+
+<p>Lo que es hoy Apollonius tiene muy poco que ver con aquel archivo. Las funciones sueltas trabajaban directamente sobre los <code>Point</code> de Luxor, y servían para dibujar y para nada más. En septiembre lo convertí en un paquete con tipos propios, primero con el nombre de EuclideanGeometry.jl (y el prefijo <code>EG</code> en cada tipo). Al pedir el registro, los encargados del registro general señalaron que el nombre era demasiado genérico para un recurso compartido por toda la comunidad. Pues bien, una semana después de aquel primer commit el paquete pasó a llamarse Apollonius, por Apolonio de Perga, y los tipos pasaron a llevar el prefijo <code>AP</code>.</p>
+
+<p>El nombre, además, no es solo un homenaje: el paquete resuelve el <a href="https://es.wikipedia.org/wiki/Problema_de_Apolonio">problema de Apolonio</a>, del que hablaremos más abajo.</p>
+
+<p>Hoy Apollonius es el toolkit más completo de geometría euclídea para Julia: puntos, segmentos, rectas, semirrectas, circunferencias, arcos, triángulos, polígonos, cónicas y regiones; las construcciones que se hacen con ellos (intersecciones, proyecciones, reflexiones, rotaciones, inversiones, tangencias); y decenas de centros notables del triángulo. Comencemos por lo básico.</p>
+
+<h2>Una primera construcción</h2>
+
+<p>El paquete se instala como cualquier otro:</p>
+
+<pre><code class="language-julia">using Pkg
+Pkg.add("Apollonius")</code></pre>
+
+<p>Los puntos se construyen con dos coordenadas y las figuras, con puntos. Las construcciones con nombre reciben una figura y devuelven otra:</p>
+
+<pre><code class="language-julia">using Apollonius
+
+A, B, C = APPoint(0.0, 0.0), APPoint(6.0, 0.0), APPoint(1.5, 4.0)
+t = APTriangle(A, B, C)
+
+cc  = circumcircle(t)   # la circunferencia que pasa por los tres vértices
+inc = incircle(t)       # la que toca los tres lados
+area(t), perimeter(t)</code></pre>
+
+<figure><img src="figura-2.png" alt="Un triángulo ABC con su circunferencia circunscripta y su circunferencia inscripta, y los centros de ambas" loading="lazy"></figure>
+
+<p>Notemos dos cosas. La primera: cada objeto es un valor común y corriente, con campos que se pueden leer (<code>cc.center</code> es un <code>APPoint</code>, <code>cc.r</code> es un número), y que no se puede modificar una vez construido. Para moverlo se construye otro, con <code>translate</code>, <code>rotate</code> o <code>reflection</code>. La segunda: como todo es un número, una construcción se puede comprobar antes de dibujarla.</p>
+
+<pre><code class="language-julia">distance(cc.center, A) ≈ cc.r                   # true
+length(intersection(APLine(A, B), inc))         # 1: el lado toca la inscripta en un punto</code></pre>
+
+<p>(Con <code>≈</code> y no con <code>==</code>: dos caminos hacia el mismo punto pueden diferir en el último decimal. Volveremos sobre esto.)</p>
+
+<h2>El problema de Apolonio</h2>
+
+<p>Dadas tres circunferencias, ¿qué circunferencias son tangentes a las tres a la vez? Apolonio lo planteó hace más de dos mil años, y en el caso general la respuesta es: ocho. Cada solución puede tocar a cada circunferencia por fuera o por dentro, y dos posibilidades para cada una de las tres dan 2 × 2 × 2 = 8.</p>
+
+<pre><code class="language-julia">c1 = APCircle2(APPoint(0.0, 0.0), 1.0)
+c2 = APCircle2(APPoint(4.0, 0.5), 1.5)
+c3 = APCircle2(APPoint(1.5, 3.5), 0.7)
+
+tangent_circles(c1, c2, c3)   # un vector con las 8 soluciones</code></pre>
+
+<figure><img src="figura-3.png" alt="Tres circunferencias dadas, en azul, y las ocho circunferencias tangentes a las tres, en violeta" loading="lazy"></figure>
+
+<p>El paquete también resuelve los otros casos clásicos del problema, en los que alguna de las tres circunferencias se reemplaza por un punto o por una recta (punto–punto–recta, recta–recta–circunferencia, y así). Son diez combinaciones en total; la de tres puntos no es otra cosa que la circunferencia circunscripta.</p>
+
+<h2>Dibujar con Luxor</h2>
+
+<p>Las figuras de esta entrada están hechas con Apollonius y Luxor. Con Luxor cargado, cada objeto tiene un método <code>path</code>, y la macro <code>@prepare_to_picture</code> escala y centra un conjunto de objetos para que entren en el lienzo:</p>
+
+<pre><code class="language-julia">using Apollonius, Luxor
+
+lxm, lxo = @prepare_to_picture width=500 height=300 margin=30 begin
+    t
+    cc
+    inc
+end
+
+@svg begin
+    sethue("royalblue")
+    path(lxo.t, action=:stroke)
+    sethue("purple")
+    path([lxo.cc, lxo.inc], action=:stroke)
+end lxm.width lxm.height</code></pre>
+
+<p>Ahora bien, Luxor no es una dependencia del paquete: es una extensión, que se activa solo si Luxor está cargado. El núcleo de geometría no sabe nada de cómo se dibuja. Esa fue una sugerencia de cormullion, el autor de Luxor: un núcleo independiente del motor gráfico deja la puerta abierta a otros (TikZ, Asymptote, SVG a secas). Es decir, aquel archivo que nació para dibujar terminó siendo un paquete en el que dibujar es lo opcional.</p>
+
+<h2>Álgebra lineal numérica</h2>
+
+<p>Muchas partes del paquete las reescribí después de cursar Álgebra Lineal Numérica (no creo que leas esto, Pedro, pero ¡tus clases son increíbles!). Veamos dos ejemplos con cónicas.</p>
+
+<p>Por cinco puntos en posición general pasa una única cónica. Cada punto \((x, y)\) impone una condición lineal sobre los coeficientes de \(Ax^2 + Bxy + Cy^2 + Dx + Ey + F = 0\), así que cinco puntos dan un sistema homogéneo de cinco ecuaciones con seis incógnitas, y la cónica es el núcleo de esa matriz de \(5 \times 6\). En <code>conic_through_points</code> ese núcleo se calcula con <code>nullspace</code> (es decir, con la descomposición en valores singulares), y antes de armar la matriz los puntos se centran y se escalan, porque elevar al cuadrado coordenadas grandes es una buena manera de arruinar el condicionamiento.</p>
+
+<p>Cortar dos cónicas es más delicado. Eliminando \(x\) entre las dos ecuaciones se obtiene su resultante, un polinomio en \(y\) de grado a lo sumo 4 (de ahí que dos cónicas se corten en hasta cuatro puntos). En lugar de desarrollarlo simbólicamente, el paquete lo evalúa en cinco valores de \(y\) y recupera los coeficientes resolviendo un sistema de Vandermonde; las raíces salen de los autovalores de la matriz compañera. Cada raíz se sustituye para despejar \(x\), y cada candidato se verifica contra las dos ecuaciones originales antes de aceptarlo, porque la matriz compañera se vuelve inestable justo en las raíces dobles, que son las tangencias.</p>
+
+<pre><code class="language-julia">ps = [APPoint(0.0, 0.0), APPoint(4.0, -1.0), APPoint(6.0, 2.0),
+      APPoint(3.0, 4.0), APPoint(-1.0, 2.5)]
+e = conic_through_points(ps...)                       # una elipse
+h = APHyperbola2(APPoint(3.0, 1.5), 1.5, 1.2, 0.4)
+intersection(e, h)                                    # 4 puntos</code></pre>
+
+<figure><img src="figura-4.png" alt="Una elipse que pasa por cinco puntos marcados y una hipérbola que la corta en cuatro puntos, marcados en rojo" loading="lazy"></figure>
+
+<p>Hay un detalle más, y es el que mejor resume la materia: todo el cálculo se hace con las cónicas trasladadas de modo que el centro de una de ellas quede en el origen. Sin eso, los coeficientes de la ecuación implícita crecen con la distancia al origen, la eliminación los eleva al cuadrado, y dos cónicas ubicadas en coordenadas de decenas de miles devolvían puntos que no estaban en ninguna de las dos. Lo mismo pasó con las tolerancias, que ahora son relativas a la escala de los objetos y no un número fijo. Ese <code>≈</code> de más arriba no estaba ahí por casualidad.</p>
+
+<h2>Sobre la IA</h2>
+
+<p>Para una parte del paquete usé IA: el código repetitivo y sencillo (implementaciones de algunas cositas, extensiones de métodos que ya existían), los docstrings y la documentación. Todo cambio se revisó y se probó a mano antes de incorporarlo.</p>
+
+<h2>Para terminar</h2>
+
+<p>La documentación completa, con un recetario y una figura por cada función, está en <a href="https://gxono.github.io/Apollonius.jl/stable/">gxono.github.io/Apollonius.jl</a>. Hay incluso una sección que reconstruye algunas proposiciones de los <em>Elementos</em> de Euclides.</p>
+
+<p>Y los banners de Cálculo siguen animándose con aquellas funciones sueltas de marzo. Algún día los reescribiré con Apollonius... cuando termine de agregarle cosas.</p>
