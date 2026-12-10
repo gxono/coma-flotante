@@ -3,6 +3,7 @@ title: "Graficar barras de error para intervalos de confianza"
 description: "Construcción paso a paso, con CairoMakie, de un gráfico de barras de error para 100 intervalos de confianza simulados."
 pubDate: 2026-07-25
 tags: ["Julia", "Estadística"]
+notebook: "barras-de-error-intervalos-de-confianza-julia.jl"
 ---
 <p>En este cuaderno vamos a construir, paso a paso con <code>CairoMakie</code>, un gráfico de barras de error. Lo vamos a usar para representar una simulación clásica en inferencia: repetimos 100 veces el muestreo, calculamos el intervalo de confianza en cada repetición y marcamos con color si ese intervalo contiene o no a la media teórica.</p>
 <p>Empecemos cargando el paquete.</p>
