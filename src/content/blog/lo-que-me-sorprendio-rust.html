@@ -1,0 +1,155 @@
+---
+title: "Lo que me sorprendió de Rust viniendo de mí"
+description: "Segunda entrada de la serie sobre lenguajes que aprendí por fuera del trabajo. Rust, comparado con Julia y R: la inmutabilidad por defecto, el ownership y los préstamos, las cadenas de texto, los rangos y los iteradores perezosos."
+pubDate: 2026-08-27
+tags: ["Rust", "Julia", "R"]
+---
+<p>Esta es la segunda entrada de la serie sobre lenguajes que fui aprendiendo por fuera del trabajo, mirados desde lo que uso a diario: el ecosistema TeX, Julia y R. La primera fue sobre <a href="../lo-que-me-sorprendio-clojure/">Clojure</a>. Esta vez le toca a Rust.</p>
+
+<p>Aprendí Rust por dos motivos. El primero es Typst, que uso para casi todo lo que escribo: su compilador está escrito en Rust, y sus plugins son módulos de WebAssembly que en general también se escriben en Rust. El segundo es que quería un lenguaje compilado y de bajo nivel para las cosas que en Julia o en R no me convienen. Lo aprendí con el libro oficial, <em>The Rust Programming Language</em>, que se puede leer gratis en línea.</p>
+
+<p>Rust es un lenguaje de sistemas: compila a código de máquina, no necesita un intérprete ni una máquina virtual, y se usa donde antes se usaban C y C++. Su versión 1.0 salió en 2015, y todos los ejemplos de esta entrada están probados con la versión 1.97.</p>
+
+<h2>Todo quieto, salvo pedido</h2>
+
+<p>En Julia y en R una variable se puede reasignar cuantas veces haga falta. En Rust, una variable declarada con <code>let</code> no se puede cambiar:</p>
+
+<pre><code class="language-rust">let x = 5;
+x = 6;   // no compila</code></pre>
+
+<p>El compilador lo rechaza, y su mensaje indica cuál es el problema y cómo resolverlo:</p>
+
+<pre><code>error[E0384]: cannot assign twice to immutable variable `x`
+ --&gt; src/main.rs:3:5
+  |
+2 |     let x = 5;
+  |         - first assignment to `x`
+3 |     x = 6;
+  |     ^^^^^ cannot assign twice to immutable variable
+  |
+help: consider making this binding mutable
+  |
+2 |     let mut x = 5;
+  |         +++</code></pre>
+
+<p>Para que una variable se pueda modificar hay que declararla con <code>let mut</code>. Julia tiene algo parecido en sentido contrario: todo se puede reasignar, y la inmutabilidad hay que pedirla (con <code>const</code> o con un <code>struct</code> sin <code>mutable</code>). Rust invierte ese orden. En Clojure, como vimos en la entrada anterior, los que no cambian son los valores; en Rust, la restricción está sobre la variable, y con <code>mut</code> se levanta.</p>
+
+<h2>Cada valor tiene un dueño</h2>
+
+<p>Esta es la idea central de Rust, y no tiene equivalente en Julia ni en R. Los dos tienen un recolector de basura (<em>garbage collector</em>): un proceso que, cada tanto, busca la memoria que ya nadie usa y la libera. Rust no lo tiene. En su lugar, cada valor tiene un único dueño, que es una variable, y cuando el dueño deja de existir, el valor se libera.</p>
+
+<p>La consecuencia se ve enseguida. En Julia, si escribimos <code>b = a</code>, las dos variables apuntan al mismo vector:</p>
+
+<pre><code class="language-julia">a = [1, 2, 3]
+b = a
+b[1] = 99
+a   # [99, 2, 3]</code></pre>
+
+<p>En R, en cambio, modificar <code>b</code> hace una copia y <code>a</code> queda como estaba (el <em>copy-on-modify</em> que vimos con Clojure). En Rust no pasa ninguna de las dos cosas: <code>let b = a;</code> le pasa el valor a <code>b</code>, y <code>a</code> deja de poder usarse.</p>
+
+<pre><code class="language-rust">let a = String::from("hola");
+let b = a;
+println!("{a} {b}");   // no compila</code></pre>
+
+<pre><code>error[E0382]: borrow of moved value: `a`
+ --&gt; src/main.rs:4:16
+  |
+2 |     let a = String::from("hola");
+  |         - move occurs because `a` has type `String`, which does not implement the `Copy` trait
+3 |     let b = a;
+  |             - value moved here
+4 |     println!("{a} {b}");
+  |                ^ value borrowed here after move
+  |
+help: consider cloning the value if the performance cost is acceptable
+  |
+3 |     let b = a.clone();
+  |              ++++++++</code></pre>
+
+<p>Si queremos dos copias, hay que pedirlas con <code>clone</code>, y el mensaje de error avisa que copiar tiene un costo. Con los números enteros esto no pasa, porque son tan chicos que Rust los copia siempre (implementan <code>Copy</code>, como dice el mensaje).</p>
+
+<p>Ahora bien, si cada vez que pasamos un valor a una función perdemos el acceso a él, programar se vuelve incómodo. Para eso están los préstamos (<em>borrowing</em>): con <code>&amp;</code> le prestamos el valor a una función sin dárselo, y con <code>&amp;mut</code> se lo prestamos para que lo modifique.</p>
+
+<pre><code class="language-rust">fn largo(s: &amp;String) -&gt; usize {
+    s.len()
+}
+
+fn agregar(s: &amp;mut String) {
+    s.push_str(" mundo");
+}
+
+let mut s = String::from("hola");
+let n = largo(&amp;s);   // 4
+agregar(&amp;mut s);     // s vale "hola mundo"</code></pre>
+
+<p>La firma de cada función dice qué hace con lo que recibe: <code>largo</code> solo lo lee y <code>agregar</code> lo modifica. En Julia, la convención del signo de exclamación (<code>push!</code>, <code>sort!</code>) avisa lo mismo, pero es solo una convención; en Rust lo controla el compilador. Y hay una regla más: mientras exista un préstamo para leer, nadie puede modificar el valor. El encargado de verificarlo es el <em>borrow checker</em>:</p>
+
+<pre><code class="language-rust">let mut s = String::from("hola");
+let r = &amp;s;
+s.push_str(" mundo");   // no compila: r todavía lo está leyendo
+println!("{r}");</code></pre>
+
+<p>Con estas reglas, Rust garantiza al compilar que ningún valor se libera mientras alguien lo usa y que dos partes del programa no modifican lo mismo a la vez, sin necesitar un recolector de basura mientras el programa corre.</p>
+
+<h2>Dos clases de texto</h2>
+
+<p>En Julia hay un solo tipo de cadena, <code>String</code>, y en R un vector de caracteres. Rust tiene dos. <code>String</code> es dueña de su texto (lo puede hacer crecer, como hicimos con <code>push_str</code>), y <code>&amp;str</code> es un préstamo: una vista de un pedazo de texto que pertenece a otro.</p>
+
+<pre><code class="language-rust">let s = String::from("hola mundo");
+let saludo: &amp;str = &amp;s[0..4];   // "hola"</code></pre>
+
+<p>Los índices de <code>&amp;s[0..4]</code> cuentan bytes, no letras, y como el texto está en UTF-8, las letras de los idiomas que no son el inglés ocupan más de un byte. En español esto aparece rápido:</p>
+
+<pre><code class="language-rust">let palabra = "ñandú";
+palabra.len()             // 7 bytes
+palabra.chars().count()   // 5 letras</code></pre>
+
+<p>Si cortamos en la mitad de una letra, el programa se detiene con un error:</p>
+
+<pre><code>end byte index 1 is not a char boundary; it is inside 'ñ' (bytes 0..2 of string)</code></pre>
+
+<p>Julia tiene el mismo problema de fondo, porque sus cadenas también son UTF-8: <code>sizeof("ñandú")</code> da 7, <code>length("ñandú")</code> da 5 y <code>"ñandú"[2]</code> da un <code>StringIndexError</code>. En R, <code>nchar("ñandú")</code> cuenta 5 letras, y los bytes aparecen solo si se los pide con <code>nchar("ñandú", type = "bytes")</code>.</p>
+
+<h2>Hasta dónde llega un rango</h2>
+
+<p>En Julia y en R, <code>0:5</code> va del 0 al 5, los dos incluidos. En Rust, <code>0..5</code> deja afuera el 5, y para incluirlo hay que escribir <code>0..=5</code>:</p>
+
+<pre><code class="language-rust">for i in 0..5 { print!("{i} "); }    // 0 1 2 3 4
+for i in 0..=5 { print!("{i} "); }   // 0 1 2 3 4 5</code></pre>
+
+<p>Esto va de la mano con que Rust, como la mayoría de los lenguajes, cuenta las posiciones desde 0: en un vector de largo <code>n</code>, los índices válidos son <code>0..n</code>. Julia y R cuentan desde 1, y en ellos el rango de los índices es <code>1:n</code>, con los dos extremos incluidos.</p>
+
+<h2>Iteradores que esperan</h2>
+
+<p>En Julia, <code>map</code> aplica la función a todos los elementos en cuanto se lo llama y devuelve un vector nuevo, y lo mismo hace <code>sapply</code> en R. En Rust, <code>map</code> sobre un iterador no calcula nada: arma una descripción del cálculo, que recién se ejecuta cuando alguien pide el resultado. Para verlo, agreguemos un mensaje dentro de la función:</p>
+
+<pre><code class="language-rust">let v = vec![1, 2, 3, 4, 5, 6];
+let cuadrados = v.iter().map(|x| {
+    println!("calculo {x}");
+    x * x
+});
+println!("todavía no calculé nada");
+let total: i32 = cuadrados.sum();   // 91</code></pre>
+
+<p>La salida muestra que los cuadrados se calculan recién al sumar:</p>
+
+<pre><code>todavía no calculé nada
+calculo 1
+calculo 2
+calculo 3
+calculo 4
+calculo 5
+calculo 6</code></pre>
+
+<p>Así, se pueden encadenar varios pasos sin crear vectores intermedios, y al final se elige qué hacer con el resultado: sumarlo, como arriba, o juntarlo en un vector con <code>collect</code>.</p>
+
+<pre><code class="language-rust">let pares: Vec&lt;i32&gt; = v.iter()
+    .filter(|x| *x % 2 == 0)
+    .map(|x| x * x)
+    .collect();   // [4, 16, 36]</code></pre>
+
+<p>Julia también tiene esta forma de trabajar, aunque hay que pedirla: <code>Iterators.map</code> y los generadores (<code>(x^2 for x in v)</code>) tampoco calculan nada hasta que se los consume. En Rust es lo que pasa por defecto.</p>
+
+<h2>Para cerrar</h2>
+
+<p>Varias de las cosas que me sorprendieron de Rust salen de la misma decisión: no usar un recolector de basura y llevar la cuenta de la memoria mientras se compila. De ahí vienen el dueño de cada valor, los préstamos y la diferencia entre <code>String</code> y <code>&amp;str</code>. Los rangos y los iteradores perezosos, en cambio, son elecciones de diseño que Rust comparte con otros lenguajes. En la próxima entrada de la serie vamos con otro de los lenguajes de la lista.</p>
