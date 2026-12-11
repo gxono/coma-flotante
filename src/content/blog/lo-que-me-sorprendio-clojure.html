@@ -1,0 +1,143 @@
+---
+title: "Lo que me sorprendió de Clojure, viniendo de TeX, Julia y R"
+description: "Primera entrada de una serie sobre lenguajes que aprendí por fuera del trabajo. Clojure, comparado con TeX, Julia y R: la notación prefija, el código como dato, la inmutabilidad, loop/recur y las threading macros."
+pubDate: 2026-03-26
+tags: ["Clojure", "Julia", "R", "TeX"]
+---
+<p>Con esta entrada empiezo una serie sobre lenguajes que fui aprendiendo por fuera del trabajo. En el día a día uso el ecosistema TeX (LaTeX, ConTeXt, MetaPost), Julia y R, así que voy a mirar cada lenguaje nuevo desde ahí: qué cosas se parecen a lo que ya conocía y cuáles me sorprendieron.</p>
+
+<p>Empiezo por Clojure, que adopté como lenguaje para entretenerme y para resolver problemas en Codewars y páginas parecidas. Lo elegí justamente porque es distinto a todo lo que uso para trabajar. Lo aprendí con <em>Clojure for the Brave and True</em>, de Daniel Higginbotham, que se puede leer gratis en línea.</p>
+
+<p>Clojure es un dialecto de Lisp creado por Rich Hickey en 2007. Corre sobre la máquina virtual de Java (hay versiones para JavaScript y para .NET) y es un lenguaje funcional: los datos no se modifican y casi todo se resuelve componiendo funciones.</p>
+
+<h2>Todo es una llamada</h2>
+
+<p>Lo primero que se ve de Clojure son los paréntesis. Cada expresión es una lista cuyo primer elemento es la función y el resto son los argumentos:</p>
+
+<pre><code class="language-clojure">(+ 1 2 3)   ; => 6</code></pre>
+
+<p>Esta notación se llama prefija, y no tiene excepciones: la suma, la definición de una función y un condicional se escriben todos de la misma forma. Ahora bien, la idea no es tan ajena a Julia ni a R. En los dos, la suma es una función como cualquier otra, y se la puede llamar como tal:</p>
+
+<pre><code class="language-julia">+(1, 2, 3)   # 6</code></pre>
+
+<pre><code class="language-r">`+`(1, 2)    # 3</code></pre>
+
+<p>La diferencia es que Julia y R ofrecen, además, la forma <code>1 + 2</code>, y Clojure no. Con TeX el parecido es todavía mayor. En <code>\frac{1}{2}</code> primero va el nombre de la macro y después sus argumentos, y TeX procesa un documento expandiendo macros hasta llegar a sus primitivas. Los delimitadores son otros (llaves en lugar de paréntesis), pero la estructura es la misma.</p>
+
+<h2>El código es una lista</h2>
+
+<p>Los paréntesis tienen una consecuencia más. Como un programa de Clojure está escrito con las mismas listas que usa el lenguaje para guardar datos, se lo puede tratar como datos. Si a una expresión le anteponemos una comilla, Clojure no la evalúa y la deja como lista:</p>
+
+<pre><code class="language-clojure">(def codigo '(+ 1 2))
+
+(first codigo)   ; => +
+(rest codigo)    ; => (1 2)
+(eval codigo)    ; => 3
+
+(eval (cons '* (rest codigo)))   ; => 2</code></pre>
+
+<p>En la última línea armamos un programa nuevo cambiando el primer elemento de la lista, y lo evaluamos. Las macros de Clojure trabajan así: reciben código sin evaluar, lo reacomodan como cualquier otra lista y devuelven código nuevo. Por ejemplo, una macro que ejecuta algo solo si una condición es falsa:</p>
+
+<pre><code class="language-clojure">(defmacro a-menos-que [condicion &amp; cuerpo]
+  `(if ~condicion nil (do ~@cuerpo)))
+
+(macroexpand '(a-menos-que (&gt; 2 3) (println "hola") :listo))
+; => (if (&gt; 2 3) nil (do (println "hola") :listo))</code></pre>
+
+<p>Quien escribió macros en TeX reconoce la idea: una macro de TeX recibe una lista de <em>tokens</em> y produce otra, que TeX vuelve a leer. TeX trabaja con tokens sueltos, mientras que Clojure trabaja con listas que ya tienen estructura (sabe dónde empieza y dónde termina cada expresión).</p>
+
+<p>Julia y R tampoco son ajenos a esto. En Julia, <code>:(1 + 2)</code> es un objeto <code>Expr</code> cuyos argumentos son <code>[:+, 1, 2]</code>, y sobre eso funcionan sus macros. En R, <code>quote(1 + 2)</code> devuelve una llamada que, convertida en lista, tiene los elementos <code>`+`</code>, <code>1</code> y <code>2</code>, y en eso se apoya buena parte del tidyverse para que podamos escribir <code>filter(datos, edad &gt; 30)</code> sin comillas. En Clojure, sin embargo, no hace falta un tipo especial para representar el código: es la misma lista de siempre.</p>
+
+<h2>Nada cambia de lugar</h2>
+
+<p>En Clojure las colecciones no se modifican. <code>conj</code> agrega un elemento a un vector, pero lo que hace es devolver un vector nuevo, y el original queda como estaba:</p>
+
+<pre><code class="language-clojure">(def stock [12 8 20])
+(def stock2 (conj stock 15))
+
+stock    ; => [12 8 20]
+stock2   ; => [12 8 20 15]
+
+(def precios {:alfajor 850})
+(assoc precios :gaseosa 1200)   ; => {:alfajor 850, :gaseosa 1200}
+precios                         ; => {:alfajor 850}</code></pre>
+
+<p>En Julia pasa lo contrario. <code>push!</code> modifica el vector en el lugar, y cualquier otra variable que apunte al mismo vector ve el cambio:</p>
+
+<pre><code class="language-julia">stock = [12, 8, 20]
+otro = stock
+push!(stock, 15)
+otro   # [12, 8, 20, 15]</code></pre>
+
+<p>R, curiosamente, está más cerca de Clojure. Cuando dos variables comparten un vector y modificamos una, R hace una copia antes de modificarla (lo que se conoce como <em>copy-on-modify</em>), así que la otra no se entera:</p>
+
+<pre><code class="language-r">stock &lt;- c(12, 8, 20)
+otro &lt;- stock
+stock[1] &lt;- 0
+otro   # 12  8 20</code></pre>
+
+<p>Lo que cambia entre los dos es el costo: R copia el vector entero, mientras que Clojure usa estructuras de datos persistentes: la colección nueva comparte casi toda su estructura interna con la vieja y solo crea las partes que cambian. Por eso en Clojure se puede trabajar siempre así sin que el programa se vuelva lento.</p>
+
+<h2>Sin contadores</h2>
+
+<p>Si los datos no cambian, tampoco puede cambiar una variable que acumula. En Julia, para sumar los cuadrados del 1 al 10 con un ciclo, escribiríamos algo así:</p>
+
+<pre><code class="language-julia">total = 0
+for i in 1:10
+    total += i^2
+end
+total   # 385</code></pre>
+
+<p>En Clojure no hay nada parecido a <code>total += ...</code>. Lo más cercano es <code>loop</code>/<code>recur</code>, donde cada vuelta del ciclo recibe valores nuevos, como si fuera una llamada a función:</p>
+
+<pre><code class="language-clojure">(loop [i 1, total 0]
+  (if (&gt; i 10)
+    total
+    (recur (inc i) (+ total (* i i)))))   ; => 385</code></pre>
+
+<p>Ningún valor cambia: en cada vuelta, <code>i</code> y <code>total</code> son nombres nuevos para valores nuevos. Sin embargo, en la práctica <code>loop</code> se usa poco, porque casi siempre alcanza con <code>reduce</code>:</p>
+
+<pre><code class="language-clojure">(reduce + (map #(* % %) (range 1 11)))   ; => 385</code></pre>
+
+<p><code>reduce</code> también sirve cuando lo que se acumula es más complejo que un número. Por ejemplo, para contar cuántas veces aparece cada letra en una palabra, el acumulador es un mapa que empieza vacío:</p>
+
+<pre><code class="language-clojure">(reduce (fn [conteo letra] (update conteo letra (fnil inc 0)))
+        {}
+        "banana")
+; => {\b 1, \a 3, \n 2}</code></pre>
+
+<p>(Clojure ya trae una función que hace exactamente esto, <code>frequencies</code>, pero la versión con <code>reduce</code> muestra el mecanismo.)</p>
+
+<h2>Las tuberías</h2>
+
+<p>Cuando las funciones se anidan, el código se lee de adentro hacia afuera. Sumar los cuadrados de los números pares de un vector queda así:</p>
+
+<pre><code class="language-clojure">(reduce + (map #(* % %) (filter even? [1 2 3 4 5 6])))   ; => 56</code></pre>
+
+<p>Para eso están las <em>threading macros</em>. Con <code>-&gt;&gt;</code> el mismo cálculo se escribe en el orden en que ocurre:</p>
+
+<pre><code class="language-clojure">(-&gt;&gt; [1 2 3 4 5 6]
+     (filter even?)
+     (map #(* % %))
+     (reduce +))   ; => 56</code></pre>
+
+<p>La macro toma el valor y lo inserta como último argumento de cada llamada. Su hermana, <code>-&gt;</code>, lo inserta como primer argumento. Y como son macros, podemos ver en qué se convierten con <code>macroexpand</code>, que nos devuelve exactamente la versión anidada:</p>
+
+<pre><code class="language-clojure">(macroexpand '(-&gt;&gt; [1 2 3 4 5 6] (filter even?) (map #(* % %)) (reduce +)))
+; => (reduce + (map (fn* [p1__3#] (* p1__3# p1__3#)) (filter even? [1 2 3 4 5 6])))</code></pre>
+
+<p>En R y en Julia existe el operador <code>|&gt;</code>, pero funciona distinto en cada uno. El de R inserta el valor como primer argumento, igual que <code>-&gt;</code>. Como <code>Filter</code> recibe primero la función y después los datos, para usarlo en una tubería hay que nombrar el argumento de la función:</p>
+
+<pre><code class="language-r">x &lt;- 1:6
+x |&gt; Filter(f = \(v) v %% 2 == 0) |&gt; sapply(FUN = \(v) v^2) |&gt; sum()   # 56</code></pre>
+
+<p>El de Julia solo acepta funciones de un argumento, así que en cada paso hay que escribir una función anónima (o recurrir a paquetes como Chain.jl):</p>
+
+<pre><code class="language-julia">x = [1, 2, 3, 4, 5, 6]
+x |&gt; v -&gt; filter(iseven, v) |&gt; v -&gt; map(y -&gt; y^2, v) |&gt; sum   # 56</code></pre>
+
+<p>Clojure resuelve el problema de la posición con dos macros distintas. Esto funciona porque la biblioteca estándar es muy consistente: las funciones que trabajan sobre colecciones (<code>map</code>, <code>filter</code>, <code>reduce</code>) reciben la colección al final, y las que trabajan sobre un mapa o un valor puntual (<code>assoc</code>, <code>update</code>) lo reciben al principio.</p>
+
+<h2>Para cerrar</h2>
+
+<p>De TeX, Clojure comparte la forma: todo se escribe como una llamada y el código se puede manipular como si fuera un dato. Con R y Julia comparte varias ideas, como la de no modificar los datos (que R aplica en parte) o la de encadenar funciones, aunque en Clojure están en todo el lenguaje. En la próxima entrada de la serie vamos con otro de los lenguajes de la lista.</p>
