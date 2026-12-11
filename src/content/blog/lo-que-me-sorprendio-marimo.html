@@ -1,0 +1,102 @@
+---
+title: "Lo que me sorprendió de marimo viniendo de mí"
+description: "Primera entrada de una serie sobre lenguajes que aprendí por fuera del trabajo. marimo, los cuadernos reactivos de Python, mirados desde Pluto y Julia: el grafo de celdas, una variable por celda, los nombres privados y los controles de mo.ui."
+pubDate: 2025-08-21
+tags: ["Python", "marimo", "Julia", "Pluto"]
+---
+<p>Con esta entrada empiezo una serie sobre lenguajes que fui aprendiendo por fuera del trabajo. En el día a día uso el ecosistema TeX (LaTeX, ConTeXt, MetaPost), Julia y R, así que voy a mirar cada cosa nueva desde ahí: qué se parece a lo que ya conocía y qué me sorprendió. Empiezo por marimo, que más que un lenguaje es un tipo de cuaderno interactivo para Python.</p>
+
+<p>Llegué a marimo por curiosidad. Conocía la excelente fama que tiene Pluto como cuaderno reactivo para Julia, y quería saber si existía algo así en Python. Existía, y sus autores no lo esconden: en el README de marimo, entre sus fuentes de inspiración, la primera que nombran es Pluto.jl (junto con ObservableHQ y los ensayos de Bret Victor).</p>
+
+<p>marimo lo crearon Akshay Agrawal y Myles Scolnick. Los ejemplos de esta entrada están probados con marimo 0.26.1 y Python 3.13.</p>
+
+<h2>Un cuaderno que sabe quién depende de quién</h2>
+
+<p>En un cuaderno de Jupyter las celdas se ejecutan en el orden en que el usuario las va corriendo, y el resultado depende de esa historia. Si cambiamos el valor de una variable y no volvemos a correr las celdas que la usan, el cuaderno muestra resultados viejos, calculados con el valor anterior.</p>
+
+<p>Pluto resuelve esto con un grafo: mira qué variables define cada celda y cuáles usa, y cuando una celda cambia vuelve a ejecutar todas las que dependen de ella. marimo hace lo mismo. Y se ve en el propio archivo, porque un cuaderno de marimo se guarda como un script de Python común, donde cada celda es una función: los parámetros son las variables que la celda usa y lo que devuelve son las que define.</p>
+
+<pre><code class="language-python">import marimo
+
+app = marimo.App()
+
+
+@app.cell
+def _():
+    import random
+    import statistics
+    return random, statistics
+
+
+@app.cell
+def _(random):
+    muestra = [random.gauss(100, 15) for _ in range(30)]
+    return (muestra,)
+
+
+@app.cell
+def _(muestra, statistics):
+    media = statistics.mean(muestra)
+    media
+    return (media,)
+
+
+if __name__ == "__main__":
+    app.run()</code></pre>
+
+<p>Estas funciones las escribe marimo: en el editor uno ve solo el cuerpo de cada celda. Si cambiamos el 30 por un 300 en la segunda celda, marimo vuelve a ejecutar la tercera sin que se lo pidamos. Y como es un archivo <code>.py</code>, se puede correr desde la terminal con <code>python cuaderno.py</code>. Pluto hace algo parecido: sus cuadernos son archivos <code>.jl</code> que Julia puede ejecutar, con el orden de las celdas anotado en comentarios al final.</p>
+
+<h2>Cada variable, en una sola celda</h2>
+
+<p>Para que el grafo funcione, cada variable tiene que definirse en una sola celda. Si no, marimo no sabría a cuál de las definiciones hacerle caso. Pluto tiene la misma regla, y si la rompemos nos avisa con <em>Multiple definitions for x</em>. En marimo, la celda que repite la variable no se ejecuta y muestra este mensaje:</p>
+
+<pre><code>The variable 'x' was defined by another cell</code></pre>
+
+<p>Si intentamos correr el archivo desde la terminal, directamente se niega:</p>
+
+<pre><code>marimo._ast.errors.MultipleDefinitionError: This app can't be run because it has multiple definitions of the name x</code></pre>
+
+<p>Ahora bien, en un cuaderno es común necesitar variables auxiliares (un acumulador, el índice de un ciclo) que se repiten en varias celdas. En Pluto, cada celda tiene una sola expresión; si queremos escribir varias líneas las envolvemos en un bloque <code>begin ... end</code>, y si no queremos que sus variables se vean afuera usamos <code>let ... end</code>. En marimo una celda puede tener todas las líneas que queramos, y las variables auxiliares se marcan con un guion bajo adelante: las que empiezan con <code>_</code> son locales a la celda y no entran en el grafo. Así, estas dos celdas conviven sin problema:</p>
+
+<pre><code class="language-python">_total = 0
+for _i in range(10):
+    _total += _i
+_total   # 45</code></pre>
+
+<pre><code class="language-python">_total = 1
+for _i in range(1, 6):
+    _total *= _i
+_total   # 120</code></pre>
+
+<p>El comando <code>marimo check</code> revisa estas reglas sin abrir el editor, y cuando encuentra una variable repetida sugiere justamente esto: <em>Alternatively, they can be private with an underscore prefix (i.e. `_x`.)</em></p>
+
+<h2>Controles que son variables</h2>
+
+<p>En Pluto, los controles interactivos vienen de PlutoUI y se conectan con una variable mediante la macro <code>@bind</code>. Por ejemplo, para elegir el tamaño de una muestra:</p>
+
+<pre><code class="language-julia">@bind n Slider(5:5:500, default = 30, show_value = true)</code></pre>
+
+<p>Después de esa línea, <code>n</code> es un número, y cada vez que movemos el deslizador se vuelven a ejecutar las celdas que usan <code>n</code>.</p>
+
+<p>marimo no tiene macros, porque Python no las tiene. En su lugar, el control es un objeto de Python que se guarda en una variable, y el número está en su atributo <code>value</code>:</p>
+
+<pre><code class="language-python">import marimo as mo
+
+n = mo.ui.slider(start=5, stop=500, step=5, value=30,
+                 label="Tamaño de la muestra")
+n</code></pre>
+
+<p>La última línea muestra el deslizador en el cuaderno. En otra celda usamos su valor:</p>
+
+<pre><code class="language-python">muestra = [random.gauss(100, 15) for _ in range(n.value)]
+statistics.mean(muestra)</code></pre>
+
+<p>Cuando movemos el deslizador, marimo vuelve a ejecutar las celdas que usan <code>n</code>, igual que Pluto. Hay una diferencia: en Pluto la variable es el número, y en marimo la variable es el control. Y el valor no se puede leer en la misma celda que crea el control. Si lo intentamos, marimo se queja:</p>
+
+<pre><code>RuntimeError: Accessing the value of a UIElement in the cell that created it is not allowed. Fix: move the value access to another cell.</code></pre>
+
+<p>La razón es que mover el deslizador vuelve a ejecutar las celdas que dependen de <code>n</code>, pero no la que lo crea (si la ejecutara, crearía un deslizador nuevo y volvería a su valor inicial).</p>
+
+<p>Por último, si alguna celda tarda mucho (una simulación con muchas repeticiones, por ejemplo), marimo permite cambiar el modo de ejecución: con la opción <code>on_cell_change = "lazy"</code>, en lugar de volver a ejecutar las celdas que dependen de la que cambió, las marca como desactualizadas y espera a que las corramos nosotros. Pluto, por su parte, permite desactivar celdas sueltas.</p>
+
+<p>En la próxima entrada de la serie dejamos los cuadernos y pasamos a <a href="../lo-que-me-sorprendio-lilypond/">LilyPond</a>, un lenguaje para escribir partituras.</p>
