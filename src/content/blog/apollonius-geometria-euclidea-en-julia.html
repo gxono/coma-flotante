@@ -14,7 +14,7 @@ tags: ["Julia", "Geometría"]
 
 <p>Lo que es hoy Apollonius tiene muy poco que ver con aquel archivo. Las funciones sueltas trabajaban directamente sobre los <code>Point</code> de Luxor, y servían para dibujar y para nada más. En septiembre lo convertí en un paquete con tipos propios, primero con el nombre de EuclideanGeometry.jl (y el prefijo <code>EG</code> en cada tipo). Al pedir el registro, los encargados del registro general señalaron que el nombre era demasiado genérico para un recurso compartido por toda la comunidad. Pues bien, una semana después de aquel primer commit el paquete pasó a llamarse Apollonius, por Apolonio de Perga, y los tipos pasaron a llevar el prefijo <code>AP</code>.</p>
 
-<p>El nombre, además, no es solo un homenaje: el paquete resuelve el <a href="https://es.wikipedia.org/wiki/Problema_de_Apolonio">problema de Apolonio</a>, del que hablaremos más abajo.</p>
+<p>Además, el nombre tiene que ver con lo que hace el paquete, que resuelve el <a href="https://es.wikipedia.org/wiki/Problema_de_Apolonio">problema de Apolonio</a>, del que hablaremos más abajo.</p>
 
 <p>Hoy Apollonius es el toolkit más completo de geometría euclídea para Julia: puntos, segmentos, rectas, semirrectas, circunferencias, arcos, triángulos, polígonos, cónicas y regiones; las construcciones que se hacen con ellos (intersecciones, proyecciones, reflexiones, rotaciones, inversiones, tangencias); y decenas de centros notables del triángulo. Comencemos por lo básico.</p>
 
@@ -78,7 +78,7 @@ end
     path([lxo.cc, lxo.inc], action=:stroke)
 end lxm.width lxm.height</code></pre>
 
-<p>Ahora bien, Luxor no es una dependencia del paquete: es una extensión, que se activa solo si Luxor está cargado. El núcleo de geometría no sabe nada de cómo se dibuja. Esa fue una sugerencia de cormullion, el autor de Luxor: un núcleo independiente del motor gráfico deja la puerta abierta a otros (TikZ, Asymptote, SVG a secas). Es decir, aquel archivo que nació para dibujar terminó siendo un paquete en el que dibujar es lo opcional.</p>
+<p>Ahora bien, Luxor no es una dependencia del paquete: es una extensión, que se activa solo si Luxor está cargado. El núcleo de geometría no sabe nada de cómo se dibuja. Esa fue una sugerencia de cormullion, el autor de Luxor: un núcleo independiente del motor gráfico deja la puerta abierta a otros (TikZ, Asymptote, SVG a secas).</p>
 
 <h2>Álgebra lineal numérica</h2>
 
@@ -96,7 +96,7 @@ intersection(e, h)                                    # 4 puntos</code></pre>
 
 <figure><img src="figura-4.png" alt="Una elipse que pasa por cinco puntos marcados y una hipérbola que la corta en cuatro puntos, marcados en rojo" loading="lazy"></figure>
 
-<p>Hay un detalle más, y es el que mejor resume la materia: todo el cálculo se hace con las cónicas trasladadas de modo que el centro de una de ellas quede en el origen. Sin eso, los coeficientes de la ecuación implícita crecen con la distancia al origen, la eliminación los eleva al cuadrado, y dos cónicas ubicadas en coordenadas de decenas de miles devolvían puntos que no estaban en ninguna de las dos. Lo mismo pasó con las tolerancias, que ahora son relativas a la escala de los objetos y no un número fijo. Ese <code>≈</code> de más arriba no estaba ahí por casualidad.</p>
+<p>Hay un detalle más: todo el cálculo se hace con las cónicas trasladadas de modo que el centro de una de ellas quede en el origen. Sin eso, los coeficientes de la ecuación implícita crecen con la distancia al origen, la eliminación los eleva al cuadrado, y dos cónicas ubicadas en coordenadas de decenas de miles devolvían puntos que no estaban en ninguna de las dos. Lo mismo pasó con las tolerancias, que ahora son relativas a la escala de los objetos y no un número fijo. Por eso, más arriba, comparamos con <code>≈</code>.</p>
 
 <h2>Sobre la IA</h2>
 

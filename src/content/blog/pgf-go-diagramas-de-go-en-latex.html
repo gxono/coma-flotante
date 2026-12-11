@@ -1,16 +1,16 @@
 ---
-title: "pgf-go: diagramas de Go en LaTeX"
-description: "Presentación de pgf-go, un paquete para dibujar tableros y posiciones de Go con PGF/TikZ: perfiles de estilo y una sintaxis compacta para las coordenadas."
+title: "pgf-go: diagramas de go en LaTeX"
+description: "Presentación de pgf-go, un paquete para dibujar tableros y posiciones de go con PGF/TikZ: perfiles de estilo y una sintaxis compacta para las coordenadas."
 pubDate: 2025-03-07
 tags: ["LaTeX", "Go"]
 ---
-<p>Hoy sale la primera versión de <a href="https://ctan.org/pkg/pgf-go"><strong>pgf-go</strong></a>, un paquete de LaTeX para dibujar tableros y posiciones de Go (weiqi, baduk, igo, según de qué lado del mar se lo mire). Todavía está en desarrollo, pero la sintaxis no va a cambiar.</p>
+<p>Hoy sale la primera versión de <a href="https://ctan.org/pkg/pgf-go"><strong>pgf-go</strong></a>, un paquete de LaTeX para dibujar tableros y posiciones de go (weiqi, baduk, igo, según de qué lado del mar se lo mire). Todavía está en desarrollo, pero la sintaxis no va a cambiar.</p>
 
 <figure><img src="figura-1.png" alt="Fragmento de un tablero de 9×9 con esquina redondeada, piedras con sombra, marcas triangulares y círculos rojos" loading="lazy"></figure>
 
 <h2>¿Por qué otro paquete?</h2>
 
-<p>La respuesta corta es: frustración. Los paquetes que probé dibujan tableros en blanco y negro, ideales para imprimir... y bastante tristes en una diapositiva de <code>beamer</code> o en cualquier documento que uno quiera a color.</p>
+<p>Sobre todo, por frustración: los paquetes que probé dibujan tableros en blanco y negro, ideales para imprimir... y bastante tristes en una diapositiva de <code>beamer</code> o en cualquier documento que uno quiera a color.</p>
 
 <p>Al principio, pgf-go iba a limitarse a eso: ponerle color a los tableros. Ahora bien, a medida que avanzaba lo empecé a pensar más como una interfaz para manejar <em>estilos</em> y <em>estados</em>, de manera de no repetir formato directo en cada diagrama. Por eso todo el paquete está organizado como un árbol de <em>keys</em>, al estilo de TikZ.</p>
 
@@ -80,7 +80,7 @@ tags: ["LaTeX", "Go"]
 
 <p>...</p>
 
-<p>Primero sube de F1 a F3, después va hacia la derecha hasta I3, y desde ahí vuelve hacia la izquierda hasta E3 para subir a E4. El resultado parece más un cartel de tránsito que una posición de Go, pero sirve para ver cómo se encadenan los operadores:</p>
+<p>Primero sube de F1 a F3, después va hacia la derecha hasta I3, y desde ahí vuelve hacia la izquierda hasta E3 para subir a E4. El resultado parece más un cartel de tránsito que una posición de go, pero sirve para ver cómo se encadenan los operadores:</p>
 
 <figure><img src="figura-5.png" alt="Tablero de 9×9 con piedras magenta que forman un recorrido en forma de cruz torcida entre F1, I3, E3 y E4" loading="lazy"></figure>
 
@@ -126,7 +126,7 @@ tags: ["LaTeX", "Go"]
 
 <figure><img src="figura-4.png" alt="La misma posición final de una partida de 9×9 dibujada con cuatro perfiles: blanco y negro, madera, madera con esquinas redondeadas y fondo oscuro" loading="lazy"></figure>
 
-<p>Sí, esa lista de coordenadas de arriba es una partida entera de 9×9 escrita en dos líneas. No es lo más legible del mundo, pero es lo que pasa cuando uno se entusiasma con su propia sintaxis.</p>
+<p>La lista de coordenadas de arriba es una partida entera de 9×9 escrita en dos líneas (no es lo más legible del mundo, pero entra).</p>
 
 <h2>Qué sigue</h2>
 

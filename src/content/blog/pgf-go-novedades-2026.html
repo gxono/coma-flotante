@@ -4,7 +4,7 @@ description: "Un repaso por todo lo que trajo pgf-go este año: partidas SGF, pr
 pubDate: 2026-12-10
 tags: ["LaTeX", "Go"]
 ---
-<p>Cuando salió la <a href="../pgf-go-diagramas-de-go-en-latex/">primera versión de pgf-go</a>, en marzo de 2025, cerré la entrada diciendo que leer archivos SGF quedaba "para más adelante". Pues bien, ese "más adelante" llegó este año, y no vino solo: entre octubre y noviembre salieron cuatro versiones (13, 23 y 30 de octubre, y 27 de noviembre) que cambiaron el paquete casi por completo. El changelog de 2026 tiene casi mil líneas, así que en esta entrada me voy a limitar a lo más importante. Quien quiera el detalle completo lo encuentra en <a href="https://ctan.org/pkg/pgf-go">CTAN</a>, junto con los manuales en español y en inglés (este último, finalmente, completo).</p>
+<p>Cuando salió la <a href="../pgf-go-diagramas-de-go-en-latex/">primera versión de pgf-go</a>, en marzo de 2025, cerré la entrada diciendo que leer archivos SGF quedaba «para más adelante». Pues bien, ese «más adelante» llegó este año, y no vino solo: entre octubre y noviembre salieron cuatro versiones (13, 23 y 30 de octubre, y 27 de noviembre) que cambiaron el paquete casi por completo. El changelog de 2026 tiene casi mil líneas, así que en esta entrada me voy a limitar a lo más importante. Quien quiera el detalle completo lo encuentra en <a href="https://ctan.org/pkg/pgf-go">CTAN</a>, junto con los manuales en español y en inglés (este último, finalmente, completo).</p>
 
 <h2>Primero, por dentro</h2>
 
@@ -16,7 +16,7 @@ tags: ["LaTeX", "Go"]
 
 <h2>Partidas SGF</h2>
 
-<p>SGF es el formato en el que prácticamente todos los programas y servidores de Go guardan las partidas. pgf-go ahora las lee, y lo hace de varias maneras:</p>
+<p>SGF es el formato en el que prácticamente todos los programas y servidores de go guardan las partidas. pgf-go ahora las lee, y lo hace de varias maneras:</p>
 
 <ul>
 <li><code>\sgf</code> dibuja una partida (o parte de ella) dentro de un <code>goban</code>.</li>
@@ -34,7 +34,7 @@ tags: ["LaTeX", "Go"]
 
 <figure><img src="figura-1.png" alt="La partida Maeda–Segoe de 1940 en cinco diagramas de 19×19 numerados, con el resultado al final" loading="lazy"></figure>
 
-<p>Con <code>\pgfgodefinesgf</code> la ruta del archivo se escribe una sola vez y después alcanza con su nombre. Ahora bien, <code>\sgfdiagrams</code> hace bastante más que cortar la partida: dibuja las variantes como diagramas propios ("Diagrama 3a"), pone los comentarios debajo o al costado de cada tablero, escribe el resultado en palabras ("Black wins by resignation") y, si el archivo marca el territorio, el puntaje de cada jugador.</p>
+<p>Con <code>\pgfgodefinesgf</code> la ruta del archivo se escribe una sola vez y después alcanza con su nombre. Ahora bien, <code>\sgfdiagrams</code> hace bastante más que cortar la partida: dibuja las variantes como diagramas propios («Diagrama 3a»), pone los comentarios debajo o al costado de cada tablero, escribe el resultado en palabras («Black wins by resignation») y, si el archivo marca el territorio, el puntaje de cada jugador.</p>
 
 <p>Además, lee archivos en las codificaciones chinas, japonesas y coreanas (GBK, Big5, Shift_JIS, EUC-KR...), los diagramas en ASCII de Sensei's Library y, con el entorno <code>pgfgosgf</code>, archivos escritos dentro del mismo documento.</p>
 
@@ -51,7 +51,7 @@ tags: ["LaTeX", "Go"]
 
 <figure><img src="figura-2.png" alt="Ocho problemas del Igo Hatsuyōron en una grilla de cuatro columnas, cada uno con la leyenda Black to play" loading="lazy"></figure>
 
-<p>Las soluciones pueden decir si son correctas o incorrectas (<code>verdict</code>), y con <code>hyperref</code> cada enunciado enlaza con su solución y viceversa (<code>links</code>). Ideal para armar un cuadernillo de ejercicios.</p>
+<p>Las soluciones pueden decir si son correctas o incorrectas (<code>verdict</code>), y con <code>hyperref</code> cada enunciado enlaza con su solución y viceversa (<code>links</code>). Con eso se arma un cuadernillo de ejercicios.</p>
 
 <h2>Capturas y territorio</h2>
 
@@ -68,7 +68,7 @@ Result in the file: \sgfinfo{game}{RE}.</code></pre>
 
 <figure><img src="figura-3.png" alt="Final de una partida de 7×7 con el territorio marcado y el recuento: negro 21, blanco 20.5" loading="lazy"></figure>
 
-<p>Las piedras muertas sí hay que indicarlas a mano: pgf-go cuenta, pero todavía no discute.</p>
+<p>Las piedras muertas, eso sí, hay que indicarlas a mano.</p>
 
 <h2>Diagramas dentro del texto</h2>
 
@@ -105,14 +105,14 @@ Black plays at the corner, \pgfgoview{one}{A1}.
 <pre><code class="language-latex">\begin{goban}
 	\stones[w]{D4 -|- F6 -- G6}
 	\stones[b]{C4, D3, D5 -- F7, E3 -- G5}
-	\arrow{G6}{I8}
+	\arrow{G6}{J8}
 \end{goban}</code></pre>
 
 <figure><img src="figura-5.png" alt="Una escalera en un tablero de 9×9: las piedras blancas en zigzag perseguidas por las negras, con una flecha roja hacia la esquina" loading="lazy"></figure>
 
 <h2>Perfiles nuevos</h2>
 
-<p>A los perfiles de la primera versión (el predeterminado, <code>pgfgo</code>, <code>pgfgosmooth</code> y <code>wain</code>) se sumaron cinco: <code>shell</code>, <code>yunzi</code> y <code>baduktv</code>, que dibujan las piedras y el tablero con imágenes (las piedras blancas de <code>shell</code> incluso tienen sus vetas, giradas un poco al azar), y <code>simple</code> y <code>draft</code>, en blanco y negro, pensados para imprimir. Sí, el paquete que nació para dejar atrás los tableros en blanco y negro ahora tiene dos perfiles en blanco y negro. Pero son <em>opcionales</em>.</p>
+<p>A los perfiles de la primera versión (el predeterminado, <code>pgfgo</code>, <code>pgfgosmooth</code> y <code>wain</code>) se sumaron cinco: <code>shell</code>, <code>yunzi</code> y <code>baduktv</code>, que dibujan las piedras y el tablero con imágenes (las piedras blancas de <code>shell</code> incluso tienen sus vetas, giradas un poco al azar), y <code>simple</code> y <code>draft</code>, en blanco y negro, pensados para imprimir. Sí, el paquete que nació para dejar atrás los tableros en blanco y negro ahora tiene dos perfiles en blanco y negro (opcionales, eso sí).</p>
 
 <figure><img src="figura-6.png" alt="La misma posición de 9×9 dibujada con los nueve perfiles del paquete" loading="lazy"></figure>
 
@@ -120,7 +120,7 @@ Black plays at the corner, \pgfgoview{one}{A1}.
 
 <h2>Diez idiomas</h2>
 
-<p>Los textos que escribe el paquete (las leyendas de los diagramas, el resultado, las notas como "3 en 1") están traducidos a diez idiomas: inglés, español, francés, alemán, portugués, italiano, japonés, chino, coreano y esperanto. Siguen el idioma de babel o polyglossia, y las coordenadas del borde también pueden ir al estilo japonés o chino, con kanji:</p>
+<p>Los textos que escribe el paquete (las leyendas de los diagramas, el resultado, las notas como «3 en 1») están traducidos a diez idiomas: inglés, español, francés, alemán, portugués, italiano, japonés, chino, coreano y esperanto. Siguen el idioma de babel o polyglossia, y las coordenadas del borde también pueden ir al estilo japonés o chino, con kanji:</p>
 
 <figure><img src="figura-7.png" alt="Una partida corta en un tablero de 7×7 con coordenadas en kanji, leyendas y comentarios en japonés" loading="lazy"></figure>
 
@@ -138,10 +138,10 @@ Black plays at the corner, \pgfgoview{one}{A1}.
 
 <h2>Y además, más rápido</h2>
 
-<p>Con tanto agregado era de esperar que el paquete se pusiera lento. No fue así: un tablero de 19×19 lleno ahora compila en un tercio del tiempo con LuaLaTeX, y los 900 problemas de una colección de Cho Chikun pasaron de 214 a unos 85 segundos. Y con la opción <code>pages</code>, cada <code>goban</code> del documento puede salir como una imagen suelta (SVG, PNG o PDF), lista para usar en una página web.</p>
+<p>A pesar de todo lo que se agregó, el paquete es más rápido: un tablero de 19×19 lleno ahora compila en un tercio del tiempo con LuaLaTeX, y los 900 problemas de una colección de Cho Chikun pasaron de 214 a unos 85 segundos. Y con la opción <code>pages</code>, cada <code>goban</code> del documento puede salir como una imagen suelta (SVG, PNG o PDF), lista para usar en una página web.</p>
 
-<h2>Para cerrar</h2>
+<h2>Qué sigue</h2>
 
-<p>En la primera entrada decía que escribir una partida de 19×19 coordenada por coordenada requería paciencia. Hoy alcanza con una línea y un archivo SGF. La paciencia, por suerte o por desgracia, la sigue poniendo el que juega.</p>
+<p>Quien escriba en Typst encuentra casi todo esto en <a href="../gobanist-pgf-go-en-typst/">gobanist</a>, el port de pgf-go que publiqué en Typst Universe a fines de octubre.</p>
 
-<p>¿Y ahora qué? Si todo va bien, el año que viene quizá llegue la versión 1.0, con la que pienso dar por terminado el proyecto. Voluntariamente, quiero decir: la decisión es mía. Claro que los bugs pueden opinar lo contrario... y suelen tener la última palabra.</p>
+<p>Si todo va bien, el año que viene quizá llegue la versión 1.0, con la que pienso dar por terminado el proyecto. Claro que los bugs pueden opinar lo contrario... y suelen tener la última palabra.</p>

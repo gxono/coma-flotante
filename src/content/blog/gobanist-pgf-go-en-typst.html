@@ -6,7 +6,7 @@ tags: ["Typst", "Go"]
 ---
 <p>pgf-go lo escribí a mano, línea por línea, a lo largo de casi cinco años: lo empecé a comienzos de 2022 en TikZ, a finales de 2023 lo migré todo a PGF, en marzo de 2025 publiqué la <a href="../pgf-go-diagramas-de-go-en-latex/">primera versión</a> en CTAN y este año le siguieron varias más. Llamémoslo un trabajo artesanal. Ahora bien, desde hace un tiempo casi todo lo que escribo lo escribo en Typst (salvo los proyectos grandes y serios, que van en ConTeXt), y me faltaba algo con qué dibujar tableros de go. Así nació <a href="https://typst.app/universe/package/gobanist">gobanist</a>, un port de pgf-go para Typst que está en Typst Universe desde el 30 de octubre.</p>
 
-<p>Hay una diferencia importante entre los dos, y conviene decirla de entrada: gobanist no lo escribí a mano. Lo hice con IA, en un mes (entre el 25 de octubre y el 27 de noviembre). Las decisiones son mías; el código, en su mayor parte, no. Más abajo cuento cómo fue eso, pero primero veamos qué hace.</p>
+<p>Hay una diferencia importante entre los dos, y conviene decirla de entrada: gobanist no lo escribí a mano. Lo hice con IA, en un mes (entre el 25 de octubre y el 27 de noviembre). Las decisiones las tomé yo, y el código lo escribió, en su mayor parte, la IA. Más abajo cuento cómo fue eso, pero primero veamos qué hace.</p>
 
 <h2>Lo mismo, con otra sintaxis</h2>
 
@@ -83,16 +83,14 @@ La piedra negra #goban-view(base, "C3") está en atari: #goban-view(base, "B2:D4
 
 <h2>Cómo se hizo</h2>
 
-<p>Pues bien, ¿cómo se porta un paquete de unas 17.000 líneas de LaTeX y Lua en un mes? La respuesta corta: con un modelo de lenguaje escribiendo el código y yo diciéndole qué escribir. La respuesta larga tiene un poco más de matices.</p>
+<p>Pues bien, ¿cómo se porta un paquete de unas 17.000 líneas de LaTeX y Lua en un mes? Con un modelo de lenguaje escribiendo el código y yo diciéndole qué escribir, aunque eso merece algunas aclaraciones.</p>
 
-<p>Lo que hizo posible el port es que pgf-go ya existía. Es decir, la IA no tuvo que inventar nada: tenía el código, los dos manuales (cada opción documentada), los ejemplos y la batería de pruebas de pgf-go, que funcionó como una lista de todo lo que había que cubrir. Mi trabajo fue, sobre todo, decidir: cómo se escriben las opciones en Typst, qué hacer con las cosas que no tienen equivalente, qué nombre lleva cada función. Esas decisiones quedaron anotadas en un archivo que el modelo lee al empezar cada sesión, para no discutir lo mismo dos veces. Y una regla que no negocié: cada bug arreglado lleva su prueba. Hoy son más de 400 archivos de prueba.</p>
+<p>Lo que hizo posible el port es que pgf-go ya existía. Es decir, la IA no tuvo que inventar nada: tenía el código, los dos manuales (cada opción documentada), los ejemplos y la batería de pruebas de pgf-go, que funcionó como una lista de todo lo que había que cubrir. Mi trabajo fue, sobre todo, decidir: cómo se escriben las opciones en Typst, qué hacer con las cosas que no tienen equivalente, qué nombre lleva cada función. Esas decisiones quedaron anotadas en un archivo que el modelo lee al empezar cada sesión, para no discutir lo mismo dos veces. Además, puse una regla fija: cada bug arreglado lleva su prueba. Hoy son más de 400 archivos de prueba.</p>
 
 <p>Algunas decisiones salieron de la propia publicación. El paquete iba a llamarse <code>goban</code>, pero en la revisión para Typst Universe me hicieron notar que era un nombre demasiado genérico. Así quedó <code>gobanist</code>, aunque las funciones siguen llamándose <code>goban</code>, <code>goban-view</code>, etc.</p>
 
 <p>¿Y el resultado? Unas 4.500 líneas de Typst y 3.000 de Rust, un manual en español y otro en inglés, con tutoriales y la referencia de cada opción, y una guía con los ejemplos de pgf-go traducidos.</p>
 
-<h2>Para cerrar</h2>
+<p>Antes de comparar el mes con los casi cinco años de pgf-go, notemos que sin esos años el mes no habría alcanzado: lo difícil (decidir qué tenía que hacer un paquete de go, y cómo) ya estaba hecho y documentado en pgf-go.</p>
 
-<p>pgf-go me llevó casi cinco años; gobanist, un mes. Antes de sacar conclusiones apresuradas, notemos que sin esos cinco años no habría habido un mes: lo difícil (decidir qué tenía que hacer un paquete de go, y cómo) ya estaba hecho, y escrito. La IA tradujo; el diseño vino de la versión artesanal.</p>
-
-<p>El paquete se instala solo, como cualquier paquete de Typst, con el <code>#import</code> de arriba. Los manuales y los ejemplos están en el <a href="https://github.com/gxono/gobanist">repositorio</a>. Y si encuentran un bug, avísenme: ahora tengo quien lo arregle. La prueba de regresión, eso sí, la sigo exigiendo yo.</p>
+<p>El paquete se instala solo, como cualquier paquete de Typst, con el <code>#import</code> de arriba. Los manuales y los ejemplos están en el <a href="https://github.com/gxono/gobanist">repositorio</a>. Y si encuentran un bug, avísenme: ahora tengo quien lo arregle (la prueba de regresión, eso sí, la sigo exigiendo yo).</p>

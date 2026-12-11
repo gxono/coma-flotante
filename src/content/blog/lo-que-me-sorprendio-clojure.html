@@ -46,7 +46,7 @@ tags: ["Clojure", "Julia", "R", "TeX"]
 
 <p>Quien escribió macros en TeX reconoce la idea: una macro de TeX recibe una lista de <em>tokens</em> y produce otra, que TeX vuelve a leer. TeX trabaja con tokens sueltos, mientras que Clojure trabaja con listas que ya tienen estructura (sabe dónde empieza y dónde termina cada expresión).</p>
 
-<p>Julia y R tampoco son ajenos a esto. En Julia, <code>:(1 + 2)</code> es un objeto <code>Expr</code> cuyos argumentos son <code>[:+, 1, 2]</code>, y sobre eso funcionan sus macros. En R, <code>quote(1 + 2)</code> devuelve una llamada que, convertida en lista, tiene los elementos <code>`+`</code>, <code>1</code> y <code>2</code>, y en eso se apoya buena parte del tidyverse para que podamos escribir <code>filter(datos, edad &gt; 30)</code> sin comillas. En Clojure, sin embargo, no hace falta un tipo especial para representar el código: es la misma lista de siempre.</p>
+<p>Julia y R tampoco son ajenos a esto. En Julia, <code>:(1 + 2)</code> es un objeto <code>Expr</code> cuyos argumentos son <code>[:+, 1, 2]</code>, y sobre eso funcionan sus macros. En R, <code>quote(1 + 2)</code> devuelve una llamada que, convertida en lista, tiene los elementos <code>`+`</code>, <code>1</code> y <code>2</code>, y en eso se apoya buena parte del tidyverse para que podamos escribir <code>filter(datos, edad &gt; 30)</code> sin comillas. En Clojure, en cambio, el código se representa con las mismas listas que cualquier otro dato, sin un tipo especial.</p>
 
 <h2>Nada cambia de lugar</h2>
 
@@ -138,6 +138,4 @@ x |&gt; v -&gt; filter(iseven, v) |&gt; v -&gt; map(y -&gt; y^2, v) |&gt; sum   
 
 <p>Clojure resuelve el problema de la posición con dos macros distintas. Esto funciona porque la biblioteca estándar es muy consistente: las funciones que trabajan sobre colecciones (<code>map</code>, <code>filter</code>, <code>reduce</code>) reciben la colección al final, y las que trabajan sobre un mapa o un valor puntual (<code>assoc</code>, <code>update</code>) lo reciben al principio.</p>
 
-<h2>Para cerrar</h2>
-
-<p>De TeX, Clojure comparte la forma: todo se escribe como una llamada y el código se puede manipular como si fuera un dato. Con R y Julia comparte varias ideas, como la de no modificar los datos (que R aplica en parte) o la de encadenar funciones, aunque en Clojure están en todo el lenguaje. En la próxima entrada de la serie vamos con otro de los lenguajes de la lista.</p>
+<p>En la próxima entrada de la serie pasamos a <a href="../lo-que-me-sorprendio-rust/">Rust</a>, que también tiene sus ideas sobre qué se puede modificar y qué no.</p>

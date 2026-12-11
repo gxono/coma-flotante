@@ -11,7 +11,7 @@ notebook: "puente-grafico-cascada-julia.jl"
 
 <p>En este notebook nos enfocaremos solamente en la creación del puente central, que es el que más detalles y variables tiene. Para todo lo que haremos necesitaremos únicamente dos librerías: <code>DataFrames</code> para el manejo y transformación de datos, y <code>CairoMakie</code> para los gráficos. Aunque DataFrames no es estrictamente necesario, lo usaremos aquí para aprovechar su método <code>transform!</code>. Recuerde tambien que:</p>
 <ul>
-<li><p>podes ignorar en tu <em>script</em> los <code>begin</code> y <code>end</code> que estan al comienzo y final de la celada.</p>
+<li><p>podes ignorar en tu <em>script</em> los <code>begin</code> y <code>end</code> que están al comienzo y final de la celda.</p>
 </li>
 <li><p>debes ignorar los <code>@info</code>.</p>
 </li>
@@ -20,7 +20,7 @@ notebook: "puente-grafico-cascada-julia.jl"
 <ul>
 <li><p>las variaciones y</p>
 </li>
-<li><p>los nombre de los meses</p>
+<li><p>los nombres de los meses</p>
 </li>
 </ul>
 <p>y creando el marco de datos.</p>
@@ -159,18 +159,6 @@ end</code></pre>
 
 <figure><img src="figura-4.png" alt="Figura 4" loading="lazy"></figure>
 
-<p>Ahora viene un pequeño detalle que puede parecer imperceptible, pero que hace una gran diferencia visual: los segmentos que conectan las barras (pueden observarlos en la primera figura del notebook). Para graficar estas líneas de conexión utilizaremos el método <code>linesegments!()</code>, pasándole primero nuestro sistema de ejes y luego:</p>
-<ul>
-<li><p>un vector con las posiciones horizontales (<em>x</em>).</p>
-</li>
-<li><p>un vector con las posiciones verticales (<em>y</em>).</p>
-</li>
-</ul>
-<p>Es importante entender cómo funciona este método. Lo que hace es agrupar los puntos de a pares para trazar cada línea. Es decir, si le damos los vectores <code>x_pos = [0, 2, 4, 6]</code> y <code>y_pos = [1, 3, 5, 7]</code>, la función generará un segmento desde el punto <code>(0, 1)</code> hasta el <code>(2, 3)</code>, y otro desde el <code>(4, 5)</code> hasta el <code>(6, 7)</code>.</p>
-<p>Notemos que, en nuestro gráfico de cascada, las posiciones en <em>x</em> tendrán la forma <code>[1, 2, 2, 3, 3, 4, ..., 11, 11, 12]</code>. Esto se debe a que necesitamos un segmento horizontal que vaya de la columna 1 a la 2, otro que retome en la 2 y vaya hasta la 3, y así sucesivamente hasta conectar la columna 11 con la 12.</p>
-<p>Las posiciones en <em>y</em> son aún más sencillas: corresponden a las sumas acumuladas (es decir, la altura exacta donde termina cada barra, o sea, <code>etiqueta_ypos</code>). Por lo tanto, tendrán la forma <code>[s1, s1, s2, s2, s3, s3, ..., s11, s11]</code>. Noten que el último valor no se repite ni conecta hacia adelante, ya que la última columna no tiene nada a su derecha.</p>
-<p>Para calcular estos vectores procedemos de la siguiente manera:</p>
-
 <p>Ahora viene un pequeño gran detalle que puede parecer imperceptible, pero que hace toda la diferencia visual: los segmentos conectores (esas finas líneas horizontales que unen las barras y que pueden observar en la primera figura del notebook).</p>
 <p>Para trazar estos "puentes" entre columnas, utilizaremos el método <code>linesegments!()</code>. Este método recibe nuestro sistema de ejes y dos vectores principales:</p>
 <ul>
@@ -209,7 +197,7 @@ end</code></pre>
 	@info "Valores de y para cada coordenada" y_coords
 end</code></pre>
 
-<p>Y ahora si proseguimos con el grafico</p>
+<p>Y ahora sí proseguimos con el gráfico</p>
 
 <pre><code class="language-julia">begin
 	linesegments!(axis,

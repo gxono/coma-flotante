@@ -92,7 +92,7 @@ log.(v)   # log aplicado a cada elemento</code></pre>
 <pre><code class="language-julia">[:precio, :costo] .=&gt; mean
 # [:precio =&gt; mean, :costo =&gt; mean]</code></pre>
 
-<p>Esto es Julia común y corriente, sin nada de DataFrames: <code>.=&gt;</code> arma un vector de pares, uno por columna. Lo que le da el sentido de "aplicar a cada columna" es que <code>transform</code>, <code>select</code> y <code>combine</code> aceptan vectores de pares. Así, estandarizar dos columnas queda:</p>
+<p>Esto es Julia común y corriente, sin nada de DataFrames: <code>.=&gt;</code> arma un vector de pares, uno por columna. Lo que le da el sentido de «aplicar a cada columna» es que <code>transform</code>, <code>select</code> y <code>combine</code> aceptan vectores de pares. Así, estandarizar dos columnas queda:</p>
 
 <pre><code class="language-r">ventas |&gt;
   mutate(across(c(cantidad, costo), ~ scale(.x)[, 1], .names = "{.col}_z"))</code></pre>
@@ -113,7 +113,7 @@ log.(v)   # log aplicado a cada elemento</code></pre>
 
 <pre><code class="language-julia">subset(ventas, :cantidad =&gt; ByRow(&gt;(4)))   # filter(ventas, cantidad &gt; 4)</code></pre>
 
-<p>(<code>&gt;(4)</code> es la función "mayor que 4". En Julia, los operadores también son funciones, y se pueden pasar como cualquier otra.)</p>
+<p>(<code>&gt;(4)</code> es la función «mayor que 4». En Julia, los operadores también son funciones, y se pueden pasar como cualquier otra.)</p>
 
 <h2><code>missing</code> en lugar de <code>NA</code></h2>
 
@@ -144,7 +144,7 @@ log.(v)   # log aplicado a cada elemento</code></pre>
 <pre><code class="language-julia">names(ventas, Number)                   # ["cantidad", "costo"]
 names(ventas, Union{Missing, Number})   # ["cantidad", "precio", "costo"]</code></pre>
 
-<p>Con el primero, el precio desaparece de la selección sin aviso. Bueno, desaparece porque tiene un faltante, que es justamente lo que el tipo dice.</p>
+<p>Con el primero, el precio desaparece de la selección sin aviso, porque su tipo admite faltantes.</p>
 
 <h2>DataFramesMeta: casi línea por línea</h2>
 
@@ -199,7 +199,7 @@ end</code></pre>
 sort(w)     # devuelve [1, 2, 3]; w sigue siendo [3, 1, 2]
 sort!(w)    # ahora w es [1, 2, 3]</code></pre>
 
-<p>Lo mismo con los data frames: <code>transform!</code>, <code>select!</code>, <code>subset!</code>, <code>dropmissing!</code>. Las versiones sin <code>!</code> se comportan como en R; las otras ahorran la copia. El signo no es decorativo: avisa que el argumento no va a salir igual que como entró.</p>
+<p>Lo mismo con los data frames: <code>transform!</code>, <code>select!</code>, <code>subset!</code>, <code>dropmissing!</code>. Las versiones sin <code>!</code> se comportan como en R; las otras ahorran la copia, y el signo avisa que el argumento no va a salir igual que como entró.</p>
 
 <h2>Para terminar</h2>
 

@@ -29,7 +29,7 @@ notebook: "representatividad-de-una-muestra.jl"
 	@info string("Cantidad de pixeles: ", prod(size(image)))
 end;</code></pre>
 
-<p>Esto representa una población total de 921600 píxeles. Supongamos que nos interesa conocer la imagen, o características de ella, pero no nos es posible acceder a toda la población, por lo que es necesario recurrir a una muestra. Veamos si una muestra no aleatoria de 144 ( 16 × 9 ) píxeles nos es suficiente para obtener alguna caractéristica.</p>
+<p>Esto representa una población total de 921600 píxeles. Supongamos que nos interesa conocer la imagen, o características de ella, pero no nos es posible acceder a toda la población, por lo que es necesario recurrir a una muestra. Veamos si una muestra no aleatoria de 144 ( 16 × 9 ) píxeles nos es suficiente para obtener alguna característica.</p>
 
 <pre><code class="language-julia">begin
 	dh = 16; dv = 9
@@ -51,7 +51,7 @@ end</code></pre>
 
 <figure><img src="figura-2.png" alt="Figura 2" loading="lazy"></figure>
 
-<p>Aquí empiezan a aparecer algunas líneas que nos pueden llegar a dar una idea de que se trata de un ojo. La forma que aparecía en la muestra anterior aparece más definida. Pese a esto, sigue saberse de quién se trata, así que vamos a aumentar el tamaño de la muestra una vez más. Para una muestra de 1296 individuos se tiene:</p>
+<p>Aquí empiezan a aparecer algunas líneas que nos pueden llegar a dar una idea de que se trata de un ojo. La forma que aparecía en la muestra anterior aparece más definida. Pese a esto, sigue sin saberse de quién se trata, así que vamos a aumentar el tamaño de la muestra una vez más. Para una muestra de 1296 individuos se tiene:</p>
 
 <pre><code class="language-julia">begin
 	@info "Muestra de $(dh * dv * factor[3]^2) individuos."

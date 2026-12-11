@@ -4,7 +4,7 @@ description: "Cuarta entrada de la serie sobre lenguajes que aprendí por fuera 
 pubDate: 2026-08-27
 tags: ["Rust", "Julia", "R"]
 ---
-<p>Esta es la cuarta entrada de la serie sobre lenguajes que fui aprendiendo por fuera del trabajo, mirados desde lo que uso a diario: el ecosistema TeX, Julia y R. Las anteriores fueron sobre <a href="../lo-que-me-sorprendio-marimo/">marimo</a>, <a href="../lo-que-me-sorprendio-lilypond/">LilyPond</a> y <a href="../lo-que-me-sorprendio-clojure/">Clojure</a>. Esta vez le toca a Rust.</p>
+<p>Esta es la cuarta entrada de la serie sobre lenguajes que fui aprendiendo por fuera del trabajo, mirados desde lo que uso a diario: el ecosistema TeX (LaTeX, ConTeXt, MetaPost), Julia y R. Las anteriores fueron sobre <a href="../lo-que-me-sorprendio-marimo/">marimo</a>, <a href="../lo-que-me-sorprendio-lilypond/">LilyPond</a> y <a href="../lo-que-me-sorprendio-clojure/">Clojure</a>. Esta vez le toca a Rust.</p>
 
 <p>Aprendí Rust por dos motivos. El primero es Typst, que uso para casi todo lo que escribo: su compilador está escrito en Rust, y sus plugins son módulos de WebAssembly que en general también se escriben en Rust. El segundo es que quería un lenguaje compilado y de bajo nivel para las cosas que en Julia o en R no me convienen. Lo aprendí con el libro oficial, <em>The Rust Programming Language</em>, que se puede leer gratis en línea.</p>
 
@@ -32,7 +32,7 @@ help: consider making this binding mutable
 2 |     let mut x = 5;
   |         +++</code></pre>
 
-<p>Para que una variable se pueda modificar hay que declararla con <code>let mut</code>. Julia tiene algo parecido en sentido contrario: todo se puede reasignar, y la inmutabilidad hay que pedirla (con <code>const</code> o con un <code>struct</code> sin <code>mutable</code>). Rust invierte ese orden. En Clojure, como vimos en la entrada anterior, los que no cambian son los valores; en Rust, la restricción está sobre la variable, y con <code>mut</code> se levanta.</p>
+<p>Para que una variable se pueda modificar hay que declararla con <code>let mut</code>. Julia tiene algo parecido en sentido contrario: todo se puede reasignar, y la inmutabilidad hay que pedirla (con <code>const</code> o con un <code>struct</code> sin <code>mutable</code>), y Rust invierte ese orden. En Clojure, como vimos en la entrada anterior, los que no cambian son los valores; en Rust, la restricción está sobre la variable, y con <code>mut</code> se levanta.</p>
 
 <h2>Cada valor tiene un dueño</h2>
 
@@ -148,8 +148,4 @@ calculo 6</code></pre>
     .map(|x| x * x)
     .collect();   // [4, 16, 36]</code></pre>
 
-<p>Julia también tiene esta forma de trabajar, aunque hay que pedirla: <code>Iterators.map</code> y los generadores (<code>(x^2 for x in v)</code>) tampoco calculan nada hasta que se los consume. En Rust es lo que pasa por defecto.</p>
-
-<h2>Para cerrar</h2>
-
-<p>Varias de las cosas que me sorprendieron de Rust salen de la misma decisión: no usar un recolector de basura y llevar la cuenta de la memoria mientras se compila. De ahí vienen el dueño de cada valor, los préstamos y la diferencia entre <code>String</code> y <code>&amp;str</code>. Los rangos y los iteradores perezosos, en cambio, son elecciones de diseño que Rust comparte con otros lenguajes. En la próxima entrada de la serie vamos con otro de los lenguajes de la lista.</p>
+<p>Julia también tiene esta forma de trabajar, aunque hay que pedirla: <code>Iterators.map</code> y los generadores (<code>(x^2 for x in v)</code>) tampoco calculan nada hasta que se los consume, mientras que en Rust es el comportamiento por defecto.</p>

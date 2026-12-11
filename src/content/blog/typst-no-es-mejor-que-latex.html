@@ -5,7 +5,7 @@ pubDate: 2026-07-20
 updatedDate: 2026-11-30
 tags: ["Typst", "LaTeX", "ConTeXt"]
 ---
-<p>Con la salida de Typst 0.15 (el 15 de junio, y la 0.15.1 el 17 de julio) volvió a aparecer la discusión de siempre, la de si Typst viene a reemplazar a LaTeX. En esta entrada voy a argumentar que Typst no es mejor que LaTeX ni que ConTeXt, pero que es una excelente herramienta para la mayoría de la gente que necesita un sistema como estos.</p>
+<p>Con la salida de Typst 0.15 (el 15 de junio, y la 0.15.1 el 17 de julio) volvió a aparecer la discusión sobre si Typst viene a reemplazar a LaTeX. En esta entrada voy a argumentar que Typst no es mejor que LaTeX ni que ConTeXt, pero que es una excelente herramienta para la mayoría de la gente que necesita un sistema como estos.</p>
 
 <h2>¿Mejor para qué?</h2>
 
@@ -17,7 +17,7 @@ tags: ["Typst", "LaTeX", "ConTeXt"]
 
 <p>TeX se publicó en 1978, se reescribió en 1982 y su diseño quedó congelado con la versión 3.0, en marzo de 1990. Desde entonces solo recibe correcciones de errores, y su número de versión se acerca a \(\pi\) con cada una (la última, 3.141592653, es de 2021). Knuth dejó dicho que el cambio final, después de su muerte, será poner la versión en \(\pi\), y que los errores que queden pasarán a ser características.</p>
 
-<p>Gracias a eso, un documento de TeX escrito hace treinta años se sigue compilando, y LaTeX2e mantiene la misma interfaz básica desde 1994. Typst empezó en 2019 como el trabajo de dos estudiantes de la TU Berlin (Laurenz Mädje y Martin Haug), salió en beta pública en marzo de 2023 y todavía no llegó a la versión 1.0. La 0.15, por ejemplo, trae cambios que rompen documentos (las rutas de archivo ya no pueden llevar barras invertidas), y la documentación avisa que el espacio de nombres <code>@preview</code>, con el que se importan todos los paquetes, «será reemplazado en el futuro». Para un trabajo que se entrega la semana que viene esto importa poco, pero para un documento que tiene que seguir compilando dentro de veinte años importa mucho.</p>
+<p>Gracias a eso, un documento de TeX escrito hace treinta años se sigue compilando, y LaTeX2e mantiene la misma interfaz básica desde 1994. Typst empezó en 2019 como el trabajo de dos estudiantes de la TU Berlin (Laurenz Mädje y Martin Haug), salió en beta pública en marzo de 2023 y todavía no llegó a la versión 1.0. La 0.15, por ejemplo, trae cambios que rompen documentos (las rutas de archivo ya no pueden llevar barras invertidas), y la documentación avisa que el espacio de nombres <code>@preview</code>, con el que se importan todos los paquetes, «será reemplazado en el futuro». Esto importa poco en un trabajo que se entrega la semana que viene, y bastante en un documento que tiene que seguir compilando dentro de veinte años.</p>
 
 <h3>El ecosistema</h3>
 
@@ -36,7 +36,7 @@ tags: ["Typst", "LaTeX", "ConTeXt"]
 <li>LaTeX, con <code>microtype</code>, hace protrusión y expansión de fuentes. Typst agregó en la 0.14 la justificación por caracteres (ajusta el espacio entre letras, además del espacio entre palabras), que ayuda, pero no cubre lo mismo.</li>
 </ul>
 
-<p>En cambio, el corte de párrafos de Typst usa el mismo algoritmo de Knuth y Plass que TeX, y en un documento común, matemática incluida, la diferencia casi no se ve. Las diferencias aparecen en los casos difíciles.</p>
+<p>En cambio, el corte de párrafos de Typst usa el mismo algoritmo de Knuth y Plass que TeX, y en un documento común, matemática incluida, la diferencia casi no se ve; aparece en los casos difíciles.</p>
 
 <h3>ConTeXt, un caso aparte</h3>
 
@@ -81,7 +81,3 @@ El promedio del curso es #calc.round(notas.sum() / notas.len(), digits: 2).</cod
 <h3>Lo que viene de fábrica</h3>
 
 <p>Lo que en LaTeX son paquetes (<code>graphicx</code>, <code>hyperref</code>, <code>amsmath</code>, <code>caption</code>, <code>geometry</code>) en Typst viene incluido, así que no hay problemas por el orden en que se cargan. Desde la 0.14, los PDF salen etiquetados para accesibilidad por defecto, con soporte de PDF/UA-1. LaTeX también trabaja en eso, con el proyecto de PDF etiquetado y <code>\DocumentMetadata</code>, aunque todavía hay paquetes que no lo soportan. Además, Pandoc y Quarto pueden generar Typst, así que también se puede llegar desde Markdown.</p>
-
-<h2>Para cerrar</h2>
-
-<p>Typst no es mejor que LaTeX ni que ConTeXt: tiene menos paquetes, menos control fino y menos estabilidad, y casi ninguna revista lo acepta. Pero baja mucho el costo de hacer un documento bien compuesto, y eso es lo que necesita la mayoría de la gente. Quien después necesite más tiene a LaTeX y a ConTeXt, que siguen ahí.</p>
