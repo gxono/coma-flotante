@@ -1,10 +1,12 @@
 ---
 title: "Sobre la representatividad de una muestra"
 description: "¿Una muestra más grande garantiza conclusiones más fiables? Una simulación sobre representatividad."
-pubDate: 2019-02-17
+pubDate: 2025-01-13
 tags: ["Estadística", "Julia"]
 notebook: "representatividad-de-una-muestra.jl"
 ---
+<p><i>Esta entrada es una nueva versión, con el código en Julia, de <a href="../de-tamanos-una-muestra/">«De tamaños, una muestra»</a>, que publiqué en febrero de 2019 en El Axioma.</i></p>
+
 <p>A la hora de recoger datos para obtener conclusiones, la estadística se ve obligada a interactuar con la población objetivo (aquella sobre la cual se realizará la medición). El inconveniente es que, en la mayoría de los casos, no es posible tener acceso a la población completa, ya sea porque es costoso o es imposible, y es por esto por lo que se debe trabajar sobre una muestra, es decir, un subconjunto de esta población. Ahora bien, ¿un mayor número de individuos en una muestra que en otra garantiza de alguna manera que las conclusiones que se obtengan de la primera tengan más fiabilidad que las de la segunda?</p>
 <p>La respuesta rápida y sin rodeos es que no. Puede que nos sintamos inclinados a pensar que (salvo por las deudas y alguna que otra cosa) más es mejor. En muchos aspectos es necesario definir qué es eso de lo que se necesita de "más" para que algo sea mejor. Particularmente, que una muestra tenga más tamaño que otra no garantiza que sea mejor. Esto es así porque una muestra, para considerarse como tal, debe poseer las siguientes tres características:</p>
 <ul>
@@ -15,8 +17,8 @@ notebook: "representatividad-de-una-muestra.jl"
 <li><p>Tamaño suficiente: Se obtiene de acuerdo al tipo de muestreo y al objetivo del estudio</p>
 </li>
 </ul>
-<p>En esta entrada no pretendo enfocarme en los tipos de muestreo, sino que vamos a simular una situación e ilustrar con un ejemplo visual como para mismos tamaños de muestra, la credibilidad de las conclusiones que se pueden tomar están más o menos garantizadas dependiendo de la forma en la que se tome la muestra.</p>
-<p>Como algunos sabrán, una imagen digital no es otra cosa que una matriz de colores. A mayor resolución, mayor número de elementos. Así, por ejemplo, una imagen de 800 × 600 pixeles es una matrix 480.000 componentes, donde cada una es un color. Pues bien, supongamos que tenemos una imagen de 720 × 1280 pixeles.</p>
+<p>En esta entrada no pretendo enfocarme en los tipos de muestreo, sino que vamos a simular una situación e ilustrar con un ejemplo visual cómo para mismos tamaños de muestra, la credibilidad de las conclusiones que se pueden tomar están más o menos garantizadas dependiendo de la forma en la que se tome la muestra.</p>
+<p>Como algunos sabrán, una imagen digital no es otra cosa que una matriz de colores. A mayor resolución, mayor número de elementos. Así, por ejemplo, una imagen de 800 × 600 píxeles es una matriz de 480.000 componentes, donde cada una es un color. Pues bien, supongamos que tenemos una imagen de 720 × 1280 píxeles.</p>
 
 <pre><code class="language-julia">begin
 	using Images, ImageTransformations
@@ -27,7 +29,7 @@ notebook: "representatividad-de-una-muestra.jl"
 	@info string("Cantidad de pixeles: ", prod(size(image)))
 end;</code></pre>
 
-<p>Esto representa una población total de 921600 píxeles. Supongamos que nos interesa conocer la imagen, o características de ella, pero no nos es posible acceder a toda la población, por lo que es necesario recurrir a una muestra. Veamos si una muestra no aleatoria de 144 ( 16 × 9 ) pixeles nos es suficiente para obtener alguna caractéristica.</p>
+<p>Esto representa una población total de 921600 píxeles. Supongamos que nos interesa conocer la imagen, o características de ella, pero no nos es posible acceder a toda la población, por lo que es necesario recurrir a una muestra. Veamos si una muestra no aleatoria de 144 ( 16 × 9 ) píxeles nos es suficiente para obtener alguna caractéristica.</p>
 
 <pre><code class="language-julia">begin
 	dh = 16; dv = 9
@@ -40,7 +42,7 @@ end</code></pre>
 
 <figure><img src="figura-1.png" alt="Figura 1" loading="lazy"></figure>
 
-<p>A partir de ella se deberíamos extraer algunas conclusiones que nos permitieran caracterizar la imagen total. A primera vista, no parece haber un patrón que nos indique algo sobre la imagen. Sí parece haber un cambio de color, pero esto no resulta suficiente para describir la imagen total. Podríamos intentar tomar una muestra aproximadamente cuatro veces mayor y ver qué ocurre. Así, si la población es de 576 tenemos lo siguiente:</p>
+<p>A partir de ella deberíamos extraer algunas conclusiones que nos permitieran caracterizar la imagen total. A primera vista, no parece haber un patrón que nos indique algo sobre la imagen. Sí parece haber un cambio de color, pero esto no resulta suficiente para describir la imagen total. Podríamos intentar tomar una muestra aproximadamente cuatro veces mayor y ver qué ocurre. Así, si la muestra es de 576 tenemos lo siguiente:</p>
 
 <pre><code class="language-julia">begin
 	@info "Muestra de $(dh * dv * factor[2]^2) individuos."
@@ -49,7 +51,7 @@ end</code></pre>
 
 <figure><img src="figura-2.png" alt="Figura 2" loading="lazy"></figure>
 
-<p>Aquí empiezan a aparecer algunas líneas que nos pueden llegar a dar una idea de que se trata de un ojo. La forma que aparecía en la muestra anterior aparece más definida. Pese a esto, sigue saberse de quién se trata, así que vamos a aumentar el tamaño de la muestra una vez más. Para una población de 1296 individuos se tiene:</p>
+<p>Aquí empiezan a aparecer algunas líneas que nos pueden llegar a dar una idea de que se trata de un ojo. La forma que aparecía en la muestra anterior aparece más definida. Pese a esto, sigue saberse de quién se trata, así que vamos a aumentar el tamaño de la muestra una vez más. Para una muestra de 1296 individuos se tiene:</p>
 
 <pre><code class="language-julia">begin
 	@info "Muestra de $(dh * dv * factor[3]^2) individuos."
@@ -89,7 +91,7 @@ end</code></pre>
 
 <figure><img src="figura-7.png" alt="Figura 7" loading="lazy"></figure>
 
-<p>Las conclusiones a las que accedimos a partir de los primeros 144 individuos de la muestra aleatoria no estaban alejadas de la realidad. Lo curioso de esto es que las obtuvimos para una población que es aproximadamente 6400 veces más grande que esta muestra! Una forma de verlo es la siguiente: supongamos que el tamaño de muestra representa un segundo, entonces la población total serían 1.78 horas! Basta con un segundo para tener una idea de que ocurre en el transcurso de casi dos horas! Evidentemente nos estamos yendo demasiado del contexto, pero no deja de ser curiosa la proporción. Claro, como ocurre con las muestras, debería tomarse este segundo de una manera poco convencional. Si tomamos un segundo de manera continua nos hallaríamos en el caso de la muestra no aleatoria. En cambio, si tomamos centésimas de segundo distribuidas de manera aleatoria en todo el intervalo de tiempo podríamos garantizar que vamos por buen camino.</p>
+<p>Las conclusiones a las que accedimos a partir de los primeros 144 individuos de la muestra aleatoria no estaban alejadas de la realidad. Lo curioso de esto es que las obtuvimos para una población que es aproximadamente ¡6400 veces más grande que esta muestra! Una forma de verlo es la siguiente: supongamos que el tamaño de muestra representa un segundo, entonces la población total serían ¡1.78 horas! ¡Basta con un segundo para tener una idea de qué ocurre en el transcurso de casi dos horas! Evidentemente nos estamos yendo demasiado del contexto, pero no deja de ser curiosa la proporción. Claro, como ocurre con las muestras, debería tomarse este segundo de una manera poco convencional. Si tomamos un segundo de manera continua nos hallaríamos en el caso de la muestra no aleatoria. En cambio, si tomamos centésimas de segundo distribuidas de manera aleatoria en todo el intervalo de tiempo podríamos garantizar que vamos por buen camino.</p>
 <p>A modo de conclusión pregunto: ¿acaso no nos ha dado más información sobre la estructura de la imagen la segunda muestra de 144 individuos que la primera de 1296 que tenía alrededor de 10 veces más? Pues bien, es ahí donde se evidencian dos cosas:</p>
 <ol>
 <li><p>La importancia de elegir un tipo de muestreo acorde a las necesidades y</p>

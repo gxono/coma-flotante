@@ -1,0 +1,64 @@
+---
+title: "De tamaños, una muestra"
+description: "¿Una muestra más grande garantiza conclusiones más fiables? Un experimento con los píxeles de una imagen."
+pubDate: 2019-02-17
+tags: ["Estadística"]
+---
+<p>A la hora de recoger datos para obtener conclusiones, la estadística se ve obligada a interactuar con la población objetivo (aquella sobre la cual se realizará la medición). El inconveniente es que, en la mayoría de los casos, no es posible tener acceso a la población completa, ya sea porque es costoso o es imposible, y es por esto por lo que se debe trabajar sobre una muestra, es decir, un subconjunto de esta población. Ahora bien, ¿un mayor número de individuos en una muestra que en otra garantiza de alguna manera que las conclusiones que se obtengan de la primera tengan más fiabilidad que las de la segunda?</p>
+
+<p>La respuesta rápida y sin rodeos es que <b>no</b>. Puede que nos sintamos inclinados a pensar que (salvo por las deudas y alguna que otra cosa) <i>más es mejor</i>. En muchos aspectos es necesario definir qué es eso de lo que se necesita de <i>"más"</i> para que algo sea mejor. Particularmente, que una muestra tenga <i>más</i> tamaño que otra <b>no garantiza que sea mejor</b>. Esto es así porque una muestra, para considerarse como tal, debe poseer las siguientes tres características:</p>
+
+<ul>
+<li>Aleatoriedad: Le da el carácter de objetividad a la elección.</li>
+<li>Representatividad: La muestra debe representar los distintos estamentos de la población.</li>
+<li>Tamaño suficiente: Se obtiene de acuerdo al <b>tipo de muestreo</b> y al <b>objetivo del estudio</b></li>
+</ul>
+
+<p>En esta entrada no pretendo enfocarme en los tipos de muestreo, sino que vamos a simular una situación e ilustrar con un ejemplo visual cómo para mismos tamaños de muestra, la credibilidad de las conclusiones que se pueden tomar están más o menos garantizadas dependiendo de la forma en la que se tome la muestra.</p>
+
+<p>Como algunos sabrán, una imagen digital no es otra cosa que una matriz de colores. A mayor resolución, mayor número de elementos. Así, por ejemplo, una imagen de 800x600 píxeles es una matriz de 480.000 componentes, donde cada una es un color. Pues bien, supongamos que tenemos una imagen de 1571x2000 píxeles. Esto representa una población total de 3.142.000 píxeles. Supongamos que nos interesa conocer la imagen, o características de ella, pero no nos es posible acceder a toda la población, por lo que es necesario recurrir a una muestra. Veamos si una muestra <b>no aleatoria</b> de 336 (16x21) píxeles nos es suficiente para conocer. La figura 1 representa la misma.</p>
+
+<figure><img src="figura-1.png" alt="Fig. 1: Muestra de 336 individuos (no aleatoria)" width="241" loading="lazy"><figcaption>Fig. 1: Muestra de 336 individuos<br>(No aleatoria).</figcaption></figure>
+
+<p>A partir de ella deberíamos extraer algunas conclusiones que nos permitieran caracterizar la imagen total. A primera vista, no parece haber un patrón que nos indique algo sobre la imagen. Sí parece haber un degradado de color, pero esto no resulta suficiente para describir la imagen total. Podríamos intentar tomar una muestra aproximadamente cuatro veces mayor y ver qué ocurre. Así, si la muestra es de 1.386 (33x42) tenemos lo siguiente:</p>
+
+<figure><img src="figura-2.png" alt="Fig. 2: Muestra de 1.386 individuos (no aleatoria)" width="241" loading="lazy"><figcaption>Fig. 2: Muestra de 1.386 individuos<br>(No aleatoria).</figcaption></figure>
+
+<p>Aquí empiezan a aparecer algunas líneas que nos pueden llegar a dar una idea de qué es lo que se está viendo. La forma que aparecía en la muestra anterior aparece más definida. Pese a esto, sigue siendo un caos visual así que vamos a aumentar el tamaño de la muestra una vez más. Para una muestra de 3.038 (49x62) individuos se tiene:</p>
+
+<figure><img src="figura-3.png" alt="Fig. 3: Muestra de 3.038 individuos (no aleatoria)" width="241" loading="lazy"><figcaption>Fig. 3: Muestra de 3.038 individuos<br>(No aleatoria).</figcaption></figure>
+
+<p>El asunto no ha mejorado mucho, y podría considerarse que el tamaño de muestra es excesivo para tan poca información y no compensa seguir aumentando el tamaño. Pero, ¿qué ocurre si cambiamos el tipo de muestreo? Pues bien, volvamos a la imagen total y tomemos muestra de 336 individuos como se hizo la primera vez, pero ahora de manera <b>aleatoria</b>. Así, algo que se esperaría tener es lo que se ve en la figura 4.</p>
+
+<figure><img src="figura-4.png" alt="Fig. 4: Muestra de 336 individuos (aleatoria)" width="249" loading="lazy"><figcaption>Fig. 4: Muestra de 336 individuos.<br>(Aleatoria)</figcaption></figure>
+
+<p>A partir de ahora nos es posible distinguir un relieve más nítido de lo que ocupa la imagen. Si entrecerramos los ojos para que la imagen se vuelva borrosa o nos alejamos de la misma es posible conjeturar que se trata de la silueta de una persona que, además, parece tener el cabello suelto sobre los hombros. Si tomamos una muestra de igual manera, pero de 1.386 individuos y de 3.038, como se hizo previamente, se tienen las dos imágenes siguientes:</p>
+
+<figure><img src="figura-5.png" alt="Fig. 5: Muestra de 1.386 individuos (aleatoria)" width="249" loading="lazy"><figcaption>Fig. 5: Muestra de 1.386 individuos.<br>(Aleatoria)</figcaption></figure>
+
+<figure><img src="figura-6.png" alt="Fig. 6: Muestra de 3.038 individuos (aleatoria)" width="249" loading="lazy"><figcaption>Fig. 6: Muestra de 3.038 individuos.<br>(Aleatoria)</figcaption></figure>
+
+<p>A partir de aquí ya se puede afirmar casi con total certeza que se trata de la silueta de lo que parecería ser una mujer. De hecho, el personaje de la imagen corresponde a <a href="https://www.nationalgeographic.com.es/historia/grandes-reportajes/hipatia-la-cientifica-de-alejandria-2_9797">Hipatia de Alejandría</a>, una filósofa, matemática y astrónoma del siglo IV.</p>
+
+<figure><img src="figura-7.png" alt="Fig. 7: Población total de 3.142.000 individuos" width="249" loading="lazy"><figcaption>Fig. 7: Población total de<br>3.142.000 individuos.</figcaption></figure>
+
+<p>Las conclusiones a las que accedimos a partir de los primeros 336 individuos de la muestra aleatoria no estaban alejadas de la realidad. Lo curioso de esto es que las obtuvimos para una población que es aproximadamente <b>¡10.000 veces más grande que esta muestra!</b> Para entender mejor lo que representa una diezmilésima imaginemos que el cuadrado blanco de la figura 8 tiene área 10.000 (población). Un cuadrado de área 1 (muestra) tendría un área comprendida entre el que ocupa la posición 6 y la posición 7 de la sucesión de cuadrados negros.</p>
+
+<figure><img src="figura-8.png" alt="Fig. 8" width="320" loading="lazy"><figcaption>Fig. 8</figcaption></figure>
+
+<p>Otra forma de verlo es la siguiente: suponiendo que el tamaño de muestra representa un <b>segundo</b>, entonces la población total serían <b>¡dos horas y cuarenta y seis minutos!</b> ¡Basta con un segundo para tener una idea de qué ocurre en el transcurso de casi tres horas! Evidentemente nos estamos yendo demasiado del contexto, pero no deja de ser curiosa la proporción. Claro, como ocurre con las muestras, debería tomarse este segundo de una manera poco convencional. Si tomamos un segundo de manera continua nos hallaríamos en el caso de la muestra no aleatoria. En cambio, si tomamos centésimas de segundo distribuidas de manera aleatoria en todo el intervalo de tiempo podríamos garantizar que vamos por buen camino.</p>
+
+<p>A modo de conclusión pregunto: ¿acaso no nos ha dado más información sobre la estructura de la imagen la segunda muestra de 336 individuos que la primera de 3.038 que tenía alrededor de 10 veces más? Pues bien, es ahí donde se evidencian dos cosas:</p>
+
+<ol>
+<li>La importancia de elegir un tipo de muestreo acorde a las necesidades y</li>
+<li>que no es suficiente un tamaño de muestra excesivo para garantizar conclusiones fehacientes.</li>
+</ol>
+
+<hr>
+
+<h2>Fuentes</h2>
+<ul>
+<li>www.nationalgeographic.com.es. (2015). <i>La sabiduría de Grecia.</i> [<a href="https://www.nationalgeographic.com.es/historia/grandes-reportajes/hipatia-la-cientifica-de-alejandria-2_9797">online</a>] Available at: https://www.nationalgeographic.com.es/historia/grandes-reportajes/hipatia-la-cientifica-de-alejandria-2_9797 [Accessed 8 Dec. 2018].</li>
+<li>Mendenhall, Beaver y Beaver (2007) <i>Introducción a la Probabilidad y Estadística.</i> 12va edición. Ed. Mc Graw Hill.</li>
+</ul>
