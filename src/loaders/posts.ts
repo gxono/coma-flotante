@@ -16,7 +16,7 @@ import YAML from 'yaml';
 
 // Lenguajes que Shiki colorea; los alias apuntan a uno de ellos.
 const LANGS = ['julia', 'r', 'clojure', 'rust', 'python', 'latex', 'tex', 'typst', 'bash', 'toml', 'json', 'yaml', 'html', 'css', 'javascript'];
-const ALIAS: Record<string, string> = { metapost: 'tex', metafun: 'tex', context: 'tex', mp: 'tex', jl: 'julia', py: 'python', sh: 'bash', js: 'javascript' };
+const ALIAS: Record<string, string> = { lilypond: 'tex', ly: 'tex', metapost: 'tex', metafun: 'tex', context: 'tex', mp: 'tex', jl: 'julia', py: 'python', sh: 'bash', js: 'javascript' };
 const THEMES = { light: 'github-light', dark: 'github-dark' };
 
 let highlighter: Promise<Highlighter> | undefined;

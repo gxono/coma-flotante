@@ -1,0 +1,97 @@
+---
+title: "Lo que me sorprendió de LilyPond viniendo de mí"
+description: "Primera entrada de una serie sobre lenguajes que aprendí por fuera del trabajo. LilyPond, el programa para escribir partituras como si fueran documentos de TeX, contado por alguien que no sabe música."
+pubDate: 2026-01-08
+tags: ["LilyPond", "TeX", "Scheme"]
+---
+<p>Con esta entrada empiezo una serie sobre lenguajes que fui aprendiendo por fuera del trabajo. En el día a día uso el ecosistema TeX (LaTeX, ConTeXt, MetaPost), Julia y R, así que voy a mirar cada lenguaje nuevo desde ahí: qué cosas se parecen a lo que ya conocía y cuáles me sorprendieron. Empiezo por LilyPond, un programa para escribir partituras que tiene su propio lenguaje.</p>
+
+<p>Hace años que escribo un cancionero con un amigo. Yo no sé nada de música, y en el cancionero las partituras son la excepción, pero hace poco las necesitamos para un par de casos especiales. Mi amigo probó con MuseScore, pero al final el servicio no nos gustó tanto. Entonces vi que existía LilyPond, vi la notación y me maravillé. Y me cebé: empecé a leer de todo, sobre todo acerca del grabado de música en las imprentas, de la composición tipográfica de partituras y de la calidad tipográfica de LilyPond.</p>
+
+<h2>Una partitura que se compila</h2>
+
+<p>En LilyPond una partitura se escribe en un archivo de texto, con extensión <code>.ly</code>, y se compila para obtener un PDF. Quien viene de TeX reconoce todo enseguida: los comandos empiezan con barra invertida, los grupos van entre llaves, hay un encabezado con el título, un bloque con las medidas de la página y otro que arma la partitura. Este es un ejemplo completo:</p>
+
+<pre><code class="language-lilypond">\version "2.24.4"
+\language "espanol"
+
+\header {
+  title = "Canción de ejemplo"
+  tagline = ""
+}
+
+\paper { line-width = 11\cm }
+
+melodia = \relative do' {
+  \key sol \major
+  \time 4/4
+  re4 mi8 fas sol4 r8 si |
+  la8 sol la4 sol2 \bar "|."
+}
+
+letra = \lyricmode {
+  No com -- pon -- go,
+  pe -- ro com -- pi -- lo.
+}
+
+\score {
+  &lt;&lt;
+    \new Voice = "voz" { \melodia }
+    \new Lyrics \lyricsto "voz" { \letra }
+  &gt;&gt;
+  \layout { indent = 0 }
+}</code></pre>
+
+<p>Compilarlo es una línea, como con TeX:</p>
+
+<pre><code class="language-bash">lilypond ejemplo.ly</code></pre>
+
+<p>Y el resultado es esto:</p>
+
+<figure>
+<img src="ejemplo.png" alt="Partitura de dos compases en sol mayor y cuatro por cuatro, con la letra «No compongo, pero compilo» debajo de las notas" loading="lazy">
+</figure>
+
+<p>La melodía y la letra son inventadas para este ejemplo (no compongo, pero compilo). Veamos ahora cada parte.</p>
+
+<h2>Do, re, mi</h2>
+
+<p>La línea <code>\language "espanol"</code> permite escribir las notas con los nombres que usamos en castellano: <code>do</code>, <code>re</code>, <code>mi</code>, <code>fa</code>, <code>sol</code>, <code>la</code>, <code>si</code>. Las alteraciones se agregan al final del nombre: <code>fas</code> es fa sostenido y <code>sib</code>, si bemol. Por defecto, LilyPond usa los nombres en neerlandés (<code>c</code>, <code>d</code>, <code>e</code>, y <code>fis</code> para fa sostenido), y trae otros idiomas para elegir.</p>
+
+<p>El número que sigue a cada nota es su duración: <code>4</code> es una negra (la cuarta parte de una redonda), <code>8</code> una corchea, <code>2</code> una blanca, y un punto la alarga en la mitad, así que <code>2.</code> dura tres negras. Si una nota no lleva número, conserva la duración de la anterior, por lo que en <code>mi8 fas</code> las dos son corcheas. La <code>r</code> es un silencio y la barra vertical marca dónde termina cada compás. Para alguien que no sabe música, como yo, esto alcanza para pasar a LilyPond una partitura que ya existe en papel o en una imagen: se lee nota por nota y se escribe.</p>
+
+<h2>Notas relativas</h2>
+
+<p>Además del nombre, cada nota tiene una octava, que en LilyPond se marca con apóstrofos (hacia arriba) y comas (hacia abajo). Escrita con octavas absolutas, la melodía del ejemplo empieza así:</p>
+
+<pre><code class="language-lilypond">re'4 mi'8 fas' sol'4 r8 si' |</code></pre>
+
+<p>Con <code>\relative</code>, en cambio, cada nota se escribe en relación con la anterior: LilyPond la ubica en la octava más cercana a la nota previa, y los apóstrofos y las comas solo hacen falta cuando la melodía salta más de una cuarta. En <code>\relative do'</code>, el <code>do'</code> es el punto de partida, y a partir de ahí ninguna nota del ejemplo necesita marcas.</p>
+
+<h2>Variables como macros</h2>
+
+<p>En el ejemplo, la melodía y la letra se guardan en variables (<code>melodia</code> y <code>letra</code>) y se usan después dentro de <code>\score</code> como <code>\melodia</code> y <code>\letra</code>. Para quien escribe en TeX, es lo mismo que definir una macro con <code>\def</code> o <code>\newcommand</code> y llamarla más adelante. En una canción con estrofas, cada estrofa puede ir en su propia variable, y el bloque <code>\score</code> queda corto y fácil de leer.</p>
+
+<h2>La letra, sílaba por sílaba</h2>
+
+<p>La letra se escribe dentro de <code>\lyricmode</code>, separando las sílabas de una misma palabra con dos guiones:</p>
+
+<pre><code class="language-lilypond">No com -- pon -- go,</code></pre>
+
+<p>Con <code>\lyricsto "voz"</code>, LilyPond asigna cada sílaba a una nota de la voz que se llama <code>voz</code>, en orden, y dibuja los guiones entre las sílabas que quedan separadas. Si una sílaba se canta sobre varias notas, se escriben dos guiones bajos (<code>__</code>) después de ella y LilyPond traza la línea que la prolonga. El trabajo consiste en cortar bien las palabras; dónde va cada sílaba lo resuelve el programa.</p>
+
+<h2>Como grabada a mano</h2>
+
+<p>Durante siglos, las partituras se imprimieron a partir de planchas de metal grabadas a mano. El grabador marcaba las cabezas de las notas, las claves y las alteraciones con punzones, y trazaba las líneas y las plicas con buriles. Era un oficio con reglas propias, que se aprendía durante años y que fue desapareciendo en la segunda mitad del siglo XX, cuando las partituras pasaron a hacerse con computadora.</p>
+
+<p>La documentación de LilyPond dedica un ensayo entero a ese oficio, y el programa nació con el objetivo de recuperarlo: que una partitura hecha por computadora se lea como una grabada a mano. Por ejemplo, el espacio que ocupa una nota depende de su duración, pero no en proporción directa: una blanca ocupa más lugar que una negra, aunque no el doble. El grosor de las líneas, la forma de las cabezas de las notas y la curva de las ligaduras también siguen las reglas de los grabadores. Es una preocupación parecida a la que llevó a Knuth a escribir TeX, aplicada a la música.</p>
+
+<h2>Scheme por dentro</h2>
+
+<p>LilyPond está escrito en C++ y en Scheme, un dialecto de Lisp, y Scheme se puede usar dentro de los archivos <code>.ly</code>: todo lo que viene después de un <code>#</code> es una expresión de Scheme. Por ejemplo, en esta línea</p>
+
+<pre><code class="language-lilypond">\override Staff.TimeSignature.stencil = ##f</code></pre>
+
+<p>el primer <code>#</code> le avisa a LilyPond que sigue Scheme, y <code>#f</code> es el valor falso de Scheme (acá sirve para que no se dibuje la indicación de compás, que en el ejemplo aparece como una C al principio del pentagrama). Con Scheme se pueden definir funciones propias, que trabajan sobre la música como si fuera un dato más.</p>
+
+<p>Por ahí, de hecho, llegué a <a href="../lo-que-me-sorprendio-clojure/">Clojure</a>: de Scheme a Lisp y de Lisp a Clojure, aunque Lisp ya lo conocía (¿quién no conoce Lisp?). Clojure es el tema de la próxima entrada de la serie.</p>
