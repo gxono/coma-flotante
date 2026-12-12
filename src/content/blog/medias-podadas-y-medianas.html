@@ -1,0 +1,80 @@
+---
+title: "Un cero de más: medias podadas y medianas"
+description: "Cuando un solo dato mal cargado arrastra el promedio: la media podada y la mediana, con una simulación en Julia."
+pubDate: 2025-04-14
+tags: ["Estadística", "Julia"]
+---
+<p>El promedio es la medida resumen más usada, en la estadística y fuera de ella. Es fácil de calcular, es fácil de explicar y, la mayor parte del tiempo, funciona bastante bien. Ahora bien, tiene un punto débil: es muy sensible a los valores extremos. En esta entrada vamos a ver qué tan sensible es, y qué alternativas tenemos cuando los datos no se portan bien.</p>
+
+<h2 id="un-cero-de-mas">Un cero de más</h2>
+
+<p>Pongámonos en la piel de alguien que tiene que relevar el precio del kilo de yerba en diez almacenes de un barrio. Recorre los comercios, anota los precios en una planilla y, en el séptimo, se le escapa un cero: en lugar de $3.690 carga $36.900.</p>
+
+<pre><code class="language-julia">using Statistics
+
+precios = [3450, 3600, 3290, 3780, 3500, 3390, 36900, 3550, 3680, 3420]
+
+mean(precios)  # 6856.0</code></pre>
+
+<p>Según el promedio, el kilo de yerba en el barrio cuesta $6.856, casi el doble de lo que cobra cualquiera de los otros nueve almacenes. Un solo dato mal cargado alcanzó para que el resumen deje de describir a los datos. En este caso el error salta a la vista, pero en una planilla de miles de filas puede pasar inadvertido (y quien carga los datos rara vez es quien después los resume).</p>
+
+<p>Hay dos alternativas clásicas. La primera es la <i>media podada</i>: ordenamos los datos, descartamos una cantidad fija de valores en cada extremo y promediamos lo que queda. La segunda es la <i>mediana</i>, el valor que queda en el medio cuando ordenamos los datos (si la cantidad es par, el promedio de los dos del medio).</p>
+
+<pre><code class="language-julia">media_podada(x; k = 1) = mean(sort(x)[(1 + k):(end - k)])
+
+media_podada(precios)  # 3546.25
+median(precios)        # 3525.0</code></pre>
+
+<p>La función <code>media_podada</code> descarta los <code>k</code> valores más chicos y los <code>k</code> más grandes. Con <code>k = 1</code> se van el $3.290 y el $36.900, y el promedio de los ocho restantes da $3.546,25. La mediana da $3.525. Para comparar, si corregimos el error y cargamos $3.690, el promedio da $3.535, la media podada también y la mediana sigue en $3.525. Es decir, la media podada y la mediana casi no se enteraron del cero de más.</p>
+
+<p>En la jerga estadística se dice que estas medidas son <i>robustas</i> frente a los valores atípicos, y la rama que estudia este tipo de procedimientos se conoce como <i>estadística robusta</i>.</p>
+
+<h2 id="diez-mil-relevamientos">Diez mil relevamientos</h2>
+
+<p>Con lo visto hasta aquí, parecería que conviene usar siempre la media podada o la mediana. Antes de sacar esa conclusión, simulemos. Supongamos que el precio de cada almacén sale de una distribución normal con media $3.500 y desvío $150, y que cada precio, con probabilidad <code>p</code>, se carga con un cero de más. Repitamos el relevamiento diez mil veces y veamos, para cada medida, cuánto da en promedio y cuánto varía.</p>
+
+<pre><code class="language-julia">using Random
+Random.seed!(2025)
+
+function relevamiento(p)
+    precios = 3500 .+ 150 .* randn(10)
+    for i in eachindex(precios)
+        if rand() &lt; p
+            precios[i] *= 10
+        end
+    end
+    return precios
+end
+
+for p in (0.0, 0.05)
+    relevamientos = [relevamiento(p) for _ in 1:10_000]
+    for (nombre, medida) in [("media", mean), ("media podada", media_podada), ("mediana", median)]
+        resultados = medida.(relevamientos)
+        println(p, "  ", nombre, ": ", round(mean(resultados)), " ± ", round(std(resultados)))
+    end
+end</code></pre>
+
+<p>Los resultados son los siguientes:</p>
+
+<table>
+<thead>
+<tr><th>Medida</th><th>Sin errores (p = 0)</th><th>Con errores (p = 0,05)</th></tr>
+</thead>
+<tbody>
+<tr><td>Media</td><td>3500 ± 48</td><td>5110 ± 2185</td></tr>
+<tr><td>Media podada (k = 1)</td><td>3500 ± 49</td><td>3904 ± 1320</td></tr>
+<tr><td>Mediana</td><td>3501 ± 56</td><td>3511 ± 60</td></tr>
+</tbody>
+</table>
+
+<p>Cuando no hay errores de carga, las tres medidas aciertan en promedio y la media es la que menos varía. Descartar datos tiene un costo: la media podada usa ocho de los diez precios y la mediana usa solo los dos del centro, así que pierden algo de precisión.</p>
+
+<p>Cuando aparecen los errores, la media se va a $5.110 y su dispersión se multiplica por más de cuarenta. La mediana, en cambio, casi no cambia. El caso de la media podada es más interesante: mejora mucho respecto de la media, pero no tanto como la mediana. Notemos que con <code>k = 1</code> la media podada descarta un solo valor de cada lado, así que soporta un error pero no dos. Con una probabilidad de 0,05 por precio, en algo más del 8&nbsp;% de los relevamientos aparecen dos o más ceros de más, y en esos casos la media podada se dispara. La mediana de diez datos, en cambio, aguanta hasta cuatro valores atípicos sin moverse demasiado.</p>
+
+<p>A esta idea se le pone número con el <i>punto de ruptura</i>: la proporción de datos que hay que contaminar para que la medida pueda tomar cualquier valor. El de la media es cero, porque basta un solo dato para arrastrarla tan lejos como se quiera. El de la media podada depende de cuánto se pode, y el de la mediana es del 50&nbsp;%, el máximo posible. Como vimos en la simulación, cuanto más alto es el punto de ruptura, más precisión se pierde cuando los datos no tienen errores.</p>
+
+<h2 id="una-escuela-argentina">Una escuela argentina</h2>
+
+<p>La estadística robusta tiene una tradición fuerte en la Argentina, de la mano de Víctor Yohai, del Departamento de Matemática de la Universidad de Buenos Aires, y de sus discípulos, al punto que se habla de una «escuela argentina» de métodos robustos. Entre otras cosas, Yohai propuso en 1987 los estimadores MM para la regresión, que combinan un punto de ruptura alto con una buena precisión cuando los datos son normales, y es coautor, con Ricardo Maronna y R. Douglas Martin, de <i>Robust Statistics: Theory and Methods</i>, uno de los libros de referencia del área.</p>
+
+<p>Lo que pasa cuando el cero de más aparece en una regresión lo dejaremos para otra entrada.</p>
