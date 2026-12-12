@@ -1,0 +1,59 @@
+---
+title: "El factor de mentira: cuando el área dice más que el dato"
+description: "Un dibujo que crece en alto y en ancho exagera cualquier aumento. El factor de mentira de Tufte, la población de la Argentina dibujada de tres maneras y el mismo problema en los histogramas con clases desiguales."
+pubDate: 2021-05-27
+tags: ["Estadística", "Julia"]
+---
+<p>Entre el censo de 1991 y el de 2010, la población de la Argentina pasó de 32,6 a 40,1 millones de personas, es decir, creció un 23 %. Supongamos que queremos contarlo con un dibujo, y que en lugar de barras elegimos una figura humana: una para 1991 y otra, un 23 % más alta, para 2010. Para que la figura no quede deformada, la agrandamos también un 23 % de ancho. El dibujo parece correcto, pero no lo es.</p>
+
+<h2 id="alto-por-ancho">Alto por ancho</h2>
+
+<p>Si la figura crece un 23 % en cada dirección, su área crece bastante más.</p>
+
+<pre><code class="language-julia">p1991 = 32_615_528
+p2010 = 40_117_096
+k = p2010 / p1991   # 1.23
+
+k - 1    # 0.23: lo que creció la población
+k^2 - 1  # 0.513: lo que creció el área de la figura</code></pre>
+
+<p>Quien mira el dibujo no compara alturas, compara cuánta tinta azul hay de cada lado, y la tinta creció un 51 %. Notemos que no hizo falta ninguna mala intención: bastó con mantener las proporciones de la figura.</p>
+
+<figure><img src="figura-1.png" alt="La población de 1991 y 2010 dibujada de tres maneras: una figura agrandada en alto y ancho, figuras repetidas y barras" loading="lazy"></figure>
+
+<p>La figura muestra las dos maneras correctas de dibujar el mismo dato. La primera son las barras, donde solo cambia el alto y el ancho queda fijo. La segunda es repetir la figura: cada una representa dos millones de personas, y 1991 tiene dieciséis mientras que 2010 tiene veinte. Esta idea es de Otto Neurath, que en los años veinte desarrolló en Viena el sistema ISOTYPE, con una regla muy simple: una cantidad mayor se dibuja con más figuras, nunca con figuras más grandes.</p>
+
+<h2 id="el-factor-de-mentira">El factor de mentira</h2>
+
+<p>En 1983, Edward Tufte propuso medir cuánto exagera un gráfico con un número al que llamó <i>factor de mentira</i> (<i>lie factor</i>):</p>
+
+<p class="math-display">\[\text{factor de mentira} = \frac{\text{tamaño del efecto en el gráfico}}{\text{tamaño del efecto en los datos}},\]</p>
+
+<p>donde el tamaño del efecto es el cambio relativo, \((\text{segundo} - \text{primero})/\text{primero}\). Un gráfico honesto tiene un factor de mentira igual a 1. En nuestro dibujo, si el lector compara áreas, el factor vale</p>
+
+<pre><code class="language-julia">(k^2 - 1) / (k - 1)  # 2.23</code></pre>
+
+<p>Y si la figura tuviera volumen, por ejemplo una persona en perspectiva o una pila de monedas, el lector compararía volúmenes y la exageración sería todavía mayor.</p>
+
+<pre><code class="language-julia">(k^3 - 1) / (k - 1)  # 3.74</code></pre>
+
+<p>Tufte encontró casos bastante peores. El más citado es un gráfico del <i>New York Times</i> de 1978 sobre las normas de consumo de combustible de los autos en EE. UU., que debían pasar de 18 a 27,5 millas por galón entre 1978 y 1985. El dato aumenta un 53 %, pero en el gráfico la línea que representaba 1985 medía 5,3 pulgadas y la de 1978, 0,6. El aumento dibujado es del 783 %, y el factor de mentira, de 14,8.</p>
+
+<p>Ahora bien, la regla de fondo se puede enunciar sin fórmulas: si una magnitud se representa con un área, el área tiene que ser proporcional a la magnitud. Si la figura cambia de tamaño en dos direcciones, cada dirección tiene que crecer según la raíz cuadrada del cociente, \(\sqrt{1{,}23} \approx 1{,}11\), y no según el cociente. En la práctica, casi nadie hace esa cuenta, así que conviene evitar las figuras que crecen.</p>
+
+<h2 id="la-propiedad-del-area">La propiedad del área</h2>
+
+<p>El mismo principio aparece en un lugar menos llamativo, el histograma. En un histograma, la frecuencia de cada clase está representada por el área del rectángulo, no por su altura. Mientras todas las clases tengan el mismo ancho, las dos cosas son proporcionales y da igual, pero cuando las clases son desiguales hay que dividir la frecuencia por la amplitud de la clase, y lo que se dibuja en el eje vertical es una <i>densidad</i>.</p>
+
+<p>Veámoslo con la población de 2010 agrupada en cuatro grupos de edad: de 0 a 14 años, de 15 a 24, de 25 a 64 y de 65 a 99.</p>
+
+<pre><code class="language-julia">frecuencia = [10_222_317, 6_842_216, 18_947_915, 4_101_161]
+amplitud = [15, 10, 40, 35]
+densidad = frecuencia ./ amplitud
+# [681488, 684222, 473698, 117176]: personas por año de edad</code></pre>
+
+<figure><img src="figura-2.png" alt="Histograma de la población por grupos de edad, con la frecuencia y con la densidad en el eje vertical" loading="lazy"></figure>
+
+<p>Con la frecuencia en el eje vertical (a la izquierda), el grupo de 25 a 64 años parece el más numeroso por lejos, y el de 15 a 24 no parece mucho más grande que el de 65 en adelante. Las dos impresiones vienen del ancho de las clases: el grupo de 25 a 64 abarca cuarenta edades, y el de 15 a 24, solo diez. Con la densidad (a la derecha), cada rectángulo tiene un área proporcional a la cantidad de personas, y la altura dice cuántas personas hay, en promedio, en cada año de edad de la clase. Ahora se ve lo que efectivamente pasa: hay casi tantas personas de 20 años como de 10, y a partir de los 25 la cantidad por edad empieza a bajar.</p>
+
+<p>El gráfico de la izquierda tiene un factor de mentira distinto en cada clase, y eso lo hace todavía más difícil de leer que la figura agrandada. Por lo menos la figura exageraba siempre en la misma dirección.</p>

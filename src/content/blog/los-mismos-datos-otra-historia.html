@@ -1,0 +1,63 @@
+---
+title: "Los mismos datos, otra historia: el ancho y el origen de las clases"
+description: "Un histograma depende de dos decisiones que casi nunca se discuten: el ancho de las clases y dónde empieza la primera. Con los datos del géiser Old Faithful, la misma muestra muestra una joroba o dos."
+pubDate: 2021-10-06
+tags: ["Estadística", "Julia"]
+---
+<p>Cuando armamos una tabla de frecuencias con datos agrupados, tomamos dos decisiones: cuántas clases usar (o, lo que es lo mismo, qué ancho darles) y en qué valor empieza la primera. La primera decisión suele resolverse con la regla de Sturges, y la segunda, con el mínimo de los datos o con algún número redondo cerca de él. Ninguna de las dos parece demasiado importante. En esta entrada vamos a ver que, con los mismos datos, cualquiera de las dos puede cambiar la forma del histograma.</p>
+
+<h2 id="un-geiser-puntual">Un géiser puntual</h2>
+
+<p>Old Faithful es un géiser del parque Yellowstone, famoso por la regularidad de sus erupciones. R trae, desde hace décadas, un conjunto de datos llamado <code>faithful</code> con 272 erupciones: cuánto duró cada una y cuántos minutos hubo que esperar hasta la siguiente. Vamos a usar la espera, que es un número entero de minutos entre 43 y 96.</p>
+
+<pre><code class="language-julia">using Downloads
+archivo = Downloads.download("https://vincentarelbundock.github.io/Rdatasets/csv/datasets/faithful.csv")
+filas = split.(readlines(archivo)[2:end], ",")
+espera = parse.(Float64, getindex.(filas, 3))
+
+length(espera), extrema(espera)  # (272, (43.0, 96.0))</code></pre>
+
+<p>Para contar cuántos datos caen en cada clase, escribimos una función que recibe el valor donde empieza la primera clase y el ancho de las clases. Las clases son intervalos cerrados a la izquierda y abiertos a la derecha, salvo la última, que también incluye su extremo derecho.</p>
+
+<pre><code class="language-julia">function conteo(x, inicio, ancho)
+    k = ceil(Int, (maximum(x) - inicio) / ancho)
+    clase = min.(floor.(Int, (x .- inicio) ./ ancho) .+ 1, k)
+    [count(==(i), clase) for i in 1:k]
+end</code></pre>
+
+<h2 id="dos-minutos-de-diferencia">Dos minutos de diferencia</h2>
+
+<p>Usemos clases de 12 minutos y probemos dos puntos de partida: 42 y 44 minutos.</p>
+
+<pre><code class="language-julia">conteo(espera, 42, 12)  # [44, 53, 58, 105, 12]
+conteo(espera, 44, 12)  # [58, 41, 80, 87, 5]</code></pre>
+
+<p>Empezando en 42, las frecuencias crecen hasta la cuarta clase y después caen: una sola joroba, con una cola larga hacia la izquierda. Empezando en 44, la segunda clase tiene menos datos que la primera y que la tercera: dos jorobas.</p>
+
+<figure><img src="figura-1.png" alt="Dos histogramas de los mismos datos con clases de 12 minutos, uno empezando en 42 y otro en 44" loading="lazy"></figure>
+
+<p>Las rayas debajo de cada histograma marcan los datos, y son exactamente las mismas en los dos gráficos. Notemos que el primer histograma no es incorrecto: cada barra cuenta bien los datos de su clase. El problema es que, con clases anchas, cada barra junta datos de zonas con densidades muy distintas, y el resultado depende de por dónde pase el corte. Correr el origen dos minutos alcanzó para que el valle entre las dos jorobas, que está alrededor de los 65 minutos, quedara partido en dos clases (de 54 a 66 y de 66 a 78) y se rellenara con los datos de los costados.</p>
+
+<h2 id="cuantas-clases">¿Cuántas clases?</h2>
+
+<p>La regla de Sturges, que propuso Herbert Sturges en 1926, recomienda usar</p>
+
+<p class="math-display">\[k = 1 + 3{,}322 \log_{10} n\]</p>
+
+<p>clases, donde \(n\) es la cantidad de datos. Para nuestras 272 erupciones da</p>
+
+<pre><code class="language-julia">1 + 3.322 * log10(272)  # 9.09</code></pre>
+
+<p>es decir, 9 clases. El rango de los datos es de 53 minutos, así que el ancho de cada clase queda en 6 minutos (redondeando hacia arriba). La figura siguiente muestra el histograma de Sturges junto con otros tres, todos empezando en 42 minutos.</p>
+
+<figure><img src="figura-2.png" alt="Cuatro histogramas de los mismos datos con clases de 18, 6, 3 y 1 minuto" loading="lazy"></figure>
+
+<p>Con tres clases de 18 minutos, el histograma no dice casi nada. Con las nueve de Sturges, las dos jorobas se ven con claridad. Con clases de 3 minutos aparecen más detalles, y con una clase por minuto el histograma se vuelve un peine, con dientes que suben y bajan por puro azar: en ese gráfico, la diferencia entre los 15 datos de los 78 minutos y los 10 de los 79 no significa nada.</p>
+
+<p>En este caso, Sturges eligió bien. Sin embargo, la regla tiene un supuesto: Sturges la dedujo pensando en datos con una distribución parecida a la normal, y la cantidad de clases que propone crece muy despacio con \(n\). Para mil datos recomienda 11 clases, y para un millón, apenas 21. Con muestras grandes, eso suele ser demasiado poco para ver detalles que los datos sí permiten ver. Por eso los programas de estadística suelen ofrecer otras reglas, como la de Freedman y Diaconis, que fija el ancho en \(2\,\mathrm{RIC}\,/\sqrt[3]{n}\) (donde RIC es el rango intercuartílico) y, por lo tanto, achica las clases a medida que crece la muestra.</p>
+
+<h2 id="entonces">Entonces, ¿qué hacemos?</h2>
+
+<p>Ninguna regla resuelve el problema del origen, porque todas fijan el ancho y no el punto de partida. Lo más sano es no quedarse con un solo histograma: probar dos o tres anchos y correr un poco el origen. Si la forma se mantiene, podemos confiar en ella. Si una joroba aparece y desaparece según el corte, conviene mirarla con desconfianza, o directamente usar otra herramienta, como una estimación de densidad, que no depende de dónde se ubiquen los cortes. El diagrama de caja tampoco tiene cortes, pero no sirve para esto: resume los datos en cinco números y es incapaz de mostrar dos jorobas.</p>
+
+<p>Old Faithful, por su parte, sigue haciendo erupción sin enterarse de cuántas clases usamos para dibujarlo.</p>
