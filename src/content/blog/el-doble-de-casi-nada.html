@@ -1,0 +1,64 @@
+---
+title: "El doble de casi nada: comparaciones relativas y absolutas"
+description: "Riesgo relativo, riesgo atribuible, puntos porcentuales y descuentos encadenados: cuando un mismo cambio se puede contar de dos maneras."
+pubDate: 2024-05-18
+tags: ["Estadística", "Julia"]
+---
+<p>Cada tanto aparece un titular con la forma «hacer tal cosa duplica el riesgo de tal otra». La palabra «duplica» es fácil de entender y suena grave. Ahora bien, ¿el doble de algo es necesariamente mucho? Depende de cuánto era ese algo. Si una persona tenía un peso en el bolsillo y ahora tiene dos, duplicó su fortuna... y sigue sin alcanzarle para el colectivo.</p>
+
+<p>En esta entrada vamos a separar las dos formas de comparar un cambio, la relativa y la absoluta, y vamos a ver cómo aparecen en la salud, en las noticias económicas y en las góndolas del supermercado.</p>
+
+<h2 id="dos-titulares-para-el-mismo-dato">Dos titulares para el mismo dato</h2>
+
+<p>Supongamos que un medicamento tiene un efecto adverso raro. Entre quienes no lo toman, el efecto aparece en 1 de cada 10.000 personas; entre quienes lo toman, en 2 de cada 10.000. Hay al menos dos maneras de contar esto:</p>
+
+<ul>
+<li><p>El <i>riesgo relativo</i> es el cociente entre los dos riesgos: \(2/10\,000 \div 1/10\,000 = 2\). Es decir, el medicamento duplica el riesgo.</p></li>
+<li><p>El <i>riesgo atribuible</i> (o diferencia de riesgos) es la resta: \(0{,}0002 - 0{,}0001 = 0{,}0001\). Es decir, el medicamento agrega un caso cada 10.000 personas.</p></li>
+</ul>
+
+<p>Las dos cuentas son correctas y describen el mismo dato, aunque es mucho más probable encontrar la primera en un titular. Hay una tercera forma, muy usada en epidemiología, que hace todavía más concreta la diferencia: el <i>número necesario para dañar</i>, que es la inversa de la diferencia de riesgos. Responde a la pregunta «¿a cuántas personas hay que darles el medicamento para que aparezca un caso más del efecto adverso?». (Cuando el efecto es bueno, se llama <i>número necesario a tratar</i>.)</p>
+
+<pre><code class="language-julia">function comparar(r0, r1)
+    (relativo = r1 / r0, diferencia = r1 - r0, cuantos = 1 / (r1 - r0))
+end
+
+comparar(1 / 10_000, 2 / 10_000)
+# (relativo = 2.0, diferencia = 0.0001, cuantos = 10000.0)</code></pre>
+
+<p>Hay que tratar a diez mil personas para que aparezca un caso más. Comparemos con otra situación: un riesgo que pasa del 20&nbsp;% al 30&nbsp;%.</p>
+
+<pre><code class="language-julia">comparar(0.20, 0.30)
+# (relativo = 1.5, diferencia = 0.1, cuantos = 10.0)</code></pre>
+
+<p>En términos relativos, el segundo caso es «menos grave» (multiplica el riesgo por 1,5 y no por 2). Sin embargo, aquí basta con diez personas para que aparezca un caso más. Notemos que el riesgo relativo no dice nada sobre el riesgo de partida: un 2 puede venir de pasar de 1 a 2 en diez mil o de pasar de 30 a 60 en cien. Por eso, cuando una noticia informa solo el riesgo relativo, la primera pregunta que conviene hacerse es «¿el doble de cuánto?».</p>
+
+<h2 id="puntos-y-por-cientos">Puntos y por cientos</h2>
+
+<p>En las noticias económicas el mismo problema aparece con otro disfraz, porque muchas de las cantidades que se comparan ya son porcentajes. Supongamos que la inflación mensual pasa del 2&nbsp;% al 4&nbsp;%. ¿Cuánto subió?</p>
+
+<pre><code class="language-julia">inflacion = (0.02, 0.04)
+
+(inflacion[2] - inflacion[1]) * 100      # 2.0   (puntos porcentuales)
+(inflacion[2] / inflacion[1] - 1) * 100  # 100.0 (por ciento)</code></pre>
+
+<p>La inflación subió dos <i>puntos porcentuales</i>, que es la diferencia absoluta entre los dos porcentajes. También es cierto que subió un 100&nbsp;%, porque se duplicó. Las dos frases son verdaderas, pero «subió un 2&nbsp;%» es falsa, y es la que más se escucha. Lo mismo pasa al revés: si la tasa de desempleo pasa del 7,0&nbsp;% al 7,7&nbsp;%, subió 0,7 puntos porcentuales, o un 10&nbsp;%. El 10&nbsp;% suena bastante más alarmante que los 0,7 puntos, aunque describan el mismo cambio. Conviene, entonces, aclarar siempre de cuál de los dos números se habla.</p>
+
+<h2 id="la-segunda-unidad-al-70">La segunda unidad al 70&nbsp;%</h2>
+
+<p>Las góndolas son otro buen laboratorio. Un cartel que dice «70&nbsp;% de descuento en la segunda unidad» no ofrece un 70&nbsp;% de descuento: si llevamos dos unidades, pagamos \(1 + 0{,}3 = 1{,}3\) unidades en lugar de 2, así que el descuento sobre el total es del 35&nbsp;%. Un 2×1 es un 50&nbsp;% sobre el total, y un 3×2, un 33&nbsp;%.</p>
+
+<pre><code class="language-julia">descuento_total(d; unidades = 2) = d / unidades
+
+descuento_total(0.5)                 # 0.25 (50 % en la segunda)
+descuento_total(0.7)                 # 0.35 (70 % en la segunda)
+descuento_total(1.0; unidades = 3)   # 0.333... (3×2)</code></pre>
+
+<p>Los descuentos encadenados tampoco se suman. Un 20&nbsp;% de descuento más un 10&nbsp;% adicional pagando con cierta tarjeta no da un 30&nbsp;%: el 10&nbsp;% se aplica sobre el precio ya rebajado, así que pagamos \(0{,}8 \times 0{,}9 = 0{,}72\) del precio original, un descuento del 28&nbsp;%. Y si un precio sube un 50&nbsp;% y después «baja» un 50&nbsp;%, no vuelve al lugar de partida, sino que queda en \(1{,}5 \times 0{,}5 = 0{,}75\), un 25&nbsp;% más barato que al principio (lo cual, en una góndola, rara vez pasa).</p>
+
+<pre><code class="language-julia">encadenar(ds...) = 1 - prod(1 .- ds)
+
+encadenar(0.20, 0.10)   # 0.28
+encadenar(-0.50, 0.50)  # 0.25 (sube 50 %, baja 50 %)</code></pre>
+
+<p>La función <code>encadenar</code> recibe los descuentos (un aumento es un descuento negativo), multiplica los factores \(1 - d\) y devuelve el descuento total.</p>

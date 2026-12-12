@@ -1,0 +1,79 @@
+---
+title: "La mitad de las provincias: porcentajes de qué"
+description: "Cuando el porcentaje se calcula sobre la unidad equivocada: provincias contra personas, promedios simples contra ponderados y la paradoja de Simpson, con datos del Censo 2022."
+pubDate: 2024-07-19
+tags: ["Estadística", "Julia"]
+---
+<p>Un porcentaje siempre es un porcentaje <i>de algo</i>. Cuando ese algo no se dice, o se elige mal, el número puede ser correcto y aun así contar una historia equivocada. En esta entrada vamos a ver tres versiones de este problema: contar provincias en lugar de personas, promediar tasas sin tener en cuenta los tamaños y, finalmente, la paradoja de Simpson.</p>
+
+<h2 id="provincias-o-personas">Provincias o personas</h2>
+
+<p>Supongamos que se aprueba una ley nacional a la que cada provincia puede adherir, y que al cabo de un año adhirieron doce de las veinticuatro jurisdicciones (las veintitrés provincias más la Ciudad de Buenos Aires). El titular se escribe solo: «la mitad del país ya adhirió». Ahora bien, ¿la mitad de qué? Si las doce que adhirieron son las doce menos pobladas, la cuenta cambia bastante. Veámoslo con los datos del Censo 2022.</p>
+
+<pre><code class="language-julia">poblacion = Dict(
+    "Buenos Aires" =&gt; 17_523_996, "CABA" =&gt; 3_121_707, "Catamarca" =&gt; 429_562,
+    "Chaco" =&gt; 1_129_606, "Chubut" =&gt; 592_621, "Córdoba" =&gt; 3_840_905,
+    "Corrientes" =&gt; 1_212_696, "Entre Ríos" =&gt; 1_425_578, "Formosa" =&gt; 607_419,
+    "Jujuy" =&gt; 811_611, "La Pampa" =&gt; 361_859, "La Rioja" =&gt; 383_865,
+    "Mendoza" =&gt; 2_043_540, "Misiones" =&gt; 1_278_873, "Neuquén" =&gt; 710_814,
+    "Río Negro" =&gt; 750_768, "Salta" =&gt; 1_441_351, "San Juan" =&gt; 822_853,
+    "San Luis" =&gt; 542_069, "Santa Cruz" =&gt; 337_226, "Santa Fe" =&gt; 3_544_908,
+    "Santiago del Estero" =&gt; 1_060_906, "Tierra del Fuego" =&gt; 185_732,
+    "Tucumán" =&gt; 1_731_820)
+
+total = sum(values(poblacion))  # 45 892 285
+
+orden = sort(collect(poblacion), by = last)
+chicas = first.(orden[1:12])
+
+100 * sum(poblacion[p] for p in chicas) / total  # 14.2</code></pre>
+
+<p>Las doce jurisdicciones menos pobladas (de Tierra del Fuego a San Juan) suman el 14,2&nbsp;% de la población. Es decir, «la mitad de las provincias» puede ser algo menos de una persona de cada siete. Al revés, las cinco más pobladas (Buenos Aires, Córdoba, Santa Fe, la Ciudad de Buenos Aires y Mendoza) son apenas el 21&nbsp;% de las jurisdicciones, pero concentran el 65,5&nbsp;% de la población, y la provincia de Buenos Aires sola, el 38,2&nbsp;%.</p>
+
+<p>El gráfico siguiente ordena las jurisdicciones de menor a mayor población y acumula, en el eje horizontal, la proporción de jurisdicciones y, en el vertical, la proporción de la población. Si todas tuvieran el mismo tamaño, los puntos quedarían sobre la diagonal.</p>
+
+<pre><code class="language-julia">using CairoMakie
+
+x = (0:24) ./ 24
+y = [0; cumsum(last.(orden))] ./ total
+
+fig = Figure(size = (700, 400))
+ax = Axis(fig[1, 1],
+    xlabel = "Proporción de jurisdicciones (de menor a mayor población)",
+    ylabel = "Proporción de la población")
+lines!(ax, [0, 1], [0, 1], color = :gray, linestyle = :dash, label = "Todas del mismo tamaño")
+scatterlines!(ax, x, y, label = "Censo 2022")
+axislegend(ax, position = :lt)
+fig</code></pre>
+
+<figure><img src="figura-1.png" alt="Proporción acumulada de la población según la proporción de jurisdicciones" loading="lazy"></figure>
+
+<p>Cuanto más se aleja la curva de la diagonal, más engañoso es contar jurisdicciones como si fueran personas. Esto no quiere decir que contar provincias esté siempre mal. Hay preguntas para las que la unidad correcta es la provincia: en el Senado, por ejemplo, cada provincia tiene tres bancas sin importar su población, porque lo que se representa allí son las provincias. El problema aparece cuando la pregunta es sobre personas y la respuesta se da en provincias.</p>
+
+<h2 id="promedio-de-tasas">El promedio de las tasas no es la tasa</h2>
+
+<p>Una versión más sutil del mismo error aparece al promediar tasas. Si cada provincia informa, por ejemplo, su porcentaje de hogares con conexión a internet, el promedio simple de los veinticuatro porcentajes no es el porcentaje del país, porque le da el mismo peso a Tierra del Fuego que a la provincia de Buenos Aires, que tiene casi cien veces más habitantes. Para obtener la tasa del país hay que ponderar cada tasa por su tamaño o, lo que es lo mismo, sumar los numeradores y dividir por la suma de los denominadores.</p>
+
+<p>Cuál de los dos promedios es el adecuado depende, otra vez, de la pregunta. Si queremos saber cómo está la provincia típica, el promedio simple tiene sentido. Si queremos saber cómo está el habitante típico, necesitamos el ponderado.</p>
+
+<h2 id="la-paradoja-de-simpson">La paradoja de Simpson</h2>
+
+<p>Cuando se mezclan grupos de tamaños distintos, puede pasar algo todavía más llamativo. Supongamos que una materia tiene dos cátedras, A y B, y que cada una dicta clases en un turno mañana y en un turno noche. Estos son los aprobados de un cuatrimestre:</p>
+
+<pre><code class="language-julia">aprobados = (A = (manana = (45, 50), noche = (75, 150)),
+             B = (manana = (128, 150), noche = (20, 50)))
+
+tasa((a, n)) = round(100 * a / n, digits = 1)
+
+for c in (:A, :B)
+    m, n = aprobados[c]
+    println(c, ": mañana ", tasa(m), " %, noche ", tasa(n), " %, total ", tasa(m .+ n), " %")
+end
+# A: mañana 90.0 %, noche 50.0 %, total 60.0 %
+# B: mañana 85.3 %, noche 40.0 %, total 74.0 %</code></pre>
+
+<p>La cátedra A aprueba a una proporción mayor de estudiantes que la B en el turno mañana (90&nbsp;% contra 85,3&nbsp;%) y también en el turno noche (50&nbsp;% contra 40&nbsp;%). Sin embargo, en el total, la B aprueba al 74&nbsp;% y la A, al 60&nbsp;%. Notemos que no hay ningún error de cuentas. Lo que ocurre es que en este ejemplo el turno noche es más difícil para todos (quizás porque muchos de sus estudiantes trabajan) y la cátedra A tiene allí tres cuartos de sus inscriptos, mientras que la B tiene allí solo un cuarto. El total de cada cátedra es un promedio ponderado de sus dos turnos, y los pesos son muy distintos.</p>
+
+<p>Este fenómeno se conoce como <i>paradoja de Simpson</i>: una relación que se cumple dentro de cada grupo se invierte al juntar los grupos. ¿Cuál de las dos conclusiones es la correcta? Si queremos comparar cómo enseñan las cátedras, la comparación por turno es la más justa, porque compara estudiantes parecidos entre sí. El total, en cambio, mezcla la calidad de cada cátedra con la composición de su alumnado.</p>
+
+<p>El error inverso también existe y tiene nombre propio. La <i>falacia ecológica</i> consiste en trasladar a los individuos una relación que se observó entre grupos. Que las provincias con más hogares conectados a internet tengan, digamos, más ventas en línea no garantiza que dentro de cada provincia sean los hogares conectados los que compran.</p>

@@ -1,0 +1,55 @@
+---
+title: "Veinte variables y una significativa: validez interna y externa"
+description: "Qué hay detrás de «según un estudio de la Universidad de...»: comparaciones múltiples, el efecto Mozart y el error de planilla de Reinhart y Rogoff."
+pubDate: 2025-09-26
+tags: ["Estadística", "Julia"]
+---
+<p>Pocas frases dan tanta autoridad a una nota periodística como «según un estudio de la Universidad de...», sobre todo si la universidad queda lejos. Detrás de esa frase hay, por lo general, un artículo científico mucho más cauto y aburrido que la nota que lo cita. Para saber cuánto creerle a un estudio conviene separar dos preguntas. La primera es si sus conclusiones son creíbles para los datos que analizó, lo que se llama <i>validez interna</i>. La segunda es si esas conclusiones se pueden trasladar a otras personas, lugares o situaciones, lo que se llama <i>validez externa</i>. En esta entrada vamos a ver un ejemplo de cada problema, y empezamos con una simulación.</p>
+
+<h2 id="buscar-hasta-encontrar">Buscar hasta encontrar</h2>
+
+<p>Supongamos que un equipo quiere saber si una aplicación de meditación mejora el bienestar de los estudiantes. Divide al azar a 50 estudiantes en dos grupos de 25, uno usa la aplicación durante un mes y el otro no, y al final mide veinte variables: horas de sueño, ansiedad, concentración, notas, cantidad de mates por día... Supongamos, además, que la aplicación no tiene ningún efecto sobre ninguna de las veinte. Para cada variable, el equipo compara los dos grupos con una prueba \(t\) y considera «significativa» cualquier diferencia con un valor \(p\) menor que 0,05.</p>
+
+<pre><code class="language-julia">using HypothesisTests, Random, Statistics
+Random.seed!(2025)
+
+function estudio(; personas = 25, variables = 20)
+    [pvalue(EqualVarianceTTest(randn(personas), randn(personas))) for _ in 1:variables]
+end
+
+p = estudio()
+findall(p .&lt; 0.05)  # ninguna (la más chica dio 0.051)</code></pre>
+
+<p>Como ninguna variable tiene un efecto real, los dos grupos de cada comparación salen de la misma distribución. En este estudio en particular no apareció ninguna diferencia significativa, aunque una quedó en 0,051, a un pelo del umbral. Ahora bien, el umbral de 0,05 significa que, cuando no hay efecto, cada prueba tiene un 5&nbsp;% de probabilidad de dar significativa por azar. Con veinte pruebas, la probabilidad de que al menos una lo haga es \(1 - 0{,}95^{20} \approx 0{,}64\). Comprobémoslo repitiendo el estudio diez mil veces.</p>
+
+<pre><code class="language-julia">significativas = [count(estudio() .&lt; 0.05) for _ in 1:10_000]
+
+mean(significativas .&gt;= 1)  # 0.646
+mean(significativas)        # 1.01</code></pre>
+
+<pre><code class="language-julia">using CairoMakie
+
+fig = Figure(size = (700, 400))
+ax = Axis(fig[1, 1], xlabel = "Variables «significativas» en el estudio",
+    ylabel = "Proporción de estudios", xticks = 0:6)
+k = 0:6
+barplot!(ax, k, [mean(significativas .== i) for i in k])
+fig</code></pre>
+
+<figure><img src="figura-1.png" alt="Proporción de estudios simulados según la cantidad de variables significativas" loading="lazy"></figure>
+
+<p>Casi dos de cada tres estudios encuentran al menos un efecto «significativo» de una aplicación que no hace nada, y uno de cada cuatro encuentra dos o más. Si el equipo publica solo la variable que dio significativa («la meditación reduce la ansiedad»), el resultado es formalmente correcto y, a la vez, casi seguro falso. Este problema se conoce como <i>comparaciones múltiples</i>, y es un problema de validez interna: la conclusión no se sostiene ni siquiera para los datos del propio estudio. Hay correcciones para esto (la más simple, la de Bonferroni, consiste en dividir el umbral por la cantidad de pruebas), pero solo se pueden aplicar si sabemos cuántas pruebas se hicieron, y eso es justamente lo que no aparece en la nota del diario.</p>
+
+<h2 id="el-error-de-la-planilla">El error de la planilla</h2>
+
+<p>La validez interna también puede fallar por motivos mucho más prosaicos. En 2010, los economistas Carmen Reinhart y Kenneth Rogoff, de la Universidad de Harvard, publicaron un artículo titulado <i>Growth in a Time of Debt</i>, según el cual los países con una deuda pública superior al 90&nbsp;% de su producto bruto tenían un crecimiento promedio de −0,1&nbsp;%. El umbral del 90&nbsp;% se citó mucho en los debates sobre políticas de austeridad de esos años.</p>
+
+<p>En 2013, Thomas Herndon, un estudiante de posgrado de la Universidad de Massachusetts en Amherst, intentó replicar el resultado como ejercicio de un curso y no pudo. Con sus profesores Michael Ash y Robert Pollin consiguió la planilla original y encontró tres problemas. Una fórmula de la planilla dejaba afuera a cinco países (Australia, Austria, Bélgica, Canadá y Dinamarca), algunos años con datos disponibles habían quedado excluidos y la forma de promediar le daba a un solo año de Nueva Zelanda el mismo peso que a diecinueve años del Reino Unido. Con los datos corregidos, el crecimiento promedio de los países con deuda alta pasaba de −0,1&nbsp;% a 2,2&nbsp;%, más bajo que el de los países menos endeudados pero muy lejos de la caída que se había difundido.</p>
+
+<p>Notemos que los métodos estadísticos del artículo eran estándar y que los errores estaban en la planilla. Además, el error se descubrió porque los autores compartieron sus datos cuando se los pidieron. Intentar replicar un resultado es la forma que tiene la ciencia de encontrar estos errores, aunque a veces llegue tarde.</p>
+
+<h2 id="de-36-estudiantes-a-todos-los-bebes">De 36 estudiantes a todos los bebés</h2>
+
+<p>Un estudio puede tener una validez interna impecable y aun así decir muy poco fuera de sus propias condiciones. En 1993, Frances Rauscher y sus colegas publicaron en <i>Nature</i> un experimento con 36 estudiantes universitarios: quienes escuchaban diez minutos de una sonata de Mozart resolvían un poco mejor una tarea de razonamiento espacial que quienes escuchaban instrucciones de relajación o silencio. El efecto duraba unos quince minutos.</p>
+
+<p>De ahí a «escuchar Mozart hace más inteligentes a los chicos» hubo un solo salto, y ese salto lo dieron los medios. En 1998, el gobernador de Georgia, en Estados Unidos, propuso que el estado le regalara un disco de música clásica a cada recién nacido. El estudio original no hablaba de bebés, ni de inteligencia en general, ni de efectos duraderos: el problema era de validez externa. Las conclusiones de un experimento valen para personas y situaciones parecidas a las que se estudiaron, y cada paso que nos alejamos de ellas (de adultos a bebés, de quince minutos a toda la vida, de una tarea espacial a «la inteligencia») es una suposición que el estudio no puso a prueba.</p>

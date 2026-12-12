@@ -1,0 +1,70 @@
+---
+title: "Cuánto vale un puesto: la incertidumbre de los rankings"
+description: "Un ranking descarta las distancias y esconde el azar. Simulamos veinte escuelas parecidas y vemos cuánto se mueve el puesto de cada una de un año a otro."
+pubDate: 2025-08-11
+tags: ["Estadística", "Julia"]
+---
+<p>Los rankings tienen algo irresistible. Un número del 1 al 20 se entiende enseguida, se recuerda fácil y permite titulares del tipo «la escuela X cayó cinco puestos». Sin embargo, al pasar de un puntaje a un puesto se pierden dos cosas. La primera es la distancia: el puesto dice quién está antes que quién, pero no por cuánto. La segunda es la incertidumbre: el puntaje de cada uno tiene una parte de azar, y el ranking la presenta como si no existiera. En esta entrada vamos a ver las dos con una simulación.</p>
+
+<h2 id="un-ano-cualquiera">Un año cualquiera</h2>
+
+<p>Supongamos que veinte escuelas rinden una misma evaluación cada año y que se las ordena por el promedio de sus alumnos. Supongamos, además, que las escuelas son bastante parecidas: su rendimiento verdadero (el promedio que obtendrían si pudiéramos evaluar infinitos alumnos) va de 60 a 66 puntos sobre 100, en saltos iguales. Cada año se evalúa a 30 alumnos por escuela, y el puntaje de cada alumno varía alrededor del de su escuela con un desvío de 15 puntos.</p>
+
+<pre><code class="language-julia">using Random, Statistics
+Random.seed!(2025)
+
+verdadero = range(60, 66, length = 20)
+promedios(alumnos = 30, desvio = 15) = [mean(m .+ desvio .* randn(alumnos)) for m in verdadero]
+puesto(x) = invperm(sortperm(x, rev = true))
+
+anio = promedios()
+round.(sort(anio, rev = true), digits = 1)
+# 70.2, 68.9, 67.5, 65.4, 65.3, 65.2, 64.8, 64.3, 64.1, 63.7,
+# 63.7, 63.3, 63.2, 62.5, 62.3, 61.3, 61.2, 61.0, 60.6, 56.5</code></pre>
+
+<p>La función <code>puesto</code> devuelve el lugar que ocupa cada escuela en el ranking (<code>sortperm</code> da el orden y <code>invperm</code> lo invierte). Veamos qué dice este año. La escuela que salió primera es, en realidad, la segunda mejor; la que salió segunda es la octava, y la tercera es la cuarta. Además, entre el cuarto y el sexto puesto hay dos décimas de punto, mientras que entre el primero y el segundo hay más de un punto. El ranking trata esas dos distancias como si fueran iguales, porque en un ranking todas las distancias valen un puesto.</p>
+
+<p>Dicho de otro modo, el puntaje es una medida <i>cardinal</i> (tiene sentido restar, decir cuánto más tiene uno que otro) y el puesto es una medida <i>ordinal</i> (solo tiene sentido comparar). Pasar de una a otra no es un error en sí mismo, pero permite elegir la que más convenga: «la escuela X está en el puesto 15 de 20» suena peor que «la escuela X está a dos puntos de la quinta», aunque las dos frases describan los mismos datos.</p>
+
+<h2 id="diez-mil-anos">Diez mil años</h2>
+
+<p>¿Cuánto del orden anterior es mérito y cuánto es azar? Para averiguarlo, repitamos la evaluación diez mil veces con las mismas escuelas y guardemos el puesto de cada una en cada repetición.</p>
+
+<pre><code class="language-julia">puestos = reduce(hcat, [puesto(promedios()) for _ in 1:10_000])
+
+mean(puestos[20, :] .&lt;= 3)                  # 0.44
+quantile(puestos[20, :], [0.05, 0.5, 0.95])  # 1, 4, 14
+quantile(puestos[10, :], [0.05, 0.5, 0.95])  # 2, 11, 19
+mean(puestos[1, :] .&lt;= 10)                  # 0.13</code></pre>
+
+<p>Las filas de la matriz <code>puestos</code> siguen el orden de <code>verdadero</code>, así que la fila 20 es la mejor escuela y la fila 1, la peor. La mejor escuela queda entre las tres primeras solo en el 44&nbsp;% de los años; en más de la mitad de los años sale cuarta o peor, y en uno de cada veinte queda del puesto 14 para abajo. Una escuela del medio de la tabla puede terminar en cualquier lugar entre el 2 y el 19. Y la peor de todas se cuela entre las diez primeras en el 13&nbsp;% de los años.</p>
+
+<p>El gráfico siguiente resume la simulación. Para cada escuela, ordenada por su puesto verdadero, el punto marca la mediana de sus puestos y la barra, el intervalo donde cayó el 90&nbsp;% de las veces.</p>
+
+<pre><code class="language-julia">using CairoMakie
+
+real = 21 .- (1:20)
+med = [median(puestos[i, :]) for i in 1:20]
+lo = [quantile(puestos[i, :], 0.05) for i in 1:20]
+hi = [quantile(puestos[i, :], 0.95) for i in 1:20]
+
+fig = Figure(size = (700, 450))
+ax = Axis(fig[1, 1], xlabel = "Puesto verdadero", ylabel = "Puesto en el ranking",
+    xticks = 1:20, yticks = 1:20, yreversed = true)
+rangebars!(ax, real, lo, hi, color = :gray, whiskerwidth = 6, label = "90 % de los años")
+scatter!(ax, real, med, label = "Mediana")
+lines!(ax, [1, 20], [1, 20], color = :black, linestyle = :dash, label = "Ranking perfecto")
+Legend(fig[2, 1], ax, orientation = :horizontal, framevisible = false)
+fig</code></pre>
+
+<figure><img src="figura-1.png" alt="Mediana e intervalo del 90 % del puesto de cada escuela según su puesto verdadero" loading="lazy"></figure>
+
+<p>Las barras son enormes. Esto pasa porque la incertidumbre del promedio de cada escuela, \(15/\sqrt{30} \approx 2{,}7\) puntos, es mucho mayor que la distancia entre dos escuelas consecutivas, \(6/19 \approx 0{,}3\) puntos. Con escuelas tan parecidas, buena parte del orden del ranking se debe al azar.</p>
+
+<p>Notemos también que las medianas no caen sobre la diagonal: las de las mejores escuelas quedan por debajo y las de las peores, por encima. Los puestos extremos se suelen alcanzar con una buena (o mala) dosis de suerte, y la suerte no se repite. Por eso es esperable que la escuela que salió primera un año baje al año siguiente, y que la última suba, sin que ninguna haya cambiado nada. Este fenómeno se conoce como <i>regresión a la media</i>, y explica buena parte de los «ascensos» y «caídas» que se celebran o se lamentan cuando se publica un ranking nuevo.</p>
+
+<h2 id="que-hacer-con-un-ranking">Qué hacer con un ranking</h2>
+
+<p>Nada de esto quiere decir que los rankings sean inútiles. Cuando las diferencias entre los objetos que se comparan son grandes en relación con el azar de la medición, el orden es estable y dice algo. El problema aparece cuando las diferencias son chicas, que es justamente cuando más se discute el orden. Hay dos alternativas razonables. Una es acompañar cada puesto con un intervalo, como en el gráfico. La otra es agrupar en bandas (el tercio superior, el del medio, el inferior), que pierde detalle pero no promete una precisión que los datos no tienen.</p>
+
+<p>En el caso de nuestras veinte escuelas, lo único que un año de evaluación permite afirmar con cierta tranquilidad es que las de arriba son, en promedio, mejores que las de abajo. Si alguien sube o baja cinco puestos, en cambio, conviene mirar primero los puntajes y después los titulares.</p>

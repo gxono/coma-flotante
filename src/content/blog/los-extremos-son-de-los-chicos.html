@@ -1,0 +1,83 @@
+---
+title: "Los extremos son de los chicos: tasas con pocos datos"
+description: "Por qué los primeros y los últimos puestos de un ranking de tasas suelen ser de las poblaciones más chicas, con una simulación sobre las provincias argentinas."
+pubDate: 2024-12-15
+tags: ["Estadística", "Julia"]
+---
+<p>Supongamos que en un pueblo de 300 habitantes una persona contrae una enfermedad rara. Si expresamos ese único caso como tasa, el pueblo tiene 333 casos cada 100.000 habitantes, una cifra que en una ciudad grande sería una epidemia. Al año siguiente nadie se enferma y la tasa cae a cero: el pueblo pasa del peor lugar del ranking al mejor sin que haya cambiado nada. Ninguna de las dos cuentas está mal. El problema es que, con tan pocos datos, la tasa depende casi por completo del azar.</p>
+
+<p>En esta entrada vamos a ver que este efecto no es una rareza de los pueblos minúsculos. Aparece cada vez que se comparan tasas de poblaciones de tamaños muy distintos, y tiene una consecuencia incómoda para cualquier ranking: los extremos, arriba y abajo, tienden a quedar en manos de los más chicos.</p>
+
+<h2 id="la-misma-tasa-en-todas-partes">La misma tasa en todas partes</h2>
+
+<p>Usemos las poblaciones de las veinticuatro jurisdicciones argentinas según el Censo 2022 (las mismas que en <a href="../la-mitad-de-las-provincias/">«La mitad de las provincias»</a>) y supongamos que una enfermedad tiene exactamente la misma probabilidad en todo el país: 3 casos cada 100.000 habitantes por año. Como se trata de un evento raro entre muchas personas, el número de casos de cada provincia sigue, aproximadamente, una distribución de Poisson con media \(\lambda = p \cdot n\), donde \(p\) es la probabilidad y \(n\) la población.</p>
+
+<pre><code class="language-julia">using Distributions, Random
+
+nombres = collect(keys(poblacion))
+n = [poblacion[p] for p in nombres]
+
+Random.seed!(2024)
+p = 3 / 100_000
+casos = rand.(Poisson.(p .* n))
+tasas = 100_000 .* casos ./ n</code></pre>
+
+<p>Si ordenamos las tasas simuladas, los tres primeros y los tres últimos puestos son los siguientes:</p>
+
+<table>
+<thead>
+<tr><th>Jurisdicción</th><th>Población</th><th>Casos</th><th>Tasa cada 100.000</th></tr>
+</thead>
+<tbody>
+<tr><td>Tierra del Fuego</td><td>185.732</td><td>2</td><td>1,08</td></tr>
+<tr><td>San Luis</td><td>542.069</td><td>9</td><td>1,66</td></tr>
+<tr><td>La Pampa</td><td>361.859</td><td>8</td><td>2,21</td></tr>
+<tr><td>Río Negro</td><td>750.768</td><td>29</td><td>3,86</td></tr>
+<tr><td>Chubut</td><td>592.621</td><td>24</td><td>4,05</td></tr>
+<tr><td>San Juan</td><td>822.853</td><td>36</td><td>4,38</td></tr>
+</tbody>
+</table>
+
+<p>Todas las provincias tienen el mismo riesgo, y sin embargo la de San Juan cuadruplica a la de Tierra del Fuego. Un periodista con este cuadro en la mano podría escribir que «en San Juan el riesgo es cuatro veces mayor que en Tierra del Fuego», y otro, que Tierra del Fuego «es la provincia más sana del país», y los dos estarían tomando por diferencias reales lo que es pura variación aleatoria. Notemos, además, que en los seis puestos extremos no aparece ninguna de las cinco jurisdicciones más grandes.</p>
+
+<p>Podría tratarse de mala suerte en esta simulación en particular. Para salir de dudas, repitamos el año diez mil veces y contemos con qué frecuencia la tasa más alta y la más baja caen en alguna de las seis jurisdicciones menos pobladas.</p>
+
+<pre><code class="language-julia">chicas = sortperm(n)[1:6]
+
+function extremos(n, p)
+    t = rand.(Poisson.(p .* n)) ./ n
+    argmax(t), argmin(t)
+end
+
+res = [extremos(n, p) for _ in 1:10_000]
+mean(first.(res) .∈ Ref(chicas))  # 0.60 (la tasa más alta)
+mean(last.(res) .∈ Ref(chicas))   # 0.63 (la tasa más baja)</code></pre>
+
+<p>Las seis jurisdicciones más chicas son la cuarta parte del total, así que, si el puesto no dependiera del tamaño, ocuparían cada extremo en un 25&nbsp;% de los años. En cambio, se quedan con la tasa más alta en el 60&nbsp;% de las repeticiones y con la más baja en el 63&nbsp;%.</p>
+
+<h2 id="el-embudo">El embudo</h2>
+
+<p>La explicación está en una fórmula conocida desde Abraham de Moivre, en el siglo XVIII: la variabilidad de un promedio (y una tasa es un promedio de ceros y unos) disminuye con la raíz cuadrada del tamaño. En el caso de la distribución de Poisson, el desvío estándar de la tasa es \(\sqrt{p/n}\). Para una población cien veces más grande, la tasa varía diez veces menos.</p>
+
+<p>Si graficamos cada tasa contra la población, con una banda que marque cuánto se espera que varíe la tasa solo por azar, se obtiene lo que en epidemiología se llama un <i>gráfico de embudo</i>.</p>
+
+<pre><code class="language-julia">using CairoMakie
+
+fig = Figure(size = (700, 400))
+ax = Axis(fig[1, 1], xscale = log10,
+    xlabel = "Población (escala logarítmica)", ylabel = "Casos cada 100 000 habitantes")
+grilla = exp10.(range(5.2, 7.3, length = 200))
+banda = 1.96 .* sqrt.(p ./ grilla) .* 100_000
+band!(ax, grilla, 3 .- banda, 3 .+ banda, color = (:gray, 0.25), label = "Variación esperada por azar (95 %)")
+hlines!(ax, 3, color = :black, linestyle = :dash, label = "Tasa real")
+scatter!(ax, n, tasas, label = "Jurisdicciones")
+axislegend(ax, position = :rt)
+fig</code></pre>
+
+<figure><img src="figura-1.png" alt="Gráfico de embudo de las tasas simuladas según la población" loading="lazy"></figure>
+
+<p>La boca del embudo está del lado de las poblaciones chicas: allí una tasa puede estar lejos de 3 sin que eso signifique nada. A la derecha, la provincia de Buenos Aires, con más de diecisiete millones de habitantes, queda casi pegada a la línea. Un gráfico de este tipo permite separar lo llamativo de lo realmente anómalo: un punto fuera de la banda merece atención (aunque con veinticuatro puntos y una banda del 95&nbsp;% es esperable que alguno quede afuera de vez en cuando), uno dentro de la banda no dice nada, por más alto o más bajo que esté en el ranking.</p>
+
+<h2 id="la-ecuacion-mas-peligrosa">La ecuación más peligrosa</h2>
+
+<p>El estadístico Howard Wainer llamó a la fórmula de De Moivre «la ecuación más peligrosa», en un artículo de 2007 con ese título, porque ignorarla ha costado mucho dinero. Uno de sus ejemplos es el de las escuelas: al ordenar escuelas según el rendimiento promedio de sus alumnos, las escuelas pequeñas aparecían sobrerrepresentadas entre las mejores. De ahí se concluyó que las escuelas pequeñas enseñaban mejor y se invirtió mucho en dividir escuelas grandes en escuelas chicas. Lo que no se miró con la misma atención es que las escuelas pequeñas también estaban sobrerrepresentadas entre las peores. Igual que nuestras provincias simuladas, eran más extremas en las dos direcciones, que es exactamente lo que predice la fórmula.</p>

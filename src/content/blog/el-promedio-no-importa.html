@@ -1,0 +1,65 @@
+---
+title: "«El promedio no importa»: el sesgo de selección"
+description: "Por qué una relación puede desaparecer, o invertirse, cuando miramos solo a un grupo seleccionado: restricción de rango, paradoja de Berkson y los aviones de Wald."
+pubDate: 2024-08-21
+tags: ["Estadística", "Julia"]
+---
+<p>Cada tanto alguien afirma, con la seguridad de quien lo comprobó en carne propia, que el promedio de la carrera no importa. La prueba suele ser una lista de conocidos: fulano se recibió con un promedio altísimo y hoy no se destaca en su trabajo, mengana terminó la carrera a los tumbos y le va de maravillas. Los ejemplos pueden ser ciertos y aun así la conclusión puede ser falsa. En esta entrada vamos a ver por qué, y para eso vamos a simular una población en la que el promedio <i>sí</i> importa.</p>
+
+<h2 id="una-empresa-exigente">Una empresa exigente</h2>
+
+<p>Supongamos que 2000 personas egresan de una carrera. Cada una tiene un «talento» (todo lo que la hace buena en lo suyo), que influye en su promedio y, en parte, en su desempeño posterior en el trabajo. El resto del desempeño depende de otros factores que no tienen nada que ver con el promedio.</p>
+
+<pre><code class="language-julia">using Random, Statistics
+Random.seed!(2024)
+
+n = 2_000
+talento = randn(n)
+promedio = clamp.(7 .+ talento, 4, 10)
+desempeno = 50 .+ 10 .* (0.5 .* talento .+ sqrt(0.75) .* randn(n))
+
+cor(promedio, desempeno)  # 0.48</code></pre>
+
+<p>En esta población, la correlación entre el promedio y el desempeño es de 0,48: lejos de ser perfecta, pero claramente positiva. Ahora supongamos que una empresa muy exigente solo contrata egresados con un promedio de 8,5 o más, y que alguien que trabaja allí observa a sus compañeros.</p>
+
+<pre><code class="language-julia">contratados = promedio .&gt;= 8.5
+
+count(contratados)                                     # 143
+cor(promedio[contratados], desempeno[contratados])     # 0.12</code></pre>
+
+<p>Dentro de la empresa, la correlación cae a 0,12. Quien mire a su alrededor verá a colegas con 9,5 que rinden menos que otros con 8,6, y concluirá, con razón, que <i>dentro de la empresa</i> el promedio dice poco. El error está en extender esa conclusión a todos los egresados.</p>
+
+<pre><code class="language-julia">using CairoMakie
+
+fig = Figure(size = (700, 400))
+ax = Axis(fig[1, 1], xlabel = "Promedio de la carrera", ylabel = "Desempeño en el trabajo")
+scatter!(ax, promedio[.!contratados], desempeno[.!contratados], color = (:gray, 0.4), markersize = 5, label = "No contratados")
+scatter!(ax, promedio[contratados], desempeno[contratados], color = :darkorange, markersize = 6, label = "Contratados")
+vlines!(ax, 8.5, color = :black, linestyle = :dash)
+axislegend(ax, position = :lt)
+fig</code></pre>
+
+<figure><img src="figura-1.png" alt="Promedio y desempeño de los egresados, con los contratados destacados" loading="lazy"></figure>
+
+<p>El gráfico muestra lo que pasó. La nube completa tiene una tendencia creciente, pero la empresa solo ve la franja naranja, donde los promedios van de 8,5 a 10. En un rango tan angosto, las diferencias de promedio son chicas y quedan tapadas por todo lo demás que influye en el desempeño. Este fenómeno se conoce como <i>restricción de rango</i>, y es una de las razones por las que tantas veces se escucha que el promedio, el puntaje de un examen de ingreso o cualquier otra medida «no predice nada»: quien lo dice suele estar mirando solo a los que ya pasaron el filtro.</p>
+
+<h2 id="la-paradoja-de-berkson">La paradoja de Berkson</h2>
+
+<p>La selección puede hacer algo todavía más raro que debilitar una relación: puede crear una que no existe. Supongamos que una beca se otorga sumando un puntaje académico y uno de entrevista, y que se la dan a quienes superan cierto umbral. En la población, los dos puntajes son completamente independientes.</p>
+
+<pre><code class="language-julia">academico = randn(n)
+entrevista = randn(n)
+beca = academico .+ entrevista .&gt;= 2
+
+cor(academico, entrevista)              # 0.0
+cor(academico[beca], entrevista[beca])  # -0.74</code></pre>
+
+<figure><img src="figura-2.png" alt="Puntaje académico y de entrevista, con los becados destacados" loading="lazy"></figure>
+
+<p>Entre los becados, la correlación es de −0,74. Si alguien estudiara solo a los becados, concluiría que los mejores alumnos son los peores entrevistados, y podría hasta inventar una explicación («los que estudian mucho no desarrollan habilidades sociales»). Sin embargo, la relación la fabricó el propio criterio de selección: para superar el umbral, quien tiene un puntaje académico bajo necesita una entrevista muy buena, y viceversa. Este efecto se conoce como <i>paradoja de Berkson</i>, por el médico que lo describió en 1946 al estudiar pacientes de hospital, que son, justamente, una población seleccionada.</p>
+
+<h2 id="los-aviones-que-volvieron">Los aviones que volvieron</h2>
+
+<p>El ejemplo más famoso de sesgo de selección viene de la Segunda Guerra Mundial. Los militares estadounidenses analizaban dónde tenían agujeros de bala los aviones que volvían de las misiones y pensaban reforzar esas zonas. El estadístico Abraham Wald señaló que esos aviones eran, precisamente, los que habían vuelto: los impactos que se veían eran los que un avión podía soportar. Había que reforzar las zonas sin agujeros, como los motores, porque los aviones alcanzados allí no volvían para ser contados. A este caso particular se lo llama <i>sesgo de supervivencia</i>.</p>
+
+<p>El mismo problema aparece en situaciones mucho más cotidianas. Una encuesta de satisfacción que se toma en la última clase del cuatrimestre solo la responden quienes llegaron a la última clase, es decir, quienes no abandonaron la materia. Un relevamiento de empresas exitosas para averiguar qué hicieron bien deja afuera a todas las que hicieron lo mismo y fracasaron. En todos estos casos, antes de preguntarse qué dicen los datos, conviene preguntarse quiénes quedaron afuera y por qué.</p>
