@@ -1,0 +1,62 @@
+---
+title: "Los que ganan el Oscar viven más: el sesgo de tiempo inmortal"
+description: "Para ganar un premio hay que estar vivo, y eso alcanza para que los ganadores parezcan vivir más. Una simulación con actores inventados, un premio que no hace nada y una forma de compararlos bien."
+pubDate: 2020-11-25
+tags: ["Estadística", "Julia"]
+---
+<p>En 2001 se publicó en una revista médica un estudio con una conclusión simpática: los actores y las actrices que ganaron un Oscar vivían, en promedio, casi cuatro años más que sus colegas que no lo habían ganado. La explicación propuesta era que el prestigio, el reconocimiento y quizás un mejor acceso a la salud protegían a los ganadores. La conclusión tuvo bastante difusión, y no hace falta mucha imaginación para entender por qué.</p>
+
+<p>En esta entrada vamos a simular una población de actores inventados, darles un premio que no tiene ningún efecto sobre su salud y ver que, de todos modos, los ganadores viven más.</p>
+
+<h2 id="un-premio-inutil">Un premio inútil</h2>
+
+<p>Simulemos 20 000 actores nominados alguna vez. La edad a la que muere cada uno sigue una distribución normal con media 75 y desvío 10, y no depende de nada más. Entre los 25 y los 85 años, cada año que el actor sigue vivo tiene una probabilidad de 1 % de ganar el premio. La función <code>edad_premio</code> devuelve la edad a la que lo gana o, si muere antes de ganarlo o no lo gana nunca, <code>Inf</code>.</p>
+
+<pre><code class="language-julia">using Random, Statistics
+Random.seed!(2020)
+
+n = 20_000
+muerte = 75 .+ 10 .* randn(n)
+
+function edad_premio(edad_muerte)
+    for edad in 25:85
+        edad &gt; edad_muerte &amp;&amp; return Inf
+        rand() &lt; 0.01 &amp;&amp; return edad
+    end
+    return Inf
+end
+
+premio = edad_premio.(muerte)
+ganadores = isfinite.(premio)
+
+mean(ganadores)                                     # 0.393
+mean(muerte[ganadores]), mean(muerte[.!ganadores])  # (76.43, 74.24)</code></pre>
+
+<p>El 39,3 % de los actores gana el premio alguna vez (la academia de nuestra simulación es generosa). Los ganadores mueren, en promedio, a los 76,43 años, y los que no lo ganaron, a los 74,24. La diferencia es de más de dos años, a favor de un premio que, por construcción, no hace nada.</p>
+
+<h2 id="hay-que-estar-vivo">Hay que estar vivo</h2>
+
+<p>La explicación está en la condición <code>edad &gt; edad_muerte</code>. Para ganar el premio a los 70 años, un actor tiene que llegar a los 70, y los que mueren jóvenes tienen menos años para ganarlo. Así, el grupo de los ganadores se queda con una proporción mayor de actores longevos sin que el premio tenga nada que ver.</p>
+
+<pre><code class="language-julia">mean(muerte[ganadores .&amp; (premio .&gt;= 70)])  # 83.60</code></pre>
+
+<p>Los que ganaron a los 70 o más murieron, en promedio, a los 83,60 años. Para estar en ese grupo, había que llegar vivo a los 70.</p>
+
+<figure><img src="figura-1.png" alt="Vida de dieciséis actores simulados, desde los 25 años hasta su muerte, con la edad a la que ganaron el premio" loading="lazy"></figure>
+
+<p>El gráfico muestra la vida de dieciséis actores de la simulación, ordenados por la edad a la que murieron. En la comparación ingenua, cada ganador aporta toda su vida al grupo de los ganadores, incluido el tramo claro, anterior al premio. Durante ese tramo, el actor no podía morir y seguir perteneciendo al grupo de los ganadores, porque si moría, no ganaba. Por eso a ese tramo se lo llama <i>tiempo inmortal</i>, y al error de compararlo como si fuera tiempo de ganador, <i>sesgo de tiempo inmortal</i>.</p>
+
+<h2 id="comparar-bien">Comparar bien</h2>
+
+<p>Para comparar bien, hay que clasificar a los actores en un momento en el que todos estén vivos, y no según lo que les pase después. Una manera simple de hacerlo es elegir una edad de referencia, por ejemplo 60 años, quedarnos con los actores que llegaron vivos a esa edad y separarlos según hubieran ganado el premio antes o no. Este procedimiento se conoce como <i>análisis de referencia</i> (en inglés, <i>landmark analysis</i>).</p>
+
+<pre><code class="language-julia">vivos60 = muerte .&gt; 60
+gano_antes = premio .&lt; 60
+
+mean(muerte[vivos60 .&amp; gano_antes]), mean(muerte[vivos60 .&amp; .!gano_antes])  # (76.42, 76.50)</code></pre>
+
+<p>Entre los que llegaron a los 60, los que ya habían ganado el premio murieron, en promedio, a los 76,42 años, y los que no, a los 76,50. La diferencia desapareció, que es lo que corresponde para un premio que no hace nada. La otra alternativa habitual es un modelo de supervivencia en el que ser ganador es una variable que cambia con el tiempo: cada actor cuenta como no ganador hasta el día del premio y como ganador desde ese día en adelante.</p>
+
+<p>Con los Oscar reales pasó algo parecido. En 2006, otro grupo de investigadores volvió a analizar los datos, tratando el tiempo anterior al premio como tiempo de no ganador, y la ventaja de los ganadores se achicó a alrededor de un año, sin que pudiera distinguirse del azar.</p>
+
+<p>Este sesgo aparece con frecuencia en estudios médicos con datos de registros, cuando se compara a los pacientes que recibieron un tratamiento en algún momento con los que no lo recibieron. Si el tratamiento empieza meses después del diagnóstico, los pacientes tratados tuvieron que sobrevivir esos meses para recibirlo, y el tratamiento parece más eficaz de lo que es. Lo mismo pasa con cualquier cosa que se consiga con el tiempo: los profesores titulares, por ejemplo, también deben vivir más que los adjuntos.</p>

@@ -1,0 +1,69 @@
+---
+title: "Volver del logaritmo: la desigualdad de Jensen"
+description: "Cuando se ajusta un modelo al logaritmo de una variable y se vuelve con la exponencial, la predicción queda por debajo del promedio. Una simulación con precios de departamentos y dos formas de corregirla."
+pubDate: 2022-02-08
+tags: ["Estadística", "Julia"]
+---
+<p>Tomar logaritmos es uno de los primeros recursos que aparecen cuando una variable es positiva y asimétrica, como los ingresos, los precios o el tamaño de las empresas. En la escala logarítmica, los datos suelen quedar más simétricos, la dispersión se vuelve más pareja y las relaciones se parecen más a una recta. Se ajusta el modelo, se obtiene una predicción del logaritmo y, para volver a la escala original, se le aplica la exponencial. Este último paso tiene un problema que suele pasar inadvertido: la exponencial de la predicción no es el promedio de la variable, y lo subestima de manera sistemática.</p>
+
+<h2 id="dos-departamentos">Dos departamentos</h2>
+
+<p>Empecemos con el caso más chico posible. Supongamos que tenemos dos departamentos, uno de 50 000 dólares y otro de 150 000. El promedio de los precios es 100 000. Si en cambio promediamos los logaritmos y después aplicamos la exponencial, obtenemos otra cosa.</p>
+
+<pre><code class="language-julia">using Random, Statistics
+
+x = [50_000, 150_000]
+mean(x), exp(mean(log.(x)))  # (100000.0, 86602.54)</code></pre>
+
+<p>El segundo número es la media geométrica, 86 602 dólares, y es más chico que el promedio. Esto no es una casualidad de los números que elegimos. La desigualdad de Jensen, demostrada por el matemático danés Johan Jensen en 1906, dice que si \(f\) es una función convexa, entonces</p>
+
+\[
+f\big(E(X)\big) \le E\big(f(X)\big).
+\]
+
+<p>La exponencial es convexa, así que, si \(X\) es el logaritmo del precio, la exponencial del promedio de los logaritmos nunca supera el promedio de los precios. Las dos cantidades coinciden solo cuando todos los precios son iguales.</p>
+
+<figure><img src="figura-1.png" alt="A la izquierda, la curva exponencial con una cuerda entre dos puntos; a la derecha, el histograma de precios de departamentos de 60 metros cuadrados con la predicción ingenua y el precio promedio" loading="lazy"></figure>
+
+<p>El panel izquierdo del gráfico muestra la idea geométrica. Tomamos dos valores del logaritmo del precio y unimos sus imágenes con un segmento. El punto medio del segmento es el promedio de los dos precios, y el punto de la curva que está debajo es la exponencial del promedio de los logaritmos. Como la curva es convexa, el segmento siempre queda por encima de ella.</p>
+
+<h2 id="un-modelo-de-precios">Un modelo de precios</h2>
+
+<p>Veamos ahora el problema en una situación más realista. Simulemos 400 departamentos de entre 30 y 120 metros cuadrados, cuyo precio crece de manera exponencial con la superficie, con un error multiplicativo. Es decir, el logaritmo del precio es una función lineal de la superficie más un error normal con desvío 0,5.</p>
+
+<pre><code class="language-julia">Random.seed!(2022)
+
+n = 400
+superficie = 30 .+ 90 .* rand(n)
+precio = exp.(10.4 .+ 0.012 .* superficie .+ 0.5 .* randn(n))
+
+X = [ones(n) superficie]
+b = X \ log.(precio)  # [10.466, 0.0116]</code></pre>
+
+<p>El operador <code>\</code> resuelve el problema de mínimos cuadrados, así que <code>b</code> tiene la ordenada al origen y la pendiente de la regresión del logaritmo del precio sobre la superficie. Las dos estimaciones están cerca de los valores verdaderos, 10,4 y 0,012. Usemos el modelo para predecir el precio de un departamento de 60 metros cuadrados, volviendo a la escala original con la exponencial.</p>
+
+<pre><code class="language-julia">exp(b[1] + b[2] * 60)  # 70227.56</code></pre>
+
+<p>Para saber cuánto cuesta, en promedio, un departamento de 60 metros cuadrados en nuestra población, podemos simular muchos de ellos.</p>
+
+<pre><code class="language-julia">precio_60 = exp.(10.4 .+ 0.012 * 60 .+ 0.5 .* randn(100_000))
+mean(precio_60), median(precio_60)  # (76526.97, 67360.81)</code></pre>
+
+<p>El precio promedio es de 76 527 dólares, y la predicción del modelo se queda un 8 % por debajo. Notemos, en cambio, que la predicción está bastante cerca de la mediana. Cuando el error en la escala logarítmica es simétrico, la exponencial de la predicción estima la mediana del precio, que en este caso es menor que el promedio. El panel derecho del gráfico muestra el histograma de los precios simulados: la cola larga de la derecha, la de los departamentos caros, es la que separa el promedio de la mediana.</p>
+
+<p>Si lo que nos interesa es un departamento típico, la predicción ingenua no está mal. El problema aparece cuando se necesita el promedio, por ejemplo, para estimar el valor total de los departamentos de un edificio, la recaudación de un impuesto o el gasto total de los hogares. Ahí, sumar predicciones ingenuas lleva a un total más bajo que el real.</p>
+
+<h2 id="dos-correcciones">Dos correcciones</h2>
+
+<p>Si el error del logaritmo tiene distribución normal con varianza \(\sigma^2\), el precio tiene distribución lognormal, y su promedio es la exponencial de la predicción multiplicada por \(e^{\sigma^2/2}\). Podemos estimar \(\sigma^2\) con la varianza de los residuos de la regresión.</p>
+
+<pre><code class="language-julia">residuos = log.(precio) .- X * b
+exp(var(residuos) / 2)  # 1.119</code></pre>
+
+<p>Si no queremos suponer que el error es normal, podemos usar la corrección propuesta por Naihua Duan en 1983, conocida como <i>smearing</i> (algo así como «untado»), que reemplaza ese factor por el promedio de las exponenciales de los residuos.</p>
+
+<pre><code class="language-julia">mean(exp.(residuos))  # 1.12</code></pre>
+
+<p>Los dos factores dan prácticamente lo mismo, porque en nuestra simulación el error es normal. Con cualquiera de los dos, la predicción para un departamento de 60 metros cuadrados pasa de 70 228 a unos 78 600 dólares, un poco por encima del promedio verdadero porque los coeficientes estimados tampoco son exactos. Con datos reales, en los que el error rara vez es normal, el <i>smearing</i> suele ser la opción más segura.</p>
+
+<p>El mismo problema aparece con otras transformaciones no lineales, como la raíz cuadrada o el logit de una proporción: el promedio en la escala transformada, devuelto a la escala original, no es el promedio de la variable. Cada transformación tiene su propia corrección, y en todos los casos conviene preguntarse si lo que se quiere estimar es el promedio, la mediana o algún otro valor típico.</p>
