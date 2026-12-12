@@ -1,0 +1,51 @@
+---
+title: "El detector que casi nunca se equivoca: Bayes con frecuencias"
+description: "Un sistema detecta el 99 % de las facturas fraudulentas y solo da falsas alarmas en el 5 % de las legítimas. Aun así, cinco de cada seis alarmas son falsas. El teorema de Bayes, contado con mil facturas."
+pubDate: 2023-10-04
+tags: ["Estadística", "Julia"]
+---
+<p>Supongamos que el área de cuentas a pagar de una empresa incorpora un sistema que revisa las facturas de los proveedores y levanta una alarma cuando sospecha que una es fraudulenta. El proveedor del sistema asegura que detecta el 99 % de las facturas fraudulentas y que solo marca por error el 5 % de las legítimas. Un día salta una alarma. ¿Cuál es la probabilidad de que esa factura sea fraudulenta?</p>
+
+<p>La respuesta intuitiva ronda el 95 % o el 99 %. Para dar la respuesta correcta falta un dato, que el proveedor del sistema no mencionó porque no depende de su sistema: qué proporción de las facturas que recibe la empresa es fraudulenta. Supongamos que es el 1 %.</p>
+
+<h2 id="mil-facturas">Mil facturas</h2>
+
+<p>La forma más clara de hacer la cuenta es pensar en una cantidad concreta de facturas, digamos mil. De ellas, 10 son fraudulentas y 990 son legítimas. El sistema detecta a las 10 fraudulentas (el 99 % de 10 es 9,9, que redondeamos a 10). De las 990 legítimas, marca por error al 5 %, que son unas 50. En total hay 60 alarmas, y solo 10 corresponden a facturas fraudulentas.</p>
+
+<figure><img src="figura-1.png" alt="Mil facturas: 10 fraudulentas con alarma, 50 legítimas con alarma y 940 legítimas sin alarma" loading="lazy"></figure>
+
+<p>La probabilidad de que una factura con alarma sea fraudulenta es 10/60, es decir, una de cada seis. El sistema casi nunca deja pasar un fraude, pero cinco de cada seis alarmas son falsas. La figura muestra por qué: las facturas legítimas son tantas que un 5 % de ellas supera largamente a todas las fraudulentas juntas.</p>
+
+<h2 id="el-teorema-de-bayes">El teorema de Bayes</h2>
+
+<p>La cuenta con mil facturas es una aplicación del teorema de Bayes. Si \(F\) es el suceso «la factura es fraudulenta» y \(A\) es «el sistema da una alarma», tenemos \(P(F) = 0{,}01\), \(P(A \mid F) = 0{,}99\) (la <i>sensibilidad</i>) y \(P(A^c \mid F^c) = 0{,}95\) (la <i>especificidad</i>). Por el teorema de la probabilidad total,</p>
+
+<p class="math-display">\[P(A) = P(A \mid F)\,P(F) + P(A \mid F^c)\,P(F^c),\]</p>
+
+<p>y por el teorema de Bayes,</p>
+
+<p class="math-display">\[P(F \mid A) = \frac{P(A \mid F)\,P(F)}{P(A)}.\]</p>
+
+<pre><code class="language-julia">prevalencia = 0.01
+sensibilidad = 0.99
+especificidad = 0.95
+
+p_alarma = sensibilidad * prevalencia + (1 - especificidad) * (1 - prevalencia)  # 0.0594
+sensibilidad * prevalencia / p_alarma                                            # 0.167</code></pre>
+
+<p>El resultado es el mismo, \(1/6\), pero escrito así es mucho más difícil de anticipar. Gerd Gigerenzer y Ulrich Hoffrage mostraron en 1995 que la mayoría de las personas se equivocan con este tipo de problemas cuando los datos se presentan como probabilidades, y aciertan bastante más cuando se presentan como <i>frecuencias naturales</i>: 10 de cada 1000, 50 de cada 990. En trabajos posteriores encontraron lo mismo con médicos, a propósito de análisis clínicos que conocían bien. El error típico tiene nombre, <i>falacia de la tasa base</i>, y consiste en ignorar \(P(F)\) y confundir \(P(F \mid A)\) con \(P(A \mid F)\).</p>
+
+<h2 id="la-tasa-base-manda">La tasa base manda</h2>
+
+<p>El 17 % depende tanto del sistema como de la proporción de fraudes. La figura siguiente muestra la proporción de alarmas que son fraudes de verdad según la proporción de facturas fraudulentas, para tres especificidades distintas.</p>
+
+<figure><img src="figura-2.png" alt="Proporción de alarmas que corresponden a fraudes según la proporción de facturas fraudulentas, para especificidades de 95, 99 y 99,9 por ciento" loading="lazy"></figure>
+
+<p>Con una especificidad del 95 %, hace falta que alrededor del 5 % de las facturas sea fraudulenta para que la mitad de las alarmas sean fraudes. Si el fraude es raro, del 0,1 %, casi todas las alarmas son falsas, incluso con una especificidad del 99 %. Para un fraude raro importa mucho más la especificidad que la sensibilidad, porque las falsas alarmas salen del grupo más numeroso.</p>
+
+<p>Esto no quiere decir que el sistema sea inútil. Antes de la alarma, la probabilidad de que una factura fuera fraudulenta era del 1 %; después, es del 17 %. El sistema multiplicó la sospecha por diecisiete, y las 60 facturas con alarma son mucho más fáciles de revisar a mano que las mil. Además, si la factura con alarma pasa por un segundo control independiente con las mismas características, la probabilidad de partida ya no es el 1 % sino el 17 %, y la cuenta cambia bastante.</p>
+
+<pre><code class="language-julia">p0 = sensibilidad * prevalencia / p_alarma   # 0.167: la probabilidad después de la primera alarma
+sensibilidad * p0 / (sensibilidad * p0 + (1 - especificidad) * (1 - p0))  # 0.799</code></pre>
+
+<p>Después de dos alarmas, la probabilidad de fraude sube al 80 %. Así funcionan, en general, los controles en varias etapas, desde los análisis médicos hasta las auditorías: una primera prueba barata que deja pasar muy poco y una segunda, más cuidadosa, que se aplica solo a los casos marcados. La probabilidad que calculamos después de la primera etapa es la que usamos como punto de partida en la segunda.</p>

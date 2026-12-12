@@ -1,0 +1,66 @@
+---
+title: "Las bombas de Londres: Poisson y los racimos del azar"
+description: "En 1946, un actuario dividió el sur de Londres en 576 cuadrados y contó cuántas bombas cayeron en cada uno. Los racimos que veían los londinenses ajustaban casi perfectamente a una distribución de Poisson."
+pubDate: 2022-11-29
+tags: ["Estadística", "Julia"]
+---
+<p>Miren los dos mapas de la figura. Cada punto es un impacto, y uno de los dos mapas tiene los puntos ubicados completamente al azar: cada punto cae en cualquier lugar del cuadrado con la misma probabilidad, sin importar dónde cayeron los demás. ¿Cuál es?</p>
+
+<figure><img src="figura-1.png" alt="Dos mapas con 537 puntos cada uno, uno regular y otro completamente aleatorio" loading="lazy"></figure>
+
+<p>La mayoría de la gente elige el mapa A, porque los puntos están repartidos de manera pareja y no se ven zonas vacías ni amontonamientos. En el mapa B, en cambio, hay racimos de puntos y huecos grandes, y uno tiende a pensar que algo los produjo. Sin embargo, el aleatorio es el B. El A lo armé descartando cada punto que caía demasiado cerca de otro, es decir, con una regla que impide los racimos. El azar de verdad, como en las <a href="../cien-monedas-inventadas/">rachas de una moneda</a>, produce amontonamientos que no nos animaríamos a dibujar.</p>
+
+<h2 id="clarke">Clarke</h2>
+
+<p>Durante 1944, miles de bombas volantes V-1 alemanas cayeron sobre Londres. Muchos londinenses estaban convencidos de que caían en racimos, y de que algunas zonas eran blanco preferido, lo que sugería que las bombas tenían más puntería de la que se creía. En 1946, R. D. Clarke, un actuario de la compañía de seguros Prudential, publicó una nota de apenas una página para responder a esa pregunta.</p>
+
+<p>Clarke tomó una zona del sur de Londres de 144 kilómetros cuadrados, la dividió en 576 cuadrados de un cuarto de kilómetro cuadrado cada uno y contó cuántos impactos había recibido cada cuadrado. Si las bombas caen al azar sobre la zona, cada cuadrado recibe cada bomba con una probabilidad muy chica, \(1/576\), y hay muchas bombas. Es la situación típica en la que la distribución binomial se aproxima por una de Poisson, de modo que la cantidad de impactos en un cuadrado debería seguir una Poisson con media igual al promedio de impactos por cuadrado.</p>
+
+<pre><code class="language-julia">observado = [229, 211, 93, 35, 7, 1]      # cuadrados con 0, 1, 2, 3, 4 y 5 o más impactos
+cuadrados = sum(observado)                # 576
+impactos = sum([0, 1, 2, 3, 4, 7] .* observado)  # 537: el único cuadrado con 5 o más recibió 7
+λ = impactos / cuadrados                  # 0.932</code></pre>
+
+<p>Con \(\lambda = 0{,}932\), la probabilidad de que un cuadrado reciba \(k\) impactos es \(e^{-\lambda}\lambda^k/k!\), y multiplicándola por 576 obtenemos la cantidad esperada de cuadrados con \(k\) impactos.</p>
+
+<pre><code class="language-julia">poisson(k, λ) = exp(-λ) * λ^k / factorial(k)
+esperado = cuadrados .* [poisson.(0:4, λ); 1 - sum(poisson.(0:4, λ))]
+round.(esperado, digits = 1)  # [226.7, 211.4, 98.5, 30.6, 7.1, 1.6]</code></pre>
+
+<figure><img src="figura-2.png" alt="Cantidad de cuadrados según los impactos que recibieron, observada por Clarke y esperada según una distribución de Poisson" loading="lazy"></figure>
+
+<p>El ajuste es notable. Clarke esperaba 227 cuadrados sin impactos y encontró 229; esperaba 211 con un impacto y encontró 211; esperaba 7 con cuatro y encontró 7. Para resumir la diferencia en un número usamos el valor chi-cuadrado, el mismo que se usa para las tablas de contingencia.</p>
+
+<pre><code class="language-julia">chi2 = sum((observado .- esperado) .^ 2 ./ esperado)  # 1.17
+exp(-chi2 / 2) * (1 + chi2 / 2)                       # 0.883</code></pre>
+
+<p>La segunda línea es la probabilidad de que una chi-cuadrado con 4 grados de libertad supere 1,17 (para 4 grados de libertad, esa probabilidad tiene una fórmula cerrada). Los grados de libertad son 4 porque hay seis categorías, y perdemos uno por la restricción de que los totales coincidan y otro por haber estimado \(\lambda\) con los datos. Una probabilidad de 0,88 dice que, si las bombas cayeran al azar, en casi nueve de cada diez casos veríamos una diferencia entre lo observado y lo esperado mayor que la de Clarke. Los datos no muestran ningún indicio de puntería.</p>
+
+<h2 id="los-racimos-del-mapa-b">Los racimos del mapa B</h2>
+
+<p>Podemos hacer la misma cuenta con los mapas simulados, que tienen 537 puntos en una cuadrícula de 24 × 24, igual que la zona de Clarke. El mapa B se arma sorteando cada punto de manera independiente, y el A, descartando los puntos que caen demasiado cerca de otro.</p>
+
+<pre><code class="language-julia">using Random
+Random.seed!(1944)
+
+mapa_b = [(rand(), rand()) for _ in 1:537]
+
+# descarta cada punto que cae a menos de d de alguno de los anteriores
+function mapa_regular(n, d)
+    puntos = Tuple{Float64, Float64}[]
+    while length(puntos) &lt; n
+        p = (rand(), rand())
+        all(q -&gt; (p[1] - q[1])^2 + (p[2] - q[2])^2 &gt; d^2, puntos) &amp;&amp; push!(puntos, p)
+    end
+    puntos
+end
+mapa_a = mapa_regular(537, 0.028)
+
+cuenta(puntos) = [count(p -&gt; (i-1)/24 &lt;= p[1] &lt; i/24 &amp;&amp; (j-1)/24 &lt;= p[2] &lt; j/24, puntos)
+                  for i in 1:24, j in 1:24]
+[count(==(k), cuenta(mapa_b)) for k in 0:6]  # [224, 214, 100, 30, 7, 1, 0]
+[count(==(k), cuenta(mapa_a)) for k in 0:6]  # [133, 352, 88, 3, 0, 0, 0]</code></pre>
+
+<p>El mapa aleatorio reproduce casi exactamente la tabla de Clarke, con sus 224 cuadrados vacíos y sus 38 cuadrados con tres o más puntos. El mapa regular, el que parecía más «azaroso», tiene demasiados cuadrados con exactamente un punto y casi ninguno vacío ni con tres o más. Si las bombas de 1944 hubieran caído como los puntos del mapa A, eso sí habría sido sospechoso: alguien tendría que haberse ocupado de que no cayeran dos en el mismo lugar.</p>
+
+<p>El ejemplo de Clarke se hizo famoso gracias a William Feller, que lo incluyó en su libro de probabilidad de 1950, y desde entonces aparece en casi todos los cursos como ejemplo de la distribución de Poisson. Para los londinenses de 1944, de todos modos, el resultado no cambiaba mucho: que las bombas cayeran al azar significaba que ningún barrio estaba más a salvo que otro.</p>

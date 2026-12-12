@@ -1,0 +1,59 @@
+---
+title: "Cien monedas inventadas: el azar tiene rachas"
+description: "Cuando alguien inventa cien tiradas de una moneda, casi nunca escribe seis caras seguidas. En cien tiradas de verdad, eso pasa ocho de cada diez veces. Una simulación de la racha más larga y de la cantidad de cambios."
+pubDate: 2021-08-17
+tags: ["Estadística", "Julia"]
+---
+<p>Hay un ejercicio clásico para empezar a hablar de probabilidad. Se divide a la clase en dos grupos: los del primero tiran una moneda cien veces y anotan los resultados, y los del segundo escriben cien resultados inventados, tratando de que parezcan reales. El docente sale del aula mientras tanto y, al volver, adivina con bastante éxito qué secuencias son inventadas. El truco lo describió Mark Schilling en 1990, en un artículo sobre la racha más larga de caras, y se basa en algo que casi nadie espera: en cien tiradas de una moneda, las rachas largas son lo normal.</p>
+
+<figure><img src="figura-1.png" alt="Dos secuencias de 100 caras y cecas, una simulada y otra que imita una secuencia inventada" loading="lazy"></figure>
+
+<p>Antes de seguir, les propongo que miren las dos secuencias de la figura y decidan cuál es la inventada.</p>
+
+<h2 id="la-racha-mas-larga">La racha más larga</h2>
+
+<p>Escribamos una función que calcule la racha más larga de una secuencia, es decir, la mayor cantidad de resultados iguales seguidos, sean caras o cecas.</p>
+
+<pre><code class="language-julia">using Random, Statistics
+Random.seed!(2021)
+
+function racha_maxima(x)
+    mejor = actual = 1
+    for i in 2:length(x)
+        actual = x[i] == x[i-1] ? actual + 1 : 1
+        mejor = max(mejor, actual)
+    end
+    mejor
+end</code></pre>
+
+<p>Ahora simulemos 100.000 secuencias de cien tiradas de una moneda equilibrada y veamos cómo se distribuye la racha más larga.</p>
+
+<pre><code class="language-julia">rachas = [racha_maxima(rand(Bool, 100)) for _ in 1:100_000]
+
+median(rachas)       # 7.0
+mean(rachas .&gt;= 6)   # 0.809
+mean(rachas .&lt;= 4)   # 0.027</code></pre>
+
+<p>En ocho de cada diez secuencias hay una racha de seis o más resultados iguales, y la mediana es siete. Una secuencia en la que nunca aparecen más de cuatro iguales seguidos, que es lo que suele escribir quien inventa, ocurre en menos del 3 % de los casos.</p>
+
+<figure><img src="figura-2.png" alt="Distribución de la racha más larga en 100 tiradas de una moneda, según 100.000 simulaciones" loading="lazy"></figure>
+
+<p>Hay una forma rápida de ver por qué siete no es un número raro. Una racha de largo \(k\) que empieza en una tirada determinada tiene probabilidad \((1/2)^{k-1}\), porque las \(k-1\) tiradas siguientes tienen que repetir la primera. En cien tiradas hay casi cien lugares donde puede empezar una racha, así que esperamos ver alguna racha de largo \(k\) mientras \(100 \cdot (1/2)^{k-1}\) sea del orden de 1, es decir, mientras \(k - 1 \approx \log_2 100 \approx 6{,}6\). La cuenta es aproximada, pero da justo en el centro de la distribución.</p>
+
+<h2 id="demasiados-cambios">Demasiados cambios</h2>
+
+<p>La otra marca de una secuencia inventada es que cambia demasiado. Quien inventa siente que después de dos o tres caras «corresponde» una ceca, y alterna más de lo que alternaría una moneda. En una secuencia real, cada tirada tiene probabilidad 1/2 de ser distinta de la anterior, así que en cien tiradas esperamos unos 49,5 cambios.</p>
+
+<pre><code class="language-julia">cambios(x) = count(x[i] != x[i-1] for i in 2:length(x))
+
+cs = [cambios(rand(Bool, 100)) for _ in 1:100_000]
+mean(cs), std(cs)  # (49.5, 5.0)
+mean(cs .&gt;= 60)    # 0.022</code></pre>
+
+<p>Pues bien, la secuencia A de la primera figura tiene 61 cambios y su racha más larga es de 4, y la B tiene 45 cambios y una racha de 7, que empieza al final de la quinta fila y termina al comienzo de la sexta. La A es la inventada: la generé con una regla que cambia de lado con probabilidad 0,65 en lugar de 0,5, que es aproximadamente lo que hace una persona cuando trata de parecer aleatoria.</p>
+
+<h2 id="montecarlo-1913">Montecarlo, 1913</h2>
+
+<p>La misma intuición equivocada tiene un nombre cuando se apuesta dinero: la <i>falacia del jugador</i>. El caso más famoso ocurrió en el casino de Montecarlo en agosto de 1913, cuando en una ruleta salió negro veintiséis veces seguidas. A partir de la decimoquinta, más o menos, los jugadores empezaron a apostar fuertemente al rojo, convencidos de que después de tantos negros el rojo «tenía que» salir. La ruleta, que no recuerda nada, siguió con negro varias vueltas más, y el casino ganó una fortuna.</p>
+
+<p>Una racha de veintiséis es realmente improbable: que empiece en una vuelta dada tiene una probabilidad de \((18/37)^{25}\), del orden de una en 67 millones. Que los jugadores se sorprendieran era razonable; su error fue creer que la racha cambiaba la probabilidad de la vuelta siguiente, que seguía siendo 18/37 para el rojo, igual que en cualquier otra vuelta. Las tiradas son independientes, y esa misma independencia es la que produce las rachas que no nos animamos a inventar.</p>

@@ -1,0 +1,56 @@
+---
+title: "Récord histórico: deflactar antes de festejar"
+description: "Entre diciembre de 2016 y junio de 2023, el salario mínimo batió 34 récords en pesos corrientes. En pesos constantes, batió uno solo. Cómo se deflacta una serie con el IPC y por qué un récord nominal, con inflación, no dice casi nada."
+pubDate: 2023-07-20
+tags: ["Estadística", "Julia"]
+---
+<p>Casi todos los meses aparece algún titular con la palabra «récord»: récord de recaudación, récord de ventas, récord de exportaciones, salario récord. Con una inflación como la de los últimos años, la mayoría de esos récords está asegurada de antemano. Si los precios suben todos los meses, cualquier cantidad medida en pesos corrientes que acompañe a los precios, aunque sea de lejos, va a batir su propio récord una y otra vez. La pregunta que importa es si esa cantidad creció más o menos que los precios, y para responderla hay que <i>deflactar</i>.</p>
+
+<h2 id="el-salario-minimo">El salario mínimo</h2>
+
+<p>Usemos como ejemplo el salario mínimo, vital y móvil mensual, desde diciembre de 2016 (el mes base del IPC nacional del INDEC) hasta junio de 2023. Las dos series están en la API de series de tiempo de datos.gob.ar, que permite descargarlas juntas en un CSV.</p>
+
+<pre><code class="language-julia">using Downloads
+url = "https://apis.datos.gob.ar/series/api/series/?ids=148.3_INIVELNAL_DICI_M_26,57.1_SMVMM_0_M_34" *
+      "&amp;start_date=2016-12-01&amp;end_date=2023-06-01&amp;format=csv"
+filas = split.(readlines(Downloads.download(url))[2:end], ",")
+fecha = first.(filas)
+ipc  = parse.(Float64, getindex.(filas, 2))
+smvm = parse.(Float64, getindex.(filas, 3))
+
+smvm[1], smvm[end]  # (7560.0, 87987.0)</code></pre>
+
+<p>En pesos corrientes, el salario mínimo pasó de 7560 a 87.987 pesos: se multiplicó por 11,6. Contemos cuántos meses batió su propio récord, es decir, cuántas veces superó a todos los valores anteriores.</p>
+
+<pre><code class="language-julia">record(x) = [x[t] &gt; maximum(x[1:t-1]) for t in 2:length(x)]
+
+sum(record(smvm))  # 34</code></pre>
+
+<p>De los 78 meses, en 34 hubo un «salario mínimo récord». En los demás, el salario se mantuvo igual, porque se actualiza por resolución y no todos los meses.</p>
+
+<h2 id="deflactar">Deflactar</h2>
+
+<p>Para comparar pesos de distintos meses, los expresamos en pesos de un mismo mes. Si \(\mathrm{IPC}_t\) es el índice del mes \(t\) y elegimos junio de 2023 como referencia, el salario de cada mes en pesos de junio de 2023 es</p>
+
+<p class="math-display">\[\text{salario real}_t = \text{salario}_t \cdot \frac{\mathrm{IPC}_{\text{jun 2023}}}{\mathrm{IPC}_t}.\]</p>
+
+<p>La cuenta responde a una pregunta concreta: cuántos pesos de junio de 2023 hacían falta para comprar lo mismo que se compraba con el salario de cada mes.</p>
+
+<pre><code class="language-julia">real = smvm ./ (ipc ./ ipc[end])
+
+ipc[end] / ipc[1]       # 17.1
+real[1], real[end]      # (129247, 87987)
+sum(record(real))       # 1
+fecha[argmax(real)]     # "2017-01-01"</code></pre>
+
+<p>Mientras el salario se multiplicaba por 11,6, los precios se multiplicaron por 17,1. En pesos de junio de 2023, el salario mínimo de diciembre de 2016 equivalía a unos 129.000 pesos, y el de junio de 2023, a 88.000: una caída del 32 %. Y de los 34 récords nominales, en términos reales queda uno solo, el de enero de 2017, el primer aumento de la serie.</p>
+
+<figure><img src="figura-1.png" alt="Salario mínimo en pesos corrientes, en escala logarítmica, y en pesos de junio de 2023" loading="lazy"></figure>
+
+<p>En el gráfico de la izquierda, la escala es logarítmica: cada escalón vertical de igual altura representa el mismo aumento porcentual. Aun así, la serie no hace otra cosa que subir. En el de la derecha, la misma serie deflactada baja, con altibajos, hasta fines de 2020, y después oscila entre los 85.000 y los 100.000 pesos. Los dientes de sierra también son parte de la historia: cada aumento sube el salario real de golpe, y la inflación de los meses siguientes lo va bajando hasta el próximo aumento.</p>
+
+<h2 id="la-eleccion-de-la-base">La elección de la base</h2>
+
+<p>Notemos que la conclusión no depende del mes elegido como referencia. Si expresáramos todo en pesos de diciembre de 2016, todos los valores reales quedarían divididos por el mismo número (17,1) y la forma de la serie sería idéntica. Lo que sí depende de una elección es el índice de precios: el IPC mide el costo de una canasta de consumo, y es el adecuado para un salario. Para deflactar la recaudación de un impuesto o las ventas de una empresa podría convenir otro índice, como el de precios mayoristas o el del sector correspondiente, y los resultados pueden diferir bastante.</p>
+
+<p>La recomendación vale para cualquier titular: cuando una cantidad en pesos bate un récord, lo primero es preguntarse cuánto subieron los precios en el mismo período. Si subieron más, el récord en pesos convive con una caída en términos reales, como en el caso del salario mínimo.</p>
