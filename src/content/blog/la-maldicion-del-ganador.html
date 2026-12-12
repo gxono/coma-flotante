@@ -1,0 +1,79 @@
+---
+title: "La maldición del ganador: por qué los efectos publicados se achican"
+description: "Si solo se publican los resultados significativos, los efectos publicados exageran el efecto real, sobre todo con muestras chicas. Una simulación de muchos estudios sobre un mismo método de estudio."
+pubDate: 2022-05-17
+tags: ["Estadística", "Julia"]
+---
+<p>Cada tanto, un hallazgo llamativo se vuelve famoso y, años después, cuando otros investigadores intentan repetirlo, el efecto aparece bastante más chico, o directamente no aparece. A veces hubo errores o malas prácticas. Pero hay un mecanismo que produce el mismo resultado sin que nadie haga trampa, y para el que alcanza con que las revistas prefieran publicar los resultados estadísticamente significativos. En esta entrada vamos a simular ese mecanismo.</p>
+
+<h2 id="un-metodo-que-funciona-un-poco">Un método que funciona un poco</h2>
+
+<p>Supongamos que existe un método de estudio que mejora las notas, de verdad, pero poco: 0,2 desvíos estándar, que es lo que en muchas áreas se considera un efecto chico. Muchos grupos de investigación, en distintas universidades, deciden ponerlo a prueba. Cada uno toma \(n\) estudiantes que usan el método y \(n\) que no, compara los promedios con una prueba \(t\) y, si el resultado es significativo al 5&nbsp;% y favorable al método, lo publica. Si no, el estudio va a parar al cajón.</p>
+
+<pre><code class="language-julia">using Random, Statistics, HypothesisTests
+Random.seed!(2022)
+
+efecto = 0.2
+
+function estudio(n)
+    control = randn(n)
+    tratamiento = efecto .+ randn(n)
+    p = pvalue(EqualVarianceTTest(tratamiento, control))
+    (n = n, estimado = mean(tratamiento) - mean(control), p = p)
+end
+
+publicable(e) = e.p &lt; 0.05 &amp;&amp; e.estimado &gt; 0</code></pre>
+
+<p>Cada llamada a <code>estudio</code> devuelve el tamaño de los grupos, el efecto estimado (la diferencia de promedios, que ya está en desvíos estándar) y el valor \(p\). Hagamos diez mil estudios con 20 estudiantes por grupo y comparemos el promedio de todos los efectos estimados con el promedio de los publicables.</p>
+
+<pre><code class="language-julia">est = [estudio(20) for _ in 1:10_000]
+pub = filter(publicable, est)
+
+length(pub) / length(est)        # 0.096
+mean(e.estimado for e in est)    # 0.201
+mean(e.estimado for e in pub)    # 0.765</code></pre>
+
+<p>Si promediamos todos los estudios, el efecto estimado es 0,201, prácticamente el verdadero. Pero solo el 9,6&nbsp;% de los estudios resulta publicable, y en ellos el efecto promedio es 0,765, casi cuatro veces el real. Ningún estudio está mal hecho, porque cada uno estimó el efecto con un método insesgado; el sesgo lo introduce el filtro que decide qué se publica.</p>
+
+<h2 id="por-que-ganan-los-exagerados">Por qué ganan los exagerados</h2>
+
+<p>Con 20 estudiantes por grupo, la diferencia de promedios tiene un desvío estándar de \(\sqrt{2/20} \approx 0{,}32\), mayor que el efecto que queremos medir. Para que la prueba resulte significativa, la diferencia observada tiene que superar, aproximadamente, 0,64. Es decir, con muestras tan chicas, la única forma de llegar a la significación es que el azar empuje la estimación muy por encima del valor real. Los estudios que «ganan» son, justamente, los que tuvieron suerte, y por eso a este fenómeno se lo llama <i>maldición del ganador</i>.</p>
+
+<p>Con muestras más grandes el problema se atenúa, porque la estimación varía menos y el umbral de significación baja.</p>
+
+<pre><code class="language-julia">for n in (20, 50, 100, 400)
+    todos = [estudio(n) for _ in 1:10_000]
+    elegidos = filter(publicable, todos)
+    println(n, "  ", length(elegidos) / length(todos), "  ", mean(e.estimado for e in elegidos))
+end</code></pre>
+
+<table>
+<thead>
+<tr><th>Estudiantes por grupo</th><th>Estudios publicables</th><th>Efecto promedio publicado</th></tr>
+</thead>
+<tbody>
+<tr><td>20</td><td>9&nbsp;%</td><td>0,76</td></tr>
+<tr><td>50</td><td>16&nbsp;%</td><td>0,49</td></tr>
+<tr><td>100</td><td>28&nbsp;%</td><td>0,37</td></tr>
+<tr><td>400</td><td>80&nbsp;%</td><td>0,22</td></tr>
+</tbody>
+</table>
+
+<p>La columna del medio es la <i>potencia</i> de la prueba: la probabilidad de detectar un efecto que existe. Cuando la potencia es baja, el efecto publicado exagera mucho; cuando es alta, casi todos los estudios se publican y el filtro deja de distorsionar. Hay además un detalle incómodo en los estudios chicos: algunos resultan significativos en la dirección contraria, y anuncian que el método empeora las notas. Con 20 estudiantes por grupo, eso pasa en alrededor del 5&nbsp;% de los resultados significativos.</p>
+
+<h2 id="el-embudo">El embudo</h2>
+
+<p>En la práctica, los estudios sobre un mismo tema tienen tamaños muy distintos. Simulemos dos mil, con grupos de entre 10 y 300 estudiantes, y grafiquemos el efecto estimado de cada uno según su tamaño.</p>
+
+<pre><code class="language-julia">tamanos = rand(10:300, 2000)
+est = [estudio(n) for n in tamanos]
+pub = publicable.(est)
+
+count(pub)                                # 772
+mean(e.estimado for e in est[pub])        # 0.31</code></pre>
+
+<figure><img src="figura-1.png" alt="Efecto estimado de dos mil estudios según su tamaño, con los publicados destacados" loading="lazy"></figure>
+
+<p>Los puntos grises forman un embudo: los estudios chicos se dispersan mucho alrededor del 0,2 y los grandes se concentran cerca. Los naranjas son los que vería alguien que solo lee lo publicado, y forman una franja que siempre queda por encima del efecto real, cada vez más alta a medida que los estudios se achican. Quien lea solo la literatura publicada estimaría un efecto de 0,31, alrededor de un 50&nbsp;% más que el verdadero. A este tipo de gráfico, con todos los estudios, se lo llama <i>gráfico de embudo</i>, y se usa en los metaanálisis para detectar que faltan estudios: si el embudo aparece cortado de un lado, probablemente esos estudios están en algún cajón. Robert Rosenthal bautizó este problema, en 1979, como el <i>problema del cajón de archivos</i>.</p>
+
+<p>La simulación también explica por qué las réplicas decepcionan. Una réplica que usa la misma metodología que el estudio original estima, en promedio, el efecto verdadero, y no el que tuvo la suerte de ser publicado. En el proyecto de reproducibilidad en psicología publicado en 2015, en el que se repitieron cien estudios, el tamaño promedio de los efectos en las réplicas fue aproximadamente la mitad del de los originales. Una parte de esa diferencia no necesita más explicación que la de esta entrada. Por eso, ante un efecto sorprendente obtenido con una muestra chica, conviene preguntarse cuántos estudios parecidos no pasaron el filtro... aunque esa respuesta, por su propia naturaleza, no suele estar publicada.</p>

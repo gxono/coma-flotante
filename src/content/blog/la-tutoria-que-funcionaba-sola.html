@@ -1,0 +1,63 @@
+---
+title: "La tutoría que funcionaba sola: regresión a la media"
+description: "Por qué a quienes peor les fue en el primer parcial les va mejor en el segundo, aunque nadie haga nada, y cómo evitar atribuirle ese cambio a la primera intervención que pase por ahí."
+pubDate: 2020-08-14
+tags: ["Estadística", "Julia"]
+---
+<p>Supongamos que, después del primer parcial, una cátedra decide ofrecer una tutoría a quienes sacaron 4 o menos. Llega el segundo parcial y los resultados son alentadores: los estudiantes de la tutoría subieron, en promedio, más de un punto. Para completar el cuadro, a quienes habían sacado 9 o 10 en el primero les fue peor en el segundo, cosa que alguien explicará diciendo que «se confiaron». La tutoría parece un éxito y los buenos alumnos parecen haberse dormido en los laureles.</p>
+
+<p>En esta entrada vamos a simular esa cursada con una tutoría que no sirve absolutamente para nada y vamos a ver que los resultados son, de todos modos, alentadores.</p>
+
+<h2 id="habilidad-y-suerte">Habilidad y suerte</h2>
+
+<p>Modelemos cada nota como la suma de dos cosas: la habilidad del estudiante, que no cambia de un parcial a otro, y un componente aleatorio que resume todo lo demás (si durmió bien, si le tocó el ejercicio que había practicado, si el colectivo llegó a tiempo). Redondeamos y recortamos la nota para que quede entre 1 y 10.</p>
+
+<pre><code class="language-julia">using Random, Statistics
+Random.seed!(2020)
+
+n = 300
+habilidad = 6 .+ 1.5 .* randn(n)
+parcial() = clamp.(round.(habilidad .+ 1.2 .* randn(n)), 1, 10)
+
+p1 = parcial()
+p2 = parcial()
+
+mean(p1), mean(p2)  # (6.01, 6.06)
+cor(p1, p2)         # 0.62</code></pre>
+
+<p>Los dos parciales tienen prácticamente el mismo promedio y una correlación de 0,62: quien sabe más tiende a sacar más en los dos, pero no siempre la misma nota. Notemos que en esta simulación no hay tutoría, ni confianza excesiva, ni aprendizaje entre un parcial y otro. Cada estudiante rinde el segundo parcial exactamente con la misma habilidad que el primero.</p>
+
+<h2 id="los-de-abajo-suben">Los de abajo suben</h2>
+
+<p>Ahora separemos a los grupos que nos interesan y comparemos sus promedios en cada parcial.</p>
+
+<pre><code class="language-julia">tutoria = p1 .&lt;= 4
+mejores = p1 .&gt;= 9
+
+mean(p1[tutoria]), mean(p2[tutoria])  # (3.13, 4.42)
+mean(p1[mejores]), mean(p2[mejores])  # (9.44, 8.13)</code></pre>
+
+<p>Los 62 estudiantes «de la tutoría» pasaron de 3,13 a 4,42, y los 32 mejores bajaron de 9,44 a 8,13. Si esto hubiese pasado en una cátedra real, sería difícil resistir la tentación de felicitar a los tutores.</p>
+
+<figure><img src="figura-1.png" alt="Notas del primer y del segundo parcial de cada estudiante, con el promedio del segundo según la nota del primero" loading="lazy"></figure>
+
+<p>El gráfico muestra lo que pasa. Cada punto es un estudiante, y la línea azul une los promedios del segundo parcial para cada nota del primero. Si todos repitieran su nota, la línea azul coincidiría con la diagonal punteada. En cambio, queda por encima de la diagonal a la izquierda y por debajo a la derecha: la línea está «aplastada» hacia el promedio general, que anda por 6.</p>
+
+<h2 id="por-que-pasa">Por qué pasa</h2>
+
+<p>Pensemos en quiénes sacaron 3 en el primer parcial. Algunos tienen poca habilidad y sacaron lo que podían sacar. Otros tienen una habilidad intermedia y tuvieron un mal día. Al seleccionar a los que sacaron poco, seleccionamos también a los que tuvieron mala suerte, y la mala suerte, a diferencia de la habilidad, no se repite. En el segundo parcial, ese grupo tiene la suerte promedio de cualquiera, y su nota sube. Con los de arriba pasa lo mismo al revés: entre los que sacaron 10 abundan los que, además de saber, tuvieron un buen día.</p>
+
+<p>Este fenómeno se llama <i>regresión a la media</i>, y aparece siempre que se elige a un grupo por un valor extremo de una medición que tiene una parte aleatoria. Lo describió Francis Galton en el siglo XIX, al notar que los hijos de padres muy altos solían ser altos, aunque menos que sus padres, y los de padres muy bajos, bajos, aunque menos que los suyos. Galton lo llamó, con poca delicadeza, «regresión hacia la mediocridad».</p>
+
+<p>Una prueba de que no hay nada causal en todo esto es que el efecto también funciona hacia atrás en el tiempo. Si elegimos a quienes peor rindieron el <i>segundo</i> parcial y miramos su nota en el primero, encontramos que en el primero les había ido mejor.</p>
+
+<pre><code class="language-julia">peores2 = p2 .&lt;= 4
+mean(p1[peores2]), mean(p2[peores2])  # (4.27, 3.28)</code></pre>
+
+<p>Como nadie diría que el segundo parcial empeoró retroactivamente a esos estudiantes, la diferencia tiene que venir de otro lado, y viene del criterio con que los elegimos.</p>
+
+<h2 id="como-no-caer">Cómo no caer</h2>
+
+<p>La regresión a la media aparece en muchos otros lugares. Hay un ejemplo muy citado, contado por Daniel Kahneman, sobre instructores de vuelo convencidos de que elogiar un buen aterrizaje hacía que el siguiente saliera peor y que retar a un piloto por uno malo hacía que el siguiente saliera mejor. Los elogios y los retos coincidían, sin más, con los extremos, y después de un extremo lo esperable es algo más parecido al promedio. Lo mismo pasa con el remedio que se toma en el peor momento de un resfrío, con la empresa que cambia de gerente después de su peor año o con la intersección donde se pone un semáforo después de una racha de choques.</p>
+
+<p>Para saber si la tutoría sirve, hay que compararla con lo que le pasa a un grupo parecido que no la recibe. Si a la mitad de los estudiantes con 4 o menos, elegida al azar, se le ofrece la tutoría y a la otra mitad no, los dos grupos regresan a la media por igual, y la diferencia entre ellos sí se le puede atribuir a la tutoría. En nuestra simulación esa diferencia sería cero... aunque los tutores, sin duda, habrían hecho un gran trabajo.</p>

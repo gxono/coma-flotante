@@ -1,0 +1,84 @@
+---
+title: "Contar tanques por el número de serie"
+description: "El problema de los tanques alemanes: cómo estimar cuántos objetos hay a partir de unos pocos números de serie, por qué el máximo de la muestra se queda corto y cómo se corrige."
+pubDate: 2019-10-23
+tags: ["Estadística", "Julia"]
+---
+<p>Durante la Segunda Guerra Mundial, los Aliados querían saber cuántos tanques fabricaba Alemania por mes. Los servicios de inteligencia hacían sus estimaciones con lo que tenían a mano: informes de espías, interrogatorios a prisioneros y fotografías aéreas. Al mismo tiempo, un grupo de estadísticos atacó el problema desde otro lado. Los alemanes numeraban en serie las piezas de sus tanques (los chasis, las cajas de cambio y hasta los moldes de las ruedas), y cada tanque capturado o destruido aportaba unos cuantos de esos números. La pregunta era cuántos tanques había, sabiendo los números de serie de unos pocos.</p>
+
+<p>En esta entrada vamos a resolver ese problema con una simulación y, de paso, vamos a encontrarnos con un estimador que, sin que nadie haga nada mal, se equivoca siempre para el mismo lado.</p>
+
+<h2 id="diez-numeros">Diez números</h2>
+
+<p>Planteemos el problema en su versión más simple. Supongamos que los tanques están numerados del 1 al \(N\), que no conocemos \(N\) y que capturamos \(k\) tanques al azar, todos distintos. Con esos \(k\) números queremos estimar \(N\). Para la simulación, fijemos \(N = 300\) y \(k = 10\).</p>
+
+<pre><code class="language-julia">using Random, Statistics
+Random.seed!(1943)
+
+N, k = 300, 10
+muestra(N, k) = randperm(N)[1:k]
+
+m = muestra(N, k)
+sort(m)  # [28, 73, 74, 88, 103, 112, 114, 129, 140, 202]</code></pre>
+
+<p>La función <code>muestra</code> mezcla los números del 1 al \(N\) y se queda con los primeros \(k\), así que no hay repetidos. Ahora pongámonos en el lugar de los estadísticos aliados, que veían esos diez números y no sabían nada del 300. ¿Qué harían con ellos?</p>
+
+<h2 id="tres-candidatos">Tres candidatos</h2>
+
+<p>La primera idea es usar el número más grande que vimos. Hay al menos 202 tanques, porque vimos el 202. El problema es que esa es una cota inferior: para que el máximo de la muestra coincida con \(N\), tendríamos que haber capturado justo el último tanque fabricado, lo cual es poco probable. Así, el máximo se queda corto casi siempre.</p>
+
+<p>La segunda idea usa el promedio. Si los números van del 1 al \(N\), su promedio es \((N + 1)/2\), y el promedio de la muestra debería andar cerca. Despejando, \(\hat N = 2\bar x - 1\). Con nuestros diez números, la estimación es 211,6.</p>
+
+<p>La tercera idea parte del máximo \(m\) y le suma algo. Los diez números que vimos dejan huecos entre sí y con el cero: en promedio, entre dos números observados consecutivos hay \((m - k)/k\) números que no vimos. Es razonable suponer que por encima del máximo hay, también, un hueco de ese tamaño. Sumándolo, queda</p>
+
+\[
+\hat N = m + \frac{m - k}{k} = m\left(1 + \frac{1}{k}\right) - 1.
+\]
+
+<p>Con nuestra muestra, \(202 \cdot 1{,}1 - 1 = 221{,}2\).</p>
+
+<pre><code class="language-julia">maximo(x) = maximum(x)
+doble_media(x) = 2mean(x) - 1
+tanques(x) = maximum(x) * (1 + 1 / length(x)) - 1
+
+maximo(m), doble_media(m), tanques(m)  # (202, 211.6, 221.2)</code></pre>
+
+<p>Las tres estimaciones están lejos de 300, pero esta muestra es una sola, y una muestra puede tener mala suerte. Para comparar los estimadores en serio, tenemos que ver cómo se comportan en muchas muestras.</p>
+
+<h2 id="cien-mil-guerras">Cien mil guerras</h2>
+
+<p>Repitamos la captura de diez tanques cien mil veces y calculemos, para cada estimador, el promedio de sus estimaciones, su desvío estándar y la raíz del error cuadrático medio, que mide qué tan lejos de 300 cae la estimación en promedio.</p>
+
+<pre><code class="language-julia">res = [(s = muestra(N, k); (maximo(s), doble_media(s), tanques(s))) for _ in 1:100_000]
+
+for i in 1:3
+    v = getindex.(res, i)
+    println(mean(v), "  ", std(v), "  ", sqrt(mean((v .- N) .^ 2)))
+end</code></pre>
+
+<table>
+<thead>
+<tr><th>Estimador</th><th>Promedio</th><th>Desvío estándar</th><th>Raíz del ECM</th></tr>
+</thead>
+<tbody>
+<tr><td>Máximo</td><td>273,7</td><td>24,4</td><td>35,9</td></tr>
+<tr><td>Doble de la media</td><td>299,8</td><td>53,8</td><td>53,8</td></tr>
+<tr><td>Máximo corregido</td><td>300,1</td><td>26,9</td><td>26,9</td></tr>
+</tbody>
+</table>
+
+<figure><img src="figura-1.png" alt="Distribución de las estimaciones de los tres estimadores, con el valor verdadero en 300" loading="lazy"></figure>
+
+<p>El máximo está <i>sesgado</i>: en promedio estima 273,7, unos 26 tanques menos que los que hay, y en el gráfico se ve que casi toda su distribución queda a la izquierda de 300. Notemos que el máximo no comete ningún error de cálculo; el sesgo está en la naturaleza del estimador, que nunca puede pasarse del valor verdadero y muchas veces no llega.</p>
+
+<p>Los otros dos son <i>insesgados</i>: en promedio aciertan. Sin embargo, el doble de la media tiene el doble de variabilidad que el máximo corregido, y además tiene un defecto vergonzoso. Contemos cuántas veces estima menos tanques que el número más alto que vimos.</p>
+
+<pre><code class="language-julia">mean(d < mx for (mx, d, t) in res)  # 0.288</code></pre>
+
+<p>En casi tres de cada diez muestras, el doble de la media afirma que hay, digamos, 190 tanques, cuando tenemos capturado el número 202 (difícil de explicarle eso a un general). El máximo corregido no tiene ese problema, porque nunca es menor que el máximo observado. De hecho, se puede demostrar que es el estimador insesgado de menor varianza para este problema.</p>
+
+<h2 id="lo-que-paso-en-la-guerra">Lo que pasó en la guerra</h2>
+
+<p>Terminada la guerra, se pudieron comparar las estimaciones con los registros de producción alemanes. Según la tabla que suele citarse del artículo de Richard Ruggles y Henry Brodie (1947), para agosto de 1942 la inteligencia estimaba unos 1550 tanques mensuales, la estimación estadística daba 327 y los registros decían 342. Para junio de 1941, los números eran 1550, 244 y 271. Los espías, los prisioneros y las fotografías tendían a exagerar; los números de serie, en cambio, no tenían ningún interés en asustar a nadie.</p>
+
+<p>La misma idea sirve, en tiempos de paz, para estimar cuántas unidades de un producto se vendieron a partir de los números de serie que aparecen en la calle, o cuántos colectivos tiene una línea a partir de los números internos que uno ve en la parada. Este último experimento queda como ejercicio para quien tenga paciencia y un cuaderno.</p>

@@ -1,0 +1,62 @@
+---
+title: "El colectivo que pasa cada diez minutos: la paradoja de la inspección"
+description: "Por qué la espera promedio en la parada es mayor que la mitad del intervalo promedio entre colectivos, y por qué el estudiante promedio cursa en una comisión más grande que la comisión promedio."
+pubDate: 2021-03-09
+tags: ["Estadística", "Julia"]
+---
+<p>Supongamos que la empresa de una línea de colectivos informa que, en promedio, pasa una unidad cada diez minutos. Si llegamos a la parada en un momento cualquiera, ¿cuánto esperamos en promedio? La respuesta que sale enseguida es cinco minutos, la mitad del intervalo. Sin embargo, quien espera colectivos con regularidad sospecha que la cuenta da más, y en esta entrada vamos a ver que tiene razón (y que no se trata solo de mala suerte).</p>
+
+<h2 id="la-parada">La parada</h2>
+
+<p>Si los colectivos pasaran exactamente cada diez minutos, la espera promedio sería, efectivamente, de cinco. Pero los colectivos no son tan puntuales: a veces dos vienen pegados y a veces hay un hueco largo. Modelemos los intervalos entre colectivos con una distribución gamma de media 10 minutos, que produce intervalos siempre positivos, en su mayoría cortos y de vez en cuando muy largos. Después, hacemos llegar a cien mil pasajeros a la parada en momentos elegidos al azar y medimos cuánto espera cada uno y cuánto dura el intervalo en el que cayó.</p>
+
+<pre><code class="language-julia">using Random, Statistics, Distributions
+Random.seed!(2021)
+
+intervalos = rand(Gamma(2, 5), 10_000)
+mean(intervalos)  # 10.02
+
+colectivos = cumsum(intervalos)
+pasajeros = rand(Uniform(0, colectivos[end-1]), 100_000)
+
+function espera(t, colectivos)
+    i = searchsortedfirst(colectivos, t)
+    anterior = i == 1 ? 0.0 : colectivos[i-1]
+    colectivos[i] - t, colectivos[i] - anterior
+end
+
+r = espera.(pasajeros, Ref(colectivos))
+mean(first.(r))  # 7.54 (espera)
+mean(last.(r))   # 15.09 (intervalo en el que llegó)</code></pre>
+
+<p>El vector <code>colectivos</code> tiene los momentos en que pasa cada unidad, y la función <code>espera</code> busca el primer colectivo que pasa después de que llega el pasajero. El resultado es que los pasajeros esperan, en promedio, 7,54 minutos, y que el intervalo en el que cayeron dura, en promedio, 15,09 minutos. Las dos cifras son correctas: los intervalos de la empresa promedian 10 minutos y los que viven los pasajeros, 15.</p>
+
+<figure><img src="figura-1.png" alt="Distribución de los intervalos entre colectivos y de los intervalos en los que llegó un pasajero" loading="lazy"></figure>
+
+<h2 id="los-huecos-largos-tienen-mas-pasajeros">Los huecos largos tienen más pasajeros</h2>
+
+<p>La explicación es que un pasajero que llega al azar tiene más probabilidad de caer en un intervalo largo que en uno corto, porque los intervalos largos ocupan más tiempo. Un hueco de 30 minutos tiene el triple de chances de «atrapar» a un pasajero que uno de 10. Así, la empresa cuenta cada intervalo una vez, pero los pasajeros cuentan cada intervalo tantas veces como pasajeros caen en él.</p>
+
+<pre><code class="language-julia">mean(intervalos .&gt; 15)  # 0.20
+mean(last.(r) .&gt; 15)    # 0.42</code></pre>
+
+<p>Solo el 20&nbsp;% de los intervalos dura más de 15 minutos, pero el 42&nbsp;% de los pasajeros llega durante uno de ellos. Si llamamos \(\mu\) a la media de los intervalos y \(\sigma^2\) a su varianza, la espera promedio de un pasajero es</p>
+
+\[
+\frac{\mu}{2} + \frac{\sigma^2}{2\mu},
+\]
+
+<p>que en nuestro caso da \(5 + 50/20 = 7{,}5\) minutos. El primer término es la respuesta ingenua; el segundo es el precio de la irregularidad, y es cero solo si todos los intervalos son iguales. Cuanto más desparejo es el servicio, más se espera, aunque la frecuencia promedio sea la misma.</p>
+
+<h2 id="la-comision-promedio">La comisión promedio</h2>
+
+<p>Este efecto se conoce como <i>paradoja de la inspección</i> o <i>sesgo por tamaño</i>, y aparece cada vez que lo que observamos tiene más probabilidad de ser observado cuanto más grande es. Un ejemplo cercano: supongamos que una materia tiene ocho comisiones con 12, 18, 25, 30, 35, 40, 60 y 140 estudiantes.</p>
+
+<pre><code class="language-julia">comisiones = [12, 18, 25, 30, 35, 40, 60, 140]
+
+mean(comisiones)                        # 45.0
+sum(comisiones .^ 2) / sum(comisiones)  # 77.8</code></pre>
+
+<p>La facultad puede informar, con toda razón, que el tamaño promedio de las comisiones es de 45 estudiantes. Pero si le preguntamos a cada estudiante cuántos compañeros tiene en su comisión y promediamos las respuestas, el resultado es 77,8. La comisión de 140 aporta una sola observación al primer promedio y 140 al segundo: allí cursa el 39&nbsp;% de los estudiantes. Las dos cifras son correctas, y cuál conviene usar depende de quién pregunta. Para organizar docentes y aulas, a la facultad le sirve la primera; para saber cómo es cursar la materia, la que importa es la segunda (sobre todo para quien llega tarde y busca un banco libre).</p>
+
+<p>La lista de casos es larga. Una encuesta a los presos de una cárcel en un día cualquiera sobrerrepresenta las penas largas, porque quien tiene una condena de diez años tiene muchas más chances de estar adentro ese día que quien tiene una de seis meses. Una encuesta en un gimnasio sobrerrepresenta a quienes van todos los días. Y, como mostró el sociólogo Scott Feld en 1991, en una red social la mayoría de las personas tiene menos amigos que sus amigos, porque las personas con muchos amigos aparecen en muchas listas de amigos. Esto último no dice nada sobre nadie en particular, así que no hay motivo para ofenderse.</p>
