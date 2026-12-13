@@ -1,0 +1,79 @@
+---
+title: "La E que se cae"
+description: "El logo de TeX es una pequeña lección de posicionamiento: dos kerns negativos y una caja bajada medio ex. A partir de él, cómo se mueven las cajas, cómo se hacen cajas que no ocupan lugar y por qué una imagen y un texto en dos minipage no quedan alineados."
+pubDate: 2025-06-24
+tags: ["TeX", "LaTeX"]
+---
+<p>En la <a href="../ancho-alto-y-profundidad/">entrada anterior</a> vimos que TeX compone con cajas que se apoyan sobre una línea base y que se unen con pegamento. En esta vamos a ver cómo se las corre de lugar. Y para eso no hay mejor ejemplo que el nombre del propio programa, porque el logo de TeX, con su E caída, está hecho con las mismas herramientas que vamos a usar. Esta es su definición en <code>plain.tex</code>, el formato que Knuth distribuye con TeX:</p>
+
+<pre><code class="language-tex">\def\TeX{T\kern-.1667em\lower.5ex\hbox{E}\kern-.125emX}</code></pre>
+
+<p>LaTeX lo define igual, con un <code>\@</code> al final, para que un punto que venga después de la X cuente como fin de oración (después de una mayúscula, TeX supone que el punto es de una abreviatura). Son tres letras, dos <em>kerns</em> negativos y una caja bajada:</p>
+
+<figure><img src="figura-1.png" alt="El logo de TeX en letra grande, con la caja de cada letra en azul: la E está bajada medio ex respecto de la línea base, y dos barras rojas debajo marcan los kerns negativos que acercan la T a la E y la E a la X" loading="lazy"></figure>
+
+<h2>Kerns</h2>
+
+<p>Un <code>\kern</code> es un espacio fijo: a diferencia del pegamento, no se estira ni se encoge, y TeX no corta una línea en un kern, salvo que lo siga un pegamento. Un kern negativo hace retroceder el punto en el que TeX ubica la caja siguiente. Después de la T, el logo retrocede 0,1667 em para meter la E debajo del brazo de la T, y después de la E retrocede 0,125 em para acercar la X. El em es una unidad que depende de la fuente (en Latin Modern a 10 puntos, 1 em son 10 pt), así que el logo conserva sus proporciones en cualquier tamaño.</p>
+
+<p>Por eso la caja de <code>\TeX</code> mide 18,61 pt de ancho, mientras que la de «TEX», con las tres letras en fila, mide 21,53 pt. La diferencia, 2,92 pt, es la suma de los dos kerns.</p>
+
+<p>Las fuentes también tienen sus kerns. En «AV» o «To», la segunda letra se acerca a la primera porque así lo indica la tabla de pares de la fuente, y TeX inserta esos kerns él solo, sin que nadie los escriba.</p>
+
+<h2>Subir y bajar</h2>
+
+<p><code>\lower.5ex\hbox{E}</code> baja la caja de la E medio ex (el ex es otra unidad de la fuente, aproximadamente la altura de la «x»: 4,31 pt en Latin Modern a 10 puntos). <code>\raise</code> hace lo contrario. Las dos mueven la caja sin cambiar el lugar que ocupa a lo ancho, pero sí cambian el alto y la profundidad del conjunto: la caja de <code>\TeX</code> tiene 2,15 pt de profundidad, aunque ninguna de sus tres letras baja de la línea base.</p>
+
+<p><code>\raise</code> y <code>\lower</code> se usan dentro de una lista horizontal, como una línea de texto. En una lista vertical, sus equivalentes son <code>\moveleft</code> y <code>\moveright</code>. En LaTeX, la versión con argumentos es <code>\raisebox</code>, que además permite declarar el alto y la profundidad que la caja va a decir que tiene:</p>
+
+<pre><code class="language-latex">\raisebox{2pt}[0pt][0pt]{texto}</code></pre>
+
+<p>Esto sube el texto 2 pt y le dice a TeX que la caja no tiene alto ni profundidad, de modo que no empuje a las líneas vecinas.</p>
+
+<h2>Cajas que no ocupan lugar</h2>
+
+<p>Mentir sobre el tamaño de una caja es una técnica muy usada en TeX, y hay varios comandos dedicados a eso. Los más conocidos son <code>\rlap</code> y <code>\llap</code>, definidos en <code>plain.tex</code> así:</p>
+
+<pre><code class="language-tex">\def\rlap#1{\hbox to\z@{#1\hss}}
+\def\llap#1{\hbox to\z@{\hss#1}}</code></pre>
+
+<p><code>\z@</code> es cero y <code>\hss</code> es un pegamento que se estira y se encoge infinitamente. El resultado es una caja de ancho cero, cuyo contenido se desborda hacia la derecha (<code>\rlap</code>) o hacia la izquierda (<code>\llap</code>). LaTeX agrega <code>\clap</code>, que lo desborda hacia los dos lados. Por ejemplo, para que las comillas de una cita queden colgadas en el margen y la primera letra se alinee con el resto del párrafo:</p>
+
+<pre><code class="language-latex">\noindent\llap{«}Una cita con las comillas colgadas.»</code></pre>
+
+<p>En la dirección vertical, <code>\smash</code> conserva el ancho y anula el alto y la profundidad, y <code>\phantom</code> hace lo inverso: conserva las tres medidas y no dibuja nada. Con la «g» de la entrada anterior, <code>\smash{g}</code> mide 5 pt de ancho y nada más, y <code>\phantom{g}</code> mide 5 pt, 4,53 pt y 2,06 pt, aunque en la página no se vea. También están <code>\hphantom</code>, que solo conserva el ancho, y <code>\vphantom</code>, que solo conserva el alto y la profundidad.</p>
+
+<p>Un caso clásico es el de las raíces. TeX ajusta el signo de raíz a la caja que contiene, y como «a», «d» e «y» tienen alto y profundidad distintos, cada raíz sale de un tamaño distinto. <code>\mathstrut</code>, que es un <code>\vphantom</code> de un paréntesis (7,5 pt de alto y 2,5 pt de profundidad), les da a las tres la misma caja:</p>
+
+<pre><code class="language-latex">$\sqrt{a}+\sqrt{d}+\sqrt{y}$
+$\sqrt{\mathstrut a}+\sqrt{\mathstrut d}+\sqrt{\mathstrut y}$</code></pre>
+
+<figure><img src="figura-2.png" alt="A la izquierda, tres raíces de a, d e y con signos de distinta altura; a la derecha, las mismas tres raíces con mathstrut, todas de la misma altura" loading="lazy"></figure>
+
+<h2>Arriba, al medio o abajo</h2>
+
+<p>Volvamos ahora a la diferencia entre <code>\vbox</code> y <code>\vtop</code>. Un problema que aparece seguido es el de poner una imagen al lado de un texto, cada uno en su <code>minipage</code>, y querer que queden alineados por arriba:</p>
+
+<pre><code class="language-latex">\begin{minipage}[t]{2.6cm}
+  \includegraphics[width=\linewidth]{foto}
+\end{minipage}\hspace{.5cm}%
+\begin{minipage}[t]{4cm}
+  Un texto corto que ocupa varias líneas al lado de la imagen.
+\end{minipage}</code></pre>
+
+<p>El resultado es la primera fila de la figura: la imagen queda por encima del texto. Para entender por qué, hay que mirar cómo arma LaTeX una <code>minipage</code>. En <code>latex.ltx</code>, la macro que la construye elige así el tipo de caja:</p>
+
+<pre><code class="language-tex">\if#1b\vbox
+\else\if #1t\vtop
+\else\vcenter@text
+\fi\fi</code></pre>
+
+<p>Con <code>[t]</code>, la <code>minipage</code> es una <code>\vtop</code>, y su línea base es la de la primera línea que contiene. En el texto, la primera línea es la primera línea de texto. En la otra <code>minipage</code>, la primera (y única) línea es la imagen, y la línea base de una imagen es su borde inferior. Así que LaTeX hace exactamente lo que le pedimos: alinea la primera línea base de cada <code>minipage</code>, y la imagen queda apoyada sobre la línea naranja.</p>
+
+<figure><img src="figura-3.png" alt="Cuatro pares de imagen y texto con su línea base en naranja: con t, la imagen queda apoyada sobre la línea base de la primera línea de texto; con t y vspace de cero, las dos cajas cuelgan de la línea base y sus bordes superiores coinciden; con c, las dos están centradas un poco por encima de la línea base; con b, la imagen y la última línea del texto se apoyan sobre la línea base" loading="lazy"></figure>
+
+<p>La solución más común es empezar cada <code>minipage</code> con <code>\vspace{0pt}</code>. Así, lo primero que hay en cada caja vertical es un pegamento de alto cero, la <code>\vtop</code> pasa a tener alto cero, y las dos cajas cuelgan de la línea base. Es la segunda fila de la figura. (El primer renglón del texto queda un poco más abajo que el borde de la imagen, porque arriba de él TeX deja el espacio que corresponde al alto de sus letras.)</p>
+
+<p>Con <code>[b]</code>, la <code>minipage</code> es una <code>\vbox</code> y se alinea por la última línea base, que en la imagen vuelve a ser el borde inferior; es la cuarta fila. Y con <code>[c]</code>, que es la opción por defecto, LaTeX centra cada caja verticalmente respecto del eje matemático, que es la altura a la que van los signos \(+\) y \(-\) (2,5 pt por encima de la línea base, en Latin Modern a 10 puntos). Por eso, en la tercera fila, la línea naranja pasa un poco por debajo del centro de las dos cajas.</p>
+
+<p>Cuando algo no queda donde uno espera, conviene preguntarse dónde está la línea base de cada caja. Para averiguarlo, alcanza con guardar la caja en un registro, como hicimos en la entrada anterior, y escribir su alto y su profundidad en el <code>.log</code>.</p>

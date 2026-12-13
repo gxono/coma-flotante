@@ -1,0 +1,120 @@
+---
+title: "¿Tarta de manzana o de pera?"
+description: "Cómo funcionan las macros de TeX: qué significa expandir, en qué se diferencian def y edef, para qué sirve expandafter, por qué algunos comandos de LaTeX se rompen dentro de una definición y cómo lo resuelve expl3."
+pubDate: 2025-11-18
+tags: ["TeX", "LaTeX"]
+---
+<p>Comencemos con un experimento. Definimos una fruta, dos postres que la usan y, después, cambiamos la fruta:</p>
+
+<pre><code class="language-latex">\def\fruta{manzana}
+\def\postre{tarta de \fruta}
+\edef\postrefijo{tarta de \fruta}
+\def\fruta{pera}
+
+\typeout{\postre}      % tarta de pera
+\typeout{\postrefijo}  % tarta de manzana</code></pre>
+
+<p>Los dos postres se definieron cuando la fruta era manzana, y sin embargo uno sale de pera. Para entender qué pasó, hay que ver cómo lee TeX lo que escribimos.</p>
+
+<h2>Cómo lee TeX</h2>
+
+<p>En el capítulo 7 del <em>TeXbook</em>, Knuth describe a TeX como si tuviera un aparato digestivo. Los ojos leen los caracteres del archivo, y la boca los agrupa en <em>tokens</em>: cada token es un carácter con su categoría (letra, llave, signo de parámetro, etc.) o el nombre de un comando, como <code>\fruta</code>. A lo largo del libro aparecen también el esófago (<em>gullet</em>), donde se expanden las macros, y el estómago, donde se ejecutan los comandos primitivos: los que componen texto, arman cajas o asignan valores.</p>
+
+<p>Una macro vive en el esófago. Cuando TeX encuentra <code>\postre</code>, lo reemplaza por su texto de reemplazo, <code>tarta de \fruta</code>, y sigue leyendo desde ahí. Encuentra <code>\fruta</code> y lo reemplaza por lo que valga <em>en ese momento</em>. A ese reemplazo se lo llama expandir la macro. <code>\def</code>, en cambio, es un primitivo del estómago: guarda los tokens tal como están, sin expandir nada. Con <code>\meaning</code> podemos ver qué guardó:</p>
+
+<pre><code class="language-latex">\typeout{\meaning\postre}      % macro:->tarta de \fruta
+\typeout{\meaning\postrefijo}  % macro:->tarta de manzana</code></pre>
+
+<p>Es decir, <code>\postre</code> guardó el nombre <code>\fruta</code>, y cuando lo usamos, <code>\fruta</code> ya valía pera.</p>
+
+<h2>Parámetros</h2>
+
+<p>Una macro puede recibir hasta nueve parámetros, <code>#1</code> a <code>#9</code>. Lo que suele sorprender es que los parámetros no tienen por qué ir entre llaves: TeX acepta cualquier patrón y lo compara token por token con lo que viene en el texto.</p>
+
+<pre><code class="language-latex">\def\fecha#1/#2/#3.{día #1 del mes #2 del año #3}
+
+\fecha 12/10/1492.   % día 12 del mes 10 del año 1492</code></pre>
+
+<p>Cada parámetro se extiende hasta lo que lo sigue en la definición: <code>#1</code> hasta la primera barra, <code>#2</code> hasta la segunda y <code>#3</code> hasta el punto. Este mecanismo es muy flexible, pero también es responsable de muchos errores, como vamos a ver.</p>
+
+<h2>Expandir todo: edef</h2>
+
+<p><code>\edef</code> expande el texto de reemplazo en el momento de la definición, y lo sigue expandiendo hasta que solo quedan tokens que no se pueden expandir. Por eso <code>\postrefijo</code> guardó <code>tarta de manzana</code>. Si hay una cadena de macros, <code>\edef</code> la recorre entera:</p>
+
+<pre><code class="language-latex">\def\x{\y}
+\def\y{\z}
+\def\z{fin}
+\edef\v{\x}   % \v es macro:->fin</code></pre>
+
+<p>Para frenar la expansión hay tres recursos. <code>\noexpand</code> evita que se expanda el token que le sigue, y <code>\unexpanded</code> (de e-TeX, la extensión de TeX que hoy traen todos los motores) evita que se expanda un grupo entero. Además, una macro definida con <code>\protected\def</code> no se expande dentro de un <code>\edef</code>:</p>
+
+<pre><code class="language-latex">\edef\u{\noexpand\x \y}       % macro:->\x fin
+\edef\t{\unexpanded{\x}\y}    % macro:->\x fin
+
+\protected\def\p{protegida}
+\edef\s{\p\x}                 % macro:->\p fin</code></pre>
+
+<h2>Expandir una sola vez: expandafter</h2>
+
+<p>Entre no expandir nada y expandirlo todo hay un punto intermedio. Supongamos que tenemos una lista en una macro y queremos su primer elemento:</p>
+
+<pre><code class="language-latex">\def\lista{a,b,c}
+\def\primero#1,#2\fin{#1}
+
+Primero: \primero\lista\fin. Y sigue el párrafo, con una coma, hasta el final.</code></pre>
+
+<p>Así escrito, esto no funciona, porque <code>\primero</code> busca su primer parámetro hasta la primera coma, pero no expande lo que lee: ve el token <code>\lista</code>, no lo que hay adentro. La primera coma que encuentra es la del párrafo, así que <code>#1</code> resulta ser <code>\lista\fin. Y sigue el párrafo</code>, y <code>#2</code> se queda buscando un <code>\fin</code> que no aparece hasta que termina el párrafo:</p>
+
+<pre><code class="language-tex">Runaway argument?
+ con una coma, hasta el final.
+! Paragraph ended before \primero was complete.</code></pre>
+
+<p>Lo que necesitamos es que <code>\lista</code> se expanda <em>antes</em> de que <code>\primero</code> lea sus parámetros. Para eso está <code>\expandafter</code>: toma el token que le sigue, lo deja a un lado, expande una vez el siguiente y vuelve a poner el primero delante del resultado.</p>
+
+<pre><code class="language-latex">\expandafter\primero\lista\fin   % a</code></pre>
+
+<p>TeX deja a un lado <code>\primero</code>, expande <code>\lista</code> a <code>a,b,c</code> y, con <code>\primero</code> otra vez adelante, lee <code>\primero a,b,c\fin</code>. Ahora sí, <code>#1</code> es <code>a</code>.</p>
+
+<p>La expansión es de un solo paso. Si queremos definir <code>\w</code> con lo que hay dentro de <code>\x</code>, pero sin llegar hasta el fondo de la cadena, hacen falta tres <code>\expandafter</code>, uno para saltar cada token que tiene que quedar sin tocar:</p>
+
+<pre><code class="language-latex">\expandafter\def\expandafter\w\expandafter{\x}   % \w es macro:->\y</code></pre>
+
+<p>El primero salta <code>\def</code>, el segundo salta <code>\w</code>, el tercero salta la llave, y así llega la expansión hasta <code>\x</code>. Cadenas de <code>\expandafter</code> bastante más largas que esta se encuentran en el código de casi cualquier paquete de LaTeX escrito antes de expl3 (y en el de muchos escritos después).</p>
+
+<h2>Nombres armados</h2>
+
+<p>Otro recurso de expansión es <code>\csname</code>. Expande todo lo que encuentra hasta <code>\endcsname</code> y con los caracteres que quedan arma el nombre de un comando, aunque tenga caracteres que no se pueden usar al escribir un nombre directamente, como números o guiones:</p>
+
+<pre><code class="language-latex">\expandafter\def\csname capitulo-3\endcsname{Tres}
+\csname capitulo-3\endcsname   % Tres</code></pre>
+
+<p>Así guarda LaTeX las etiquetas de <code>\label</code>, por ejemplo: cada una se convierte en una macro cuyo nombre empieza con <code>r@</code> seguido de la etiqueta, y que se define al leer el archivo <code>.aux</code>.</p>
+
+<h2>Frágil y robusto</h2>
+
+<p>Ahora bien, no todo se puede expandir sin consecuencias. Probemos:</p>
+
+<pre><code class="language-latex">\edef\q{\textbf{hola}}</code></pre>
+
+<pre><code class="language-tex">! Illegal parameter number in definition of \q.</code></pre>
+
+<p><code>\textbf</code> es una macro que, por dentro, hace asignaciones y usa otras macros con parámetros. Las asignaciones no se ejecutan dentro de un <code>\edef</code> (solo se expande), y lo que queda de esa expansión a medias son tokens que no tienen sentido dentro de una definición; en este caso, TeX se queja de un número de parámetro. Es el viejo problema de los comandos frágiles de LaTeX, que aparecía al poner ciertos comandos en el argumento de <code>\section</code> o de <code>\caption</code>, porque ese texto se escribe en el archivo <code>.aux</code> y en el camino se expande.</p>
+
+<p>La solución de LaTeX es <code>\protect</code>, junto con una variante de <code>\edef</code> que lo respeta:</p>
+
+<pre><code class="language-latex">\makeatletter
+\protected@edef\q{\textbf{hola}}   % macro:->\protect \textbf {hola}
+\makeatother</code></pre>
+
+<p>Los comandos definidos con <code>\DeclareRobustCommand</code> o con <code>\NewDocumentCommand</code> ya se protegen solos (los primeros, con <code>\protect</code>; los segundos, con <code>\protected</code>), y por eso el problema de los comandos frágiles aparece cada vez menos.</p>
+
+<h2>Expansión con nombre propio</h2>
+
+<p>expl3, la capa de programación sobre la que se está reescribiendo LaTeX, le da un nombre a cada forma de expandir. En expl3, cada función lleva al final de su nombre una letra por argumento que indica cómo se lo trata: <code>n</code> lo pasa sin expandir, <code>o</code> lo expande una vez (como <code>\expandafter</code>), <code>V</code> pasa el valor de una variable y <code>e</code> lo expande todo (como <code>\edef</code>). Y cuando una función no existe con la letra que necesitamos, <code>\exp_args</code> la arma sobre la marcha. El ejemplo de la lista queda así:</p>
+
+<pre><code class="language-latex">\ExplSyntaxOn
+\tl_set:Nn \l_tmpa_tl {a,b,c}
+\exp_args:No \tl_head:n {\l_tmpa_tl}   % a
+\ExplSyntaxOff</code></pre>
+
+<p><code>\exp_args:No</code> deja pasar el primer argumento sin tocarlo (la <code>N</code>), expande una vez el segundo (la <code>o</code>) y llama a <code>\tl_head:n</code> con el resultado. Por dentro, es la misma cadena de <code>\expandafter</code> que escribimos a mano; pero ahora tiene un nombre, y se lee bastante mejor que tres <code>\expandafter</code> seguidos... al menos después de acostumbrarse a los dos puntos y a los guiones bajos.</p>

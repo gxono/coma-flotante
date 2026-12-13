@@ -1,0 +1,85 @@
+---
+title: "Ancho, alto y profundidad"
+description: "Para TeX, cada letra es una caja con tres medidas, y las cajas se unen con un pegamento que se estira y se encoge. Qué son las cajas horizontales y verticales, cómo se reparte el estiramiento y de dónde salen los avisos de Underfull y Overfull."
+pubDate: 2025-05-13
+tags: ["TeX", "LaTeX"]
+---
+<p>Para componer una página, TeX trabaja con cajas. Cada carácter de una fuente llega con tres medidas (su ancho, su alto y su profundidad) y, a la hora de ubicarlo, TeX no necesita saber nada más; el dibujo de la letra lo pone después el programa que muestra el PDF. Con esas cajas arma palabras, con las palabras líneas, con las líneas párrafos y con los párrafos páginas, y en cada paso el resultado vuelve a ser una caja. En esta entrada vamos a ver qué son esas cajas y cómo se unen entre sí.</p>
+
+<h2>Tres medidas</h2>
+
+<p>Todas las cajas se apoyan sobre una línea horizontal, la <em>línea base</em>. El alto es lo que la caja sube por encima de ella, la profundidad es lo que baja por debajo y el ancho es lo que ocupa en horizontal. Una «a» no tiene profundidad; una «g» o una «p» sí, porque tienen un trazo que baja.</p>
+
+<figure><img src="figura-1.png" alt="La palabra Tipográfica en letra grande, con la caja de cada letra dibujada en azul y la línea base en naranja; la p y la g bajan de la línea base, y una g aparte muestra el ancho, el alto y la profundidad" loading="lazy"></figure>
+
+<p>Las medidas de una caja se pueden consultar desde el propio documento. Guardamos una letra en un registro de caja y le pedimos a TeX que escriba sus dimensiones en el archivo <code>.log</code> de la compilación:</p>
+
+<pre><code class="language-latex">\setbox0=\hbox{g}
+\typeout{ancho \the\wd0, alto \the\ht0, profundidad \the\dp0}</code></pre>
+
+<p>Con Latin Modern a 10 puntos, que es la fuente por defecto de LaTeX, la respuesta es <code>ancho 5.0pt, alto 4.53pt, profundidad 2.06pt</code>. Para la «A» obtenemos 7,5 pt de ancho, 7,16 pt de alto y profundidad nula, y para la caja que contiene las dos letras juntas, «Ag», 12,5 pt de ancho, 7,16 pt de alto y 2,06 pt de profundidad. Es decir, cuando se ponen cajas una al lado de la otra, los anchos se suman, y el alto y la profundidad del conjunto son los mayores de entre todas.</p>
+
+<p>Notemos en la figura que la caja no tiene por qué contener todo el dibujo. El gancho de la «f» se mete en la caja de la «i» que la sigue, y TeX no se entera: para él, la «f» mide lo que dice su caja.</p>
+
+<h2>Horizontales y verticales</h2>
+
+<p>Hay dos maneras de juntar cajas. Una <code>\hbox</code> las pone de izquierda a derecha, todas sobre la misma línea base; así se arma una línea de texto. Una <code>\vbox</code> las apila de arriba hacia abajo y deja entre ellas el espacio necesario para que las líneas base queden a una distancia fija, <code>\baselineskip</code>, que en un documento de LaTeX a 10 puntos es de 12 pt; así se arma un párrafo, o una página.</p>
+
+<p>Una caja vertical también tiene su línea base, y acá aparece la primera decisión de posicionamiento. En una <code>\vbox</code>, la línea base del conjunto es la de la última caja; en una <code>\vtop</code>, la de la primera. Veamos qué pasa al apilar la «A» sobre la «g»:</p>
+
+<pre><code class="language-latex">\setbox0=\vbox{\hbox{A}\hbox{g}}  % alto 19.16pt, profundidad 2.06pt
+\setbox0=\vtop{\hbox{A}\hbox{g}}  % alto 7.16pt, profundidad 14.06pt</code></pre>
+
+<p>Las dos cajas miden lo mismo en total, 21,22 pt (los 7,16 pt de alto de la «A», los 12 pt entre líneas base y los 2,06 pt de profundidad de la «g»), pero lo reparten de otra manera. La <code>\vbox</code> queda casi toda por encima de su línea base y la <code>\vtop</code>, casi toda por debajo. Esta diferencia, que parece un detalle, explica buena parte de los problemas para alinear una imagen con un texto, y la vamos a retomar en la próxima entrada.</p>
+
+<h2>El pegamento</h2>
+
+<p>Entre las cajas, TeX pone pegamento (<em>glue</em>, en la terminología de Knuth). Un pegamento tiene un largo natural, cuánto se puede estirar y cuánto se puede encoger:</p>
+
+<pre><code class="language-latex">\hskip 10pt plus 1pt minus 3pt</code></pre>
+
+<p>El espacio entre palabras es un pegamento que define la fuente. En Latin Modern a 10 puntos mide 3,33 pt, puede estirarse 1,67 pt y encogerse 1,11 pt. Por eso la caja de «palabra palabra» mide 68,97 pt: dos veces los 32,82 pt de «palabra» más 3,33 pt de espacio.</p>
+
+<p>Mientras una caja tenga su ancho natural, el pegamento mide su largo natural. Pero si le pedimos a la caja un ancho determinado, con <code>\hbox to</code>, TeX estira o encoge el pegamento hasta llegar a ese ancho, y lo hace en proporción a lo que cada pegamento permite. Por ejemplo:</p>
+
+<pre><code class="language-latex">\hbox{A\hskip 10pt plus 1pt B\hskip 10pt plus 2pt C}
+\hbox to 8cm{A\hskip 10pt plus 1pt B\hskip 10pt plus 2pt C}
+\hbox to 8cm{A\hfil B\hfill C}
+\hbox to 8cm{A\hfil B\hfil C}
+\hbox to 35pt{A\hskip 10pt minus 3pt B\hskip 10pt minus 6pt C}</code></pre>
+
+<figure><img src="figura-2.png" alt="Cinco cajas horizontales con las letras A, B y C: la primera con su ancho natural; la segunda estirada a 8 cm, con el segundo espacio el doble de largo que el primero; la tercera con A y B juntas y todo el espacio antes de C; la cuarta con los dos espacios iguales; la quinta encogida, con los espacios más cortos" loading="lazy"></figure>
+
+<p>La figura está compilada con el paquete <code>lua-visual-debug</code>, de Patrick Gundlach, que dibuja el contorno de cada caja y marca el pegamento con una línea punteada: gris si quedó con su largo natural, azul si se estiró y magenta si se encogió.</p>
+
+<p>En la primera línea, la caja tiene su ancho natural, 41,8 pt. En la segunda le pedimos 8 cm, que son 227,62 pt, así que faltan 185,82 pt. Como el segundo pegamento se puede estirar el doble que el primero, se lleva el doble del faltante: el primero se estira 61,94 pt y el segundo 123,88 pt. TeX calcula una sola razón, 61,94, que multiplica a lo que puede estirarse cada pegamento.</p>
+
+<p>La tercera y la cuarta línea usan pegamento infinito. <code>\hfil</code> se estira tanto como haga falta, y <code>\hfill</code> también, pero es infinitamente más elástico que <code>\hfil</code>: cuando aparecen los dos en la misma caja, todo el estiramiento se lo lleva <code>\hfill</code> y <code>\hfil</code> queda en cero. Con dos <code>\hfil</code>, en cambio, el espacio se reparte en partes iguales. Así funcionan, por dentro, comandos como <code>\centering</code> o <code>\hfill</code> en LaTeX.</p>
+
+<p>En la última línea pasa lo contrario: la caja natural mide 41,8 pt, le pedimos 35 pt y TeX encoge los dos pegamentos, otra vez en proporción a lo que permite cada uno.</p>
+
+<h2>Qué tan mal está una caja</h2>
+
+<p>Estirar un pegamento tiene un costo. Si llamamos \(r\) a la razón entre lo que se estiró y lo que se podía estirar, TeX le asigna a la caja una <em>maldad</em> (<em>badness</em>) de aproximadamente</p>
+
+\[ b = 100\, r^3, \]
+
+<p>con un tope de 10 000, que TeX considera infinitamente mala. Una caja que usa justo todo su estiramiento tiene maldad 100; una que usa el doble, 800; una que usa el triple, 2700. Probemos con esta última:</p>
+
+<pre><code class="language-latex">\setbox0=\hbox to 105pt{\hskip 90pt plus 5pt}</code></pre>
+
+<p>Faltan 15 pt y el pegamento se puede estirar 5 pt, así que \(r = 3\). En el <code>.log</code> aparece:</p>
+
+<pre><code class="language-tex">Underfull \hbox (badness 2698) detected at line 8</code></pre>
+
+<p>El 2698 en lugar de 2700 se debe a que TeX calcula la maldad con aritmética entera y una aproximación, para que el resultado sea idéntico en cualquier computadora. El aviso aparece porque la maldad supera el valor de <code>\hbadness</code>, que por defecto es 1000. Con <code>to 100pt</code>, la maldad sería de 800 y TeX no diría nada. La segunda caja de la figura, que pedía estirar 185,82 pt con apenas 3 pt de elasticidad, tiene maldad 10 000.</p>
+
+<p>Encoger es distinto. Un pegamento nunca se encoge más de lo que indica su <code>minus</code>, y si con eso no alcanza, la caja se pasa de ancho:</p>
+
+<pre><code class="language-latex">\setbox0=\hbox to 80pt{\hskip 90pt minus 5pt}</code></pre>
+
+<pre><code class="language-tex">Overfull \hbox (5.0pt too wide) detected at line 10</code></pre>
+
+<p>Con la opción <code>draft</code> de la clase, LaTeX marca cada caja pasada de ancho con un rectángulo negro en el margen, que es difícil no ver.</p>
+
+<p>Estos avisos aparecen en cualquier documento, casi siempre referidos a líneas de un párrafo. Es que cada línea de un párrafo es una caja <code>\hbox to \hsize</code>, y el pegamento que se estira o se encoge es el espacio entre las palabras. Cuando TeX elige dónde cortar las líneas de un párrafo, busca justamente que la maldad de cada una sea lo más baja posible. Pero eso lo dejaremos para otra entrada; en la próxima vamos a mover estas cajas de lugar.</p>
