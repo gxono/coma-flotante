@@ -1,0 +1,247 @@
+---
+title: "Una lista y tres índices"
+description: "Cómo se arman los índices temático, alfabético y por autor de un cancionero con expl3: una ficha por canto, una sola secuencia que se ordena de tres maneras y una línea de índice hecha con tres cajas."
+pubDate: 2025-01-27
+tags: ["LaTeX", "TeX"]
+---
+<p>Hace años que escribo un cancionero con un amigo. Está compuesto en LuaLaTeX y tiene algo más de quinientos cantos y un centenar de salmos, repartidos en secciones: los momentos de la misa (entrada, comunión…), los tiempos litúrgicos (Adviento, Navidad, Cuaresma…) y algunas más. Al final del libro hay tres índices, porque hay tres maneras de buscar un canto: por la sección en la que está, por su título o por su autor. En enero de 2025 los programé con expl3, la capa de programación de LaTeX3, y en esta entrada vamos a ver cómo están hechos: qué se guarda de cada canto, cómo se ordena y cómo se compone cada línea.</p>
+
+<p>Para los ejemplos usé un cancionero de juguete, con títulos y autores inventados, compilado con las mismas macros que el de verdad. Estos son sus tres índices:</p>
+
+<figure><img src="figura-1.png" alt="Los tres índices del cancionero de juguete, uno al lado del otro. El temático agrupa los cantos en las secciones Entrada, Comunión, Sacramentos (con las subsecciones Bautismo y Matrimonio) y Salmos; el alfabético los ordena por título con una letra al comienzo de cada grupo; el de autores lista a cada autor con sus cantos" loading="lazy"></figure>
+
+<p>Los tres comparten la forma de cada línea (el número del canto a la izquierda, el título, los puntos guía y la página) y salen de la misma compilación, sin programas externos como <code>makeindex</code>. Lo que cambia entre uno y otro es qué entradas aparecen y en qué orden.</p>
+
+<h2>Una ficha por canto</h2>
+
+<p>Cada canto se escribe con un entorno que recibe el título y, entre corchetes, algunas opciones:</p>
+
+<pre><code class="language-latex">\begin{canto}{Abran las puertas}[autor = {@FuenteRA}, alternativo = {Llegó la fiesta}]
+  \estrofa#
+  Abran las puertas, que llega la fiesta.
+\end{canto}</code></pre>
+
+<p>Al abrirse, el entorno arma una ficha del canto en una lista de propiedades (una <code>prop</code>, en la terminología de expl3), es decir, un conjunto de pares clave-valor. Una parte de la ficha la completa el propio entorno: un identificador, el número del canto, el título y la página. Otra parte viene de las opciones, y para eso alcanza con declarar cada opción con <code>.prop_put:N</code>, que guarda la clave y su valor directamente en la ficha:</p>
+
+<pre><code class="language-latex">\keys_define:nn { cancionero / canto / env }
+  {
+    autor       .prop_put:N = \l__cancionero_canto_env_properties_prop,
+    alternativo .prop_put:N = \l__cancionero_canto_env_properties_prop,
+    salmo       .prop_put:N = \l__cancionero_canto_env_properties_prop,
+    version     .prop_put:N = \l__cancionero_canto_env_properties_prop,
+    parte       .prop_put:N = \l__cancionero_canto_env_properties_prop,
+    % ...
+  }</code></pre>
+
+<p>Por último, si el canto está dentro de una sección o una subsección, se agregan sus nombres y sus números. Con la ficha completa, el entorno la guarda al final de una secuencia global, <code>\g_entradas_seq</code>, que va juntando todos los cantos del libro en el orden en que aparecen:</p>
+
+<pre><code class="language-latex">\prop_put_from_keyval:Ne \l__cancionero_canto_env_properties_prop
+  {
+    id              = { \int_use:N \g_entradas_id_int },
+    hypertarget-ref = { \int_use:N \l_hypertarget_ref_int },
+    canto           = { \int_use:N \g_canto_canto_numero_int },
+    nombre          = {#1},
+    pagina          = { \thepage }
+  }
+\keys_set:nn { cancionero / canto / env } {#2}
+% ... sección y subsección en curso ...
+\seq_gput_right:Nf \g_entradas_seq
+  { \prop_to_keyval:N \l__cancionero_canto_env_properties_prop }</code></pre>
+
+<p>Notemos que lo que entra en la secuencia no es la <code>prop</code> sino su transcripción como texto, <code>{id}= {2}, {canto}= {2}, …</code>. Los elementos de una secuencia son listas de <em>tokens</em>, y una lista de propiedades no se puede guardar dentro de otra estructura. Por eso cada ficha se pasa a texto con <code>\prop_to_keyval:N</code> al guardarla y se vuelve a armar con <code>\prop_set_from_keyval:Nn</code> cada vez que hay que leerla.</p>
+
+<figure><img src="figura-2.png" alt="A la izquierda, el código del canto Abran las puertas y la ficha que se arma al abrir el entorno, con las claves coloreadas según su origen: el entorno, las opciones del canto o la sección en curso. A la derecha, la secuencia g_entradas_seq como una pila de tiras, con marcas de nivel en gris y fichas de cantos en blanco; la ficha del canto 2 está resaltada" loading="lazy"></figure>
+
+<p>Las secciones y las subsecciones también dejan una entrada en la misma secuencia, más corta, con una clave <code>es-nivel</code> que vale 1 o 2:</p>
+
+<pre><code class="language-latex">\seq_gput_right:Ne \g_entradas_seq
+  {
+    es-nivel = {1}, seccion = {#1}, pagina = {\thepage},
+    hypertarget-ref = { \int_use:N \l_hypertarget_ref_int }
+  }</code></pre>
+
+<p>Así, la secuencia guarda el libro entero en una sola fila: una marca de sección, sus cantos, otra marca, y así hasta el final. Los salmos tienen su propio entorno, <code>salmo</code>, que deja una ficha con <code>nombre = {Salmo}</code> y el número del salmo en la clave <code>salmo</code>; si el salmo está dividido, la clave <code>parte</code> dice cuál es.</p>
+
+<p>Hay dos números que conviene no confundir. El <code>id</code> identifica a la entrada y es único. El <code>hypertarget-ref</code> es el nombre del ancla (<code>\hypertarget</code>) que el entorno pone junto al título, y es lo que permite que cada línea de los índices sea un enlace al canto. Más adelante vamos a ver entradas que tienen un <code>id</code> propio pero comparten el ancla con otra, porque llevan al mismo canto.</p>
+
+<p>Los índices van al final del libro, de modo que cuando LaTeX llega a ellos la secuencia ya tiene todos los cantos. Ahí, <code>\ProcesarEntradasDesdeProyecto</code> prepara las tres listas ordenadas y, de paso, las escribe en archivos de texto, una entrada por renglón. Con <code>\RecuperarEntradasDesdeArchivo</code> se pueden leer de vuelta y componer los índices sin compilar el libro (así salió la primera figura de esta entrada, con los índices en una sola columna).</p>
+
+<h2>Ordenar en castellano</h2>
+
+<p>Para ordenar, expl3 tiene <code>\seq_sort:Nn</code>, que recibe un código de comparación: dados dos elementos, <code>##1</code> y <code>##2</code>, el código tiene que responder <code>\sort_return_same:</code> si están en el orden correcto o <code>\sort_return_swapped:</code> si hay que darlos vuelta. Para comparar dos títulos podemos usar <code>\str_compare:nNnTF</code>, que compara las cadenas carácter por carácter según su código Unicode. El problema es que, con los títulos tal cual, ese orden no sirve: la «Á» (U+00C1) y la «¡» (U+00A1) tienen códigos mayores que cualquier letra sin tilde, y un título que empiece con alguna de ellas termina al final de la lista.</p>
+
+<p>La solución es comparar una clave en lugar del título. La clave se obtiene pasando el título a minúsculas, borrando los signos de apertura, las comas y el acento escrito como <code>\'</code>, y reemplazando cada vocal con tilde o diéresis por la vocal sola:</p>
+
+<pre><code class="language-latex">\cs_set:Nn \tl_set_entradas_preprocesar_nombre:N
+  {
+    \tl_set:Nf #1 { \text_lowercase:n {#1} }
+    \regex_replace_case_all:nN
+      {
+        {[\c{'},¡¿]}{}
+        {[áÁä]}{a} {[éÉë]}{e} {[íÍï]}{i} {[óÓö]}{o} {[úÚü]}{u}
+      } #1
+  }</code></pre>
+
+<p>Así, «¡Ábrenos la mesa!» se compara como <code>abrenos la mesa!</code> y queda entre «Abran las puertas» y «Agua que despierta», que es donde la buscaría cualquiera. El espacio tiene un código menor que el de las letras, de modo que las palabras cortas van primero: «A la luz» va antes que «Abran». La ñ queda como está en la clave y, por su código, se ordena después de la z.</p>
+
+<p>Con los salmos hay un detalle más. Todos se llaman «Salmo», así que sus claves empatan, y en ese caso el código de comparación mira el número de la clave <code>salmo</code> y lo compara como entero. Si los comparáramos como texto, el 100 iría antes que el 22 y el 9, porque «1» es menor que «2» y que «9». Cuando también empatan los números (las partes A y B de un mismo salmo), el código devuelve <code>\sort_return_same:</code>, y como el ordenamiento de expl3 es estable, las partes quedan en el orden en que aparecen en el libro.</p>
+
+<pre><code class="language-latex">\seq_gsort:Nn #1
+  {
+    \prop_set_from_keyval:Nn \l_tmpa_prop {##1}
+    \prop_set_from_keyval:Nn \l_tmpb_prop {##2}
+    % ... \l_tmpa_tl y \l_tmpb_tl: las claves de los dos nombres
+    \str_compare:fNfTF { \l_tmpa_tl } &gt; { \l_tmpb_tl }
+      { \sort_return_swapped: }
+      {
+        \str_compare:fNfTF { \l_tmpa_tl } &lt; { \l_tmpb_tl }
+          { \sort_return_same: }
+          {
+            % claves iguales: si son salmos, decide el número
+            \tl_if_eq:enTF { \l_tmpa_tl } { salmo }
+              {
+                \int_compare:nNnTF
+                  { \prop_item:Nn \l_tmpa_prop { salmo } } &gt;
+                  { \prop_item:Nn \l_tmpb_prop { salmo } }
+                  { \sort_return_swapped: }
+                  { \sort_return_same: }
+              }
+              { \sort_return_same: }
+          }
+      }
+  }</code></pre>
+
+<figure><img src="figura-3.png" alt="Dos paneles. En el de títulos, una columna ordenada por código de carácter, con ¡Ábrenos la mesa! al final, se une con líneas a la columna ordenada por clave, donde ese título pasa al segundo lugar; al lado de cada título figura su clave. En el de salmos, el orden como texto (100, 118 A, 118 B, 22, 9) se une con el orden por número (9, 22, 100, 118 A, 118 B)" loading="lazy"></figure>
+
+<p>Una vez ordenados, los salmos recuperan su nombre completo: a «Salmo» se le agrega el número y, si tiene parte, una letra (<code>\int_to_Alph:n</code> convierte el 1 en A y el 2 en B).</p>
+
+<h2>El índice temático</h2>
+
+<p>El índice temático respeta el orden del libro en las secciones y ordena por título los cantos de cada una. Como las marcas de nivel están en la misma secuencia que los cantos, alcanza con recorrerla una vez. Los cantos se van juntando en un grupo hasta que aparece una marca; en ese momento el grupo se ordena, se agrega a la lista final después de la marca anterior y se empieza un grupo nuevo:</p>
+
+<pre><code class="language-latex">\seq_map_variable:NNn \g_entradas_seq \variable
+  {
+    \prop_set_from_keyval:Ne \l_tmpa_prop { \variable }
+    \prop_if_in:NnTF \l_tmpa_prop { es-nivel }
+      {
+        % se cierra el grupo anterior: marca, cantos ordenados
+        \tl_if_empty:NF \l_indice_tematico_nivel_anterior_tl
+          { \seq_gput_right:Ne \l_indice_tematico_final_seq { \l_indice_tematico_nivel_anterior_tl } }
+        \entradas_indice_ordenar_por_nombre_salmo_y_parte:N \l_indice_tematico_local_seq
+        \seq_gconcat:NNN \l_indice_tematico_final_seq
+          \l_indice_tematico_final_seq \l_indice_tematico_local_seq
+        \seq_gclear:N \l_indice_tematico_local_seq
+        \tl_set_eq:NN \l_indice_tematico_nivel_anterior_tl \variable
+      }
+      { \seq_put_right:Ne \l_indice_tematico_local_seq { \variable } }
+  }
+% al terminar, queda el último grupo, que se cierra igual</code></pre>
+
+<p>Las subsecciones dejan marcas de nivel 2, así que funcionan igual que las secciones: cada una cierra su propio grupo, y los cantos de «Bautismo» no se mezclan con los de «Matrimonio».</p>
+
+<figure><img src="figura-4.png" alt="A la izquierda, la secuencia del cancionero de juguete en el orden del libro, con llaves que marcan los grupos de cantos entre marcas de nivel. A la derecha, el índice temático. Las líneas que unen cada canto con su nueva posición muestran que las secciones no se mueven y que dentro de Entrada el canto 1 pasa al último lugar" loading="lazy"></figure>
+
+<p>Como el número de cada canto es el de su posición en el libro, el índice temático también sirve para revisar el libro. Si los cantos de una sección están en orden alfabético, sus números crecen de arriba hacia abajo; si un número aparece fuera de su lugar, como el 1 de la figura, hay un canto mal ubicado. Así lo usamos al pasar los cantos del cancionero anterior.</p>
+
+<h2>El índice alfabético</h2>
+
+<p>En el índice alfabético, un canto puede aparecer más de una vez. Si tiene un nombre alternativo (el que usa la gente cuando no recuerda el título), se lo busca por los dos nombres. Si el canto es una versión de un salmo, también se lo puede buscar como «Salmo 99» entre los demás salmos. Por eso el primer paso es recorrer la secuencia, descartar las marcas de nivel y, por cada canto con alguna de esas claves, agregar una copia de su ficha con el nombre cambiado:</p>
+
+<pre><code class="language-latex">\prop_if_in:NnT \l_tmpa_prop { alternativo }
+  {
+    \group_begin:
+      \prop_put:Nnf \l_tmpa_prop { nombre }
+        { \prop_item:Nn \l_tmpa_prop { alternativo } }
+      \prop_remove:Nn \l_tmpa_prop { alternativo }
+      \prop_put:Nnf \l_tmpa_prop { es-alternativo }
+        { \prop_item:Nn \l_tmpa_prop { id } }
+      \int_gincr:N \g_entradas_id_int
+      \prop_put:Nnf \l_tmpa_prop { id } { \int_use:N \g_entradas_id_int }
+      \seq_gput_right:Nf #1 { \prop_to_keyval:N \l_tmpa_prop }
+    \group_end:
+  }</code></pre>
+
+<p>La copia recibe un <code>id</code> nuevo y una clave <code>es-alternativo</code> con el <code>id</code> del original, pero conserva el número del canto, la página y el <code>hypertarget-ref</code>: en el índice lleva al mismo lugar. Con los salmos pasa lo mismo, con la clave <code>es-canto</code>, que guarda el título del canto. El <code>\group_begin:</code> y el <code>\group_end:</code> hacen que los cambios en la ficha sean locales, de modo que al salir del grupo la ficha vuelve a ser la del canto original y puede pasar por el control siguiente.</p>
+
+<p>Después se ordena con la misma comparación de antes y se insertan las letras. Para eso se recorre la lista ordenada y se mira la primera letra de la clave de cada nombre: cuando cambia, se agrega una entrada <code>{letra} = {A}</code> antes del canto. Como la letra sale de la clave, «¡Ábrenos la mesa!» queda bajo la A, sin una sección aparte para los signos.</p>
+
+<figure><img src="figura-5.png" alt="Tres fichas a la izquierda: Abran las puertas con un nombre alternativo, Pan partido y Toda la tierra canta con salmo 99. Las flechas las llevan al índice alfabético de la derecha, donde Abran las puertas aparece bajo la A y, en cursiva, Llegó la fiesta bajo la L, con la clave es-alternativo; Toda la tierra canta aparece bajo la T y como Salmo 99 bajo la S, con la clave es-canto. Las letras de cada grupo se insertan cuando cambia la inicial" loading="lazy"></figure>
+
+<p>Al componer el índice, las entradas con <code>es-alternativo</code> van en cursiva. En el índice temático y en el de autores, en cambio, el nombre alternativo aparece entre paréntesis después del título, porque ahí cada canto figura una sola vez.</p>
+
+<h2>El índice por autor</h2>
+
+<p>Los autores se cargan aparte, con un identificador, y en los cantos se los nombra por ese identificador precedido de <code>@</code>. Cada autor tiene tres formas de su nombre: la completa, la corta y la que va en el índice:</p>
+
+<pre><code class="language-latex">\nuevoAutor{
+  id              = {FuenteRA},
+  nombre-completo = {Rosa Ana de la Fuente},
+  nombre-corto    = {R. A. de la Fuente},
+  nombre-indice   = {-&lt;de la&gt; Fuente, R. A.}
+}</code></pre>
+
+<p>Lo que está entre <code>-&lt;</code> y <code>&gt;</code> es una partícula: se muestra en el índice pero no cuenta para ordenar, de modo que «de la Fuente» va con la F y «Hna. Clara», con la C. La clave de un autor sale de su <code>nombre-indice</code> con dos expresiones regulares más, que borran las iniciales seguidas de un espacio y la partícula con su marca, y después pasa por la misma normalización que los títulos. Para el encabezado se usa otra expresión regular, que deja la partícula y borra solo la marca:</p>
+
+<pre><code class="language-latex">% clave para ordenar
+\regex_replace_case_all:nN { {([A-Z]\.)\s}{} {-&lt;(.*?)&gt;}{} } #1
+% encabezado del índice
+\regex_replace_case_all:nN { {-&lt;(.*?)&gt;}{\1} } #1</code></pre>
+
+<figure><img src="figura-6.png" alt="A la izquierda, una tabla con el nombre-indice de seis autores inventados, su clave para ordenar y su encabezado en el índice; las partículas -&lt;Hna.&gt; y -&lt;de la&gt; están en naranja. A la derecha, el canto Caminamos juntos, con dos autores, aparece recuadrado bajo FERRARO, L. y bajo QUIROGA, M." loading="lazy"></figure>
+
+<p>Para armar el índice se parte de la lista alfabética, ya ordenada, y se quedan solo las entradas que tienen autor y que no son copias (ni <code>es-alternativo</code> ni <code>es-canto</code>). La clave <code>autor</code> puede tener varios identificadores separados por comas, así que se la lee como una <code>clist</code> y se juntan todos en una secuencia de autores, sin repetidos (<code>\seq_remove_duplicates:N</code>), que se ordena por la clave del nombre. Después, para cada autor, se agrega su encabezado y se recorre la lista de cantos tomando los que lo nombran. Como esa lista ya estaba en orden alfabético, los cantos de cada autor salen ordenados sin volver a ordenarlos, y un canto con dos autores aparece una vez bajo cada uno.</p>
+
+<h2>Tres cajas por línea</h2>
+
+<p>Queda componer cada línea. El caso fácil es el de un título corto: el número, el título, los puntos y la página, todo en un renglón. El difícil es el de un título que no entra en uno. Ahí queremos que el número quede a la altura del primer renglón, que el segundo tenga una sangría para que se vea que continúa el anterior y que los puntos y la página queden en el último. Para lograrlo, cada línea se arma con tres cajas.</p>
+
+<p>La primera es el número, en una <code>\hbox</code> de 2 em de ancho. La tercera es la página, en otra <code>\hbox</code> de su ancho natural. La del medio es el título: una caja vertical cuyo ancho es lo que sobra de la columna, con el texto alineado a la izquierda, una sangría colgante de 1 em y los puntos guía al final:</p>
+
+<pre><code class="language-latex">\hbox_set:Nf \l_indice_canto_pagina_box { \l_indice_canto_pagina_tl }
+\dim_set:Nn \g_indice_tematico_nombre_pagina_width_dim
+  { \linewidth - \c_indice_numero_ancho_dim - \box_wd:N \l_indice_canto_pagina_box }
+
+\tl_set:Nn \l_tmpa_tl
+  {
+    \hangindent 1em \hangafter 1
+    \hsize \g_indice_tematico_nombre_pagina_width_dim
+    \raggedright
+    \l_indice_canto_nombre_tl  % y, si corresponde, el nombre alternativo
+    \hspace*{0pt} \dotfill_min:n { 0.75em }
+  }
+
+\vbox_set_top:Nn \l_indice_canto_nombre_box { \l_tmpa_tl }  % una \vtop
+\vbox_set:Nn \l_tmpa_box { \l_tmpa_tl }                     % una \vbox
+
+\dim_set:Nn \l_indice_tematico_pagina_offset_ht
+  { \box_ht:N \l_tmpa_box - \box_ht:N \l_indice_canto_nombre_box }
+
+\hbox_set_to_wd:Nnn \l_tmpa_box { \linewidth }
+  {
+    \box_use:N \l_indice_canto_numero_box
+    \box_use:N \l_indice_canto_nombre_box
+    \box_move_down:nn { \l_indice_tematico_pagina_offset_ht }
+      { \box_use:N \l_indice_canto_pagina_box }
+  }
+\box_set_dp:Nn \l_tmpa_box { \l_indice_tematico_pagina_offset_ht }</code></pre>
+
+<p>El título se compone dos veces con el mismo contenido. Una caja vertical puede tener la línea base de su primer renglón (<code>\vtop</code>) o la del último (<code>\vbox</code>). La <code>\vtop</code> es la que va en la línea, y como su línea base es la del primer renglón, queda alineada con el número. La <code>\vbox</code> se usa solo para medir. Su alto llega hasta el último renglón, y el alto de la <code>\vtop</code> llega solo hasta el primero, así que la diferencia entre los dos es la distancia entre la primera línea base y la última. Esa es la distancia que se baja la caja de la página con <code>\box_move_down:nn</code>, para que el número de página quede sobre el último renglón, a continuación de los puntos. Al final, a la caja entera se le fija esa misma profundidad, de modo que la entrada siguiente se apoye debajo del último renglón y no del primero.</p>
+
+<figure><img src="figura-7.png" alt="Una línea del índice ampliada, con el título Dos caminos, un camino (Lo que Dios unió) partido en dos renglones. Recuadros azules marcan la caja del número, de 2 em, y la caja del título, cuyo ancho es el de la columna menos 2 em y menos el ancho del número de página; un recuadro naranja marca la caja de la página, bajada hasta el último renglón. Se indican la línea base de la caja, la del último renglón, la sangría colgante de 1 em y el desplazamiento vertical, que es el alto de la vbox menos el de la vtop" loading="lazy"></figure>
+
+<p>Los puntos guía los pone <code>\dotfill_min:n</code>, que es un pegamento con <em>leaders</em>: un espacio que, en lugar de quedar vacío, se rellena repitiendo una cajita con un punto de 0,44 em de ancho.</p>
+
+<pre><code class="language-latex">\cs_set:Nn \dotfill_min:n
+  {
+    \leavevmode
+    \cleaders \hbox to .44em { \hss . \hss } \hskip #1 plus 1fill
+    \kern 0pt
+  }</code></pre>
+
+<p>El pegamento tiene un largo natural de 0,75 em y se estira todo lo necesario. Ese largo natural es un mínimo: si la última palabra del título y 0,75 em de puntos no entran en el renglón, TeX pasa la palabra al renglón siguiente, y la página nunca queda pegada al texto. El <code>\hspace*{0pt}</code> que va antes evita que TeX corte justo antes de los puntos, porque un pegamento al comienzo de un renglón se descarta y nos quedaríamos sin ellos; y el <code>\kern 0pt</code> del final los protege del paso en el que TeX, al terminar un párrafo, borra el pegamento con el que termina. En la figura, el título no entra en un renglón: «unió)» pasa al segundo y los puntos completan lo que queda hasta la página.</p>
+
+<p>La caja completa se envuelve en un <code>\hyperlink</code> al ancla del canto, así que en el PDF toda la línea es un enlace. Las demás líneas de los índices (las secciones en negrita, las subsecciones en mayúsculas, los autores, las letras) son más simples: van con una sangría de 2 em, para quedar alineadas con los títulos, y terminan con <code>\nobreak</code>, para que un encabezado no quede solo al pie de una columna. Cada índice se compone en dos columnas con <code>multicol</code>, separadas por un filete de 0,4 pt.</p>
+
+<h2>Lo que queda en disco</h2>
+
+<p>Además de los archivos de texto con las tres listas, el cancionero puede exportar su base de cantos. Con <code>\ExportarEntradasCSV</code> en el preámbulo, al terminar la compilación se escribe un archivo con la fecha del día en el nombre (por ejemplo, <code>base-de-cantos 2025.1.27.csv</code>) y una fila por canto o salmo: número, nombre, número de salmo, página, autor, nombre alternativo, aclaración, sección y subsección. Sale de recorrer la misma secuencia de fichas que usan los índices.</p>
