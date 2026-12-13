@@ -1,0 +1,105 @@
+---
+title: "El tendido: cuánta tela hace falta para una camisa"
+description: "Acomodar las piezas de un molde sobre la tela es un problema de empaquetamiento, de los que no tienen un algoritmo eficiente conocido. Comparamos dos heurísticas en Julia, probamos diez mil órdenes al azar y miramos la distribución de lo que se gasta."
+pubDate: 2026-12-04
+tags: ["Costura", "Estadística", "Julia"]
+---
+<p>Antes de cortar una prenda hay que decidir dónde va cada pieza del molde sobre la tela. En la jerga de la confección, eso se llama <i>tendido</i> (o <i>marcada</i>, en la industria), y de esa decisión depende cuánta tela hay que comprar. Las reglas son pocas, pero no se negocian. Cada pieza tiene una línea de hilo dibujada, que tiene que quedar paralela al orillo de la tela, así que las piezas se pueden girar media vuelta pero no un cuarto de vuelta. Las piezas no se pueden superponer, y todas tienen que entrar en el ancho de la tela. Dentro de esas reglas, el objetivo es usar el menor largo de tela posible.</p>
+
+<p>Planteado así, parece un rompecabezas de los que se resuelven con un poco de paciencia en el piso del living. En esta entrada vamos a ver que se trata de un problema bastante más difícil de lo que parece, y que la estadística tiene algo para decir sobre cómo encararlo.</p>
+
+<h2 id="un-problema-dificil">Un problema difícil</h2>
+
+<p>En la versión más simple, cada pieza se reemplaza por el rectángulo que la envuelve, y la pregunta es: dados unos rectángulos y una franja de ancho \(W\), ¿cuál es el menor largo \(L\) en el que entran todos sin superponerse ni girar? Es el <i>problema de empaquetamiento en franja</i> (<i>strip packing</i>), y aun con rectángulos es NP-difícil. Es decir, no se conoce ningún algoritmo que lo resuelva de manera exacta en un tiempo razonable para cualquier cantidad de piezas, y se sospecha fuertemente que no existe.</p>
+
+<p>Lo que sí hay son cotas y heurísticas. La cota más sencilla es la del área: como las piezas no se superponen, el área de la tela usada tiene que ser al menos la suma \(A\) de las áreas de las piezas, y por lo tanto</p>
+
+\[ L \geq \frac{A}{W}. \]
+
+<p>Para tener un ejemplo concreto, vamos a usar las piezas de una camisa, cada una aproximada por su rectángulo, sobre una tela abierta de 150 cm de ancho. Las medidas son aproximadas, de una camisa de talle mediano, y para simplificar no dejamos separación entre piezas.</p>
+
+<pre><code class="language-julia">using Random, Statistics
+
+# Rectángulos que envuelven cada pieza de una camisa, en cm: (ancho, largo).
+# El largo va paralelo al orillo, así que las piezas no se pueden girar 90°.
+piezas = [
+    fill((32, 80), 2);   # delanteros
+    [(58, 78)];          # espalda, abierta
+    fill((46, 64), 2);   # mangas
+    fill((50, 14), 2);   # canesú, doble
+    fill((44, 9), 2);    # cuello
+    fill((44, 6), 2);    # pie de cuello
+    fill((26, 8), 4);    # puños
+    fill((6, 18), 2);    # tapetas de manga
+    [(15, 16)]           # bolsillo
+]
+W = 150
+cota = sum(a * l for (a, l) in piezas) / W   # 130.266...</code></pre>
+
+<p>Ningún tendido de estas piezas puede usar menos de 130,3 cm de tela. Esa cota, en general, no se alcanza: haría falta que las piezas encajaran sin dejar ningún hueco.</p>
+
+<h2 id="dos-heuristicas">Dos heurísticas</h2>
+
+<p>La primera heurística es la de los <i>estantes</i>, y es la que uno aplicaría casi sin pensar. Se ordenan las piezas de la más larga a la más corta y se van ubicando en estantes: franjas que atraviesan la tela de orillo a orillo. Cada pieza va en el primer estante donde todavía queda lugar, y si no entra en ninguno, se abre un estante nuevo a continuación del último. Para esta heurística se sabe, desde un trabajo de Coffman, Garey, Johnson y Tarjan de 1980, que el largo que usa nunca supera 1,7 veces el óptimo, más el largo de la pieza más larga.</p>
+
+<p>La segunda es la del <i>horizonte</i>. Dividimos el ancho de la tela en franjas de un centímetro y anotamos hasta dónde está ocupada cada una. Cada pieza, a medida que llega, se ubica en la posición donde queda más cerca del comienzo de la tela, apoyada sobre lo que ya está puesto.</p>
+
+<pre><code class="language-julia"># Estantes: de la más larga a la más corta, cada pieza en el primer estante donde entra
+function estantes(piezas, W)
+    orden = sort(piezas, by = last, rev = true)
+    inicio, alto, ocupado = Int[], Int[], Int[]
+    pos = NTuple{4, Int}[]
+    for (a, l) in orden
+        i = findfirst(k -> ocupado[k] + a ≤ W, eachindex(ocupado))
+        if i === nothing
+            push!(inicio, isempty(inicio) ? 0 : inicio[end] + alto[end])
+            push!(alto, l); push!(ocupado, 0)
+            i = length(inicio)
+        end
+        push!(pos, (ocupado[i], inicio[i], a, l))
+        ocupado[i] += a
+    end
+    inicio[end] + alto[end], pos
+end
+
+# Horizonte: cada pieza va donde queda más cerca del comienzo de la tela
+function horizonte(piezas, W)
+    h = zeros(Int, W)                      # hasta dónde está usada cada franja de 1 cm
+    pos = NTuple{4, Int}[]
+    for (a, l) in piezas
+        y, x = minimum((maximum(h[x:x+a-1]), x) for x in 1:W-a+1)
+        h[x:x+a-1] .= y + l
+        push!(pos, (x - 1, y, a, l))
+    end
+    maximum(h), pos
+end
+
+estantes(piezas, W)[1]                                    # 172
+horizonte(sort(piezas, by = last, rev = true), W)[1]      # 170</code></pre>
+
+<p>Las dos heurísticas dan resultados parecidos: 172 y 170 cm, unos 40 cm por encima de la cota. Con la tela usada, el aprovechamiento (el área de las piezas sobre el área de tela) ronda el 76 %.</p>
+
+<h2 id="diez-mil-ordenes-al-azar">Diez mil órdenes al azar</h2>
+
+<p>La heurística del horizonte tiene una particularidad: el resultado depende del orden en que llegan las piezas. Ordenarlas de la más larga a la más corta es una elección razonable, pero nada garantiza que sea la mejor. Una forma sencilla de explorar otras opciones es probar órdenes al azar y quedarnos con el que menos tela use. Es una búsqueda aleatoria, la más simple de todas, y de paso nos permite ver cómo se distribuyen los largos.</p>
+
+<pre><code class="language-julia">rng = Xoshiro(2026)
+largos = [horizonte(shuffle(rng, piezas), W)[1] for _ in 1:10_000]
+
+extrema(largos)                      # (148, 253)
+median(largos)                       # 183.0
+count(==(minimum(largos)), largos)   # 2</code></pre>
+
+<figure><img src="figura-2.png" alt="Histograma de los largos de tela que usa la heurística del horizonte en diez mil órdenes al azar, con la cota de área en 130 cm, la heurística de estantes en 172 cm y el mejor resultado en 148 cm" loading="lazy"></figure>
+
+<p>La distribución es bastante asimétrica, con una cola larga hacia la derecha: hay órdenes muy malos, que llegan a usar más de dos metros y medio de tela, porque las piezas grandes quedan para el final y ya no tienen dónde ir. La mediana, 183 cm, es peor que las dos heurísticas con las piezas ordenadas. Pero en el otro extremo aparecen unos pocos órdenes muy buenos: el mejor usa 148 cm, 22 cm menos que el horizonte con las piezas ordenadas. Solo 2 de los 10 000 órdenes llegaron a ese valor, así que con cien intentos lo más probable habría sido no encontrarlo.</p>
+
+<figure><img src="figura-1.png" alt="Dos tendidos de la misma camisa sobre una tela de 150 cm: el de estantes usa 172 cm y deja un hueco grande; el mejor de diez mil órdenes al azar usa 148 cm" loading="lazy"></figure>
+
+<p>Comparando los dos tendidos se ve de dónde sale la diferencia. El de estantes deja un hueco grande en el segundo estante: ese estante tiene el largo de las mangas, 64 cm, pero comparte el ancho con un canesú de apenas 14 cm de largo, y lo que queda a continuación del canesú no se usa. El mejor tendido aleatorio cubre casi todo el ancho de la tela con piezas grandes y deja las chicas para el final, donde entran una al lado de la otra. Con 148 cm de tela, el aprovechamiento sube al 88 %.</p>
+
+<h2 id="lo-que-falta">Lo que falta</h2>
+
+<p>Este modelo deja afuera varias cosas que, en la práctica, importan mucho. Las piezas reales no son rectángulos: un delantero tiene la curva del escote y la de la sisa, y una manga tiene la copa, así que dos piezas pueden encastrarse donde sus rectángulos se superponen. Eso permite tendidos más cortos que los que vimos, pero también vuelve el problema bastante más difícil de programar. Además, muchas piezas se cortan con la tela doblada al medio, apoyadas contra el doblez, y en la industria se tienden muchas prendas a la vez, en varios talles, lo que ofrece muchas más combinaciones para llenar huecos.</p>
+
+<p>Los programas profesionales de tendido trabajan con las formas reales de las piezas y combinan heurísticas como estas con métodos de búsqueda local, que van mejorando una solución de a poco. Para una sola camisa, la conclusión es más modesta: vale la pena probar varios órdenes antes de comprar la tela. A mano, sobre el piso, lo que suele funcionar es acomodar primero las piezas grandes y dejar las chicas para los huecos, que es una versión de la heurística de los estantes... con la ventaja de que quien acomoda puede encastrar las curvas.</p>

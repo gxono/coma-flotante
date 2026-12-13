@@ -1,0 +1,85 @@
+---
+title: "La soga alrededor de la cintura"
+description: "El acertijo de la soga que rodea la Tierra explica por qué una falda circular gana más de seis centímetros de ruedo por cada centímetro de largo, sea cual sea la cintura."
+pubDate: 2026-10-09
+tags: ["Geometría", "Costura", "Julia"]
+---
+<p>Hay un acertijo clásico que suele desconcertar a cualquiera que lo escucha por primera vez. Supongamos que atamos una soga alrededor de la Tierra, bien ajustada sobre el ecuador. Después le agregamos un metro y la levantamos de manera pareja, de modo que quede flotando a la misma altura en toda la vuelta. ¿Cuánto espacio queda entre la soga y el suelo? La intuición dice que un metro repartido en cuarenta mil kilómetros no debería notarse. Sin embargo, la respuesta es unos 16 centímetros, suficiente para que pase un gato.</p>
+
+<p>La cuenta es corta. Si la soga ajustada mide \(C = 2\pi r\) y le agregamos \(e\), el nuevo radio cumple \(C + e = 2\pi (r + \Delta r)\), y despejando,</p>
+
+\[ \Delta r = \frac{e}{2\pi}. \]
+
+<p>El radio de la Tierra no aparece por ningún lado. Un metro más de soga separa 16 centímetros del ecuador de una naranja o de la cintura de una persona. En esta entrada vamos a ver que esa misma cuenta, leída al revés, gobierna una de las prendas más simples de cortar: la falda circular.</p>
+
+<h2 id="una-falda-es-un-pedazo-de-corona">Una falda es un pedazo de corona</h2>
+
+<p>Si extendemos una falda circular sobre la mesa, lo que vemos es un pedazo de corona circular: la cintura es el arco de adentro, de radio \(r\), y el ruedo es el arco de afuera, de radio \(R = r + \ell\), donde \(\ell\) es el largo de la falda. Lo que distingue una falda de otra es el <i>vuelo</i>, es decir, qué parte del círculo ocupa. Puede ser el círculo completo, tres cuartos, la mitad o un cuarto.</p>
+
+<p>Si la falda ocupa un ángulo \(\theta\), medido en radianes, el arco de la cintura mide \(\theta r\), y ese arco tiene que medir exactamente lo que mide la cintura \(W\) de quien la va a usar. Por lo tanto,</p>
+
+\[ r = \frac{W}{\theta}. \]
+
+<p>Para el círculo completo, \(\theta = 2\pi\) y \(r = W/2\pi\); para el medio círculo, \(r = W/\pi\). Cuanto menos vuelo tiene la falda, más grande es el radio de la cintura. Ahora bien, el ruedo mide</p>
+
+\[ \theta R = \theta (r + \ell) = W + \theta \ell. \]
+
+<p>Esta fórmula es el acertijo de la soga: cada centímetro que la falda baja agrega \(\theta\) centímetros al contorno, y la cintura solo aporta un término fijo. En el círculo completo son \(2\pi \approx 6{,}28\) cm de ruedo por cada centímetro de largo, para cualquier talle. Veamos qué da con una cintura de 72 cm y una falda de 55 cm de largo.</p>
+
+<pre><code class="language-julia">function falda(W, ℓ; vuelo = 1)
+    θ = 2π * vuelo      # ángulo que ocupa la falda extendida
+    r = W / θ           # radio de la cintura
+    (; r, ruedo = W + θ * ℓ)
+end
+
+for vuelo in (1, 3/4, 1/2, 1/4)
+    f = falda(72, 55; vuelo)
+    println(rpad(vuelo, 6), round.((f.r, f.ruedo), digits = 1))
+end
+# 1     (11.5, 417.6)
+# 0.75  (15.3, 331.2)
+# 0.5   (22.9, 244.8)
+# 0.25  (45.8, 158.4)</code></pre>
+
+<figure><img src="figura-1.png" alt="Cuatro faldas extendidas con la misma cintura de 72 cm y el mismo largo: círculo completo, tres cuartos, medio círculo y un cuarto" loading="lazy"></figure>
+
+<p>La falda de círculo completo tiene más de cuatro metros de ruedo con una cintura de apenas 72 cm. En el otro extremo, la de un cuarto de círculo tiene un radio de cintura de casi 46 cm, y su cintura ya casi no se curva.</p>
+
+<h2 id="pasar-por-la-cadera">Pasar por la cadera</h2>
+
+<p>Una falda circular no lleva pinzas, así que la tela tiene que alcanzar, por su sola forma, para rodear la cadera. La misma cuenta del ruedo vale a cualquier altura: a una distancia \(d\) por debajo de la cintura, el contorno de la falda es \(W + \theta d\). Si la parte más ancha de la cadera está a \(d\) centímetros de la cintura y mide \(C\), y le damos unos 4 cm de holgura para poder movernos, el vuelo tiene que cumplir</p>
+
+\[ W + \theta d \geq C + 4 \quad \Longrightarrow \quad \theta \geq \frac{C + 4 - W}{d}. \]
+
+<p>Con una cadera de 98 cm ubicada 20 cm más abajo de la cintura, hace falta \(\theta \geq 30/20 = 1{,}5\) radianes, que es un 24 % del círculo. Las cuatro faldas pasan, aunque la de un cuarto de círculo lo hace bastante justa.</p>
+
+<figure><img src="figura-2.png" alt="Contorno de la falda en función de la distancia a la cintura, para los cuatro vuelos, con el punto de la cadera más la holgura" loading="lazy"></figure>
+
+<p>Por debajo de ese 24 %, la prenda deja de ser una falda circular. Se convierte en una falda evasé, que necesita pinzas o costados entallados para poder pasar por la cadera.</p>
+
+<h2 id="la-formula-de-steiner">La fórmula de Steiner</h2>
+
+<p>Una cintura no es un círculo, y el contorno de un torso tampoco. Por suerte, el acertijo de la soga sigue funcionando con cualquier curva cerrada y convexa. Si \(L\) es el largo de la curva y trazamos su paralela a una distancia \(\delta\) hacia afuera, el largo de la paralela es</p>
+
+\[ L(\delta) = L + 2\pi \delta. \]
+
+<p>Es la fórmula de Steiner, y la idea detrás es sencilla: en los tramos rectos, la paralela mide lo mismo que la curva; en las partes curvas, la paralela recorre arcos un poco más grandes, y los ángulos de todos esos arcos suman una vuelta completa, \(2\pi\). La forma de la curva no importa, siempre que sea convexa.</p>
+
+<p>Esto tiene una lectura práctica cuando se trata de la holgura de una prenda. Una camisa con 12 cm de holgura en el contorno del pecho deja, en promedio, \(12/2\pi \approx 1{,}9\) cm entre la tela y el cuerpo, en cualquier talle. Y un centímetro de error al medir el contorno de la cintura mueve esa separación en apenas \(1/2\pi \approx 1{,}6\) mm. Por eso los contornos toleran algo de error al medir. Los largos (el talle, el largo de brazo) no tienen esa ventaja: un centímetro de error en un largo es un centímetro en la prenda.</p>
+
+<h2 id="el-ruedo-que-sobra">El ruedo que sobra</h2>
+
+<p>Queda un último detalle, que también sale de la soga. Para terminar la falda hay que hacerle un dobladillo: doblar el borde del ruedo hacia adentro una altura \(h\) y coserlo. El borde cortado estaba sobre el arco de radio \(R + h\) (la tela que se agrega para el dobladillo) y, al doblarlo, tiene que apoyarse sobre el arco de radio \(R - h\). La diferencia de largos es</p>
+
+\[ \theta (R + h) - \theta (R - h) = 2 h \theta, \]
+
+<p>y es tela que sobra y que hay que repartir de alguna manera. Otra vez el radio desaparece de la cuenta.</p>
+
+<pre><code class="language-julia">sobra(h, θ) = 2h * θ
+
+sobra(4, 2π)    # 50.26548245743669
+sobra(0.6, 2π)  # 7.5398223686155035</code></pre>
+
+<p>Un dobladillo de 4 cm, como el de una falda recta, deja medio metro de tela sobrante en el ruedo de la falda de círculo completo, que no hay forma de esconder sin frunces. Uno de 6 mm deja 7,5 cm repartidos en más de cuatro metros de borde, menos de un 2 %, que la tela absorbe sin que se note. Por eso las faldas circulares llevan siempre un dobladillo angosto, a veces de apenas unos milímetros.</p>
+
+<p>Las curvas paralelas, que en esta entrada aparecieron de casualidad, son en realidad una de las herramientas centrales del dibujo de moldes. Todo margen de costura es la paralela de una curva, y cuando la curva es cóncava pasan cosas bastante más raras que una soga flotando sobre el ecuador.</p>

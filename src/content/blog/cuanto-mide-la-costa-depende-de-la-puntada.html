@@ -1,0 +1,108 @@
+---
+title: "¿Cuánto mide la costa? Depende de la puntada"
+description: "Una fila de puntadas sobre una curva es el compás con el que Richardson midió costas. En una curva suave, el largo bordado casi no depende de la puntada; en una costa fractal, crece sin parar. Estimamos la dimensión fractal con una regresión en Julia."
+pubDate: 2026-11-24
+tags: ["Geometría", "Costura", "Estadística", "Julia"]
+---
+<p>Toda puntada de bordado es un segmento recto. Cuando se borda una curva, lo que queda sobre la tela es en realidad una poligonal inscripta en ella, y que la curva se vea redonda depende de qué tan cerca quede cada segmento de la curva original. En esta entrada vamos a ver que esa pregunta tan concreta, cuánto se aparta una puntada de la línea dibujada, está emparentada con una de las ideas más conocidas de la geometría del siglo XX: la dimensión fractal.</p>
+
+<h2 id="la-flecha-de-una-puntada">La flecha de una puntada</h2>
+
+<p>Empecemos por una curva suave, un arco de circunferencia de radio \(R\). Una puntada de largo \(s\) es una cuerda de ese arco, y la distancia máxima entre la cuerda y el arco, que se llama <i>flecha</i>, sale de aplicar el teorema de Pitágoras:</p>
+
+\[ \delta = R - \sqrt{R^2 - \frac{s^2}{4}} \approx \frac{s^2}{8R}. \]
+
+<p>La aproximación vale cuando la puntada es chica comparada con el radio, que es lo habitual. Notemos que la flecha crece con el cuadrado del largo de la puntada: si la puntada se reduce a la mitad, la flecha se reduce a la cuarta parte. Si aceptamos que la puntada se separe de la curva como mucho 0,2 mm, más o menos la mitad del grosor de un hilo de bordar fino, alrededor de una moneda de 9 mm de radio podemos usar puntadas de hasta \(\sqrt{8 \cdot 9 \cdot 0{,}2} \approx 3{,}8\) mm. Esa es la razón práctica por la que, antes de llegar a una curva cerrada, conviene acortar la puntada.</p>
+
+<p>En una curva suave, además, el largo total de la poligonal se acerca muy rápido al largo de la curva. Ahora bien, ¿qué pasa si en vez de una moneda queremos bordar el contorno de una costa en un mapa?</p>
+
+<h2 id="la-paradoja-de-richardson">La paradoja de Richardson</h2>
+
+<p>Lewis Fry Richardson fue un meteorólogo y matemático inglés que, entre muchas otras cosas, se interesó por la relación entre la longitud de las fronteras de dos países y la probabilidad de que entraran en guerra. Al recopilar datos se encontró con un problema: las longitudes publicadas no coincidían. España y Portugal, por ejemplo, informaban largos distintos para su frontera común: 987 km según España y 1214 km según Portugal.</p>
+
+<p>La explicación que encontró es que el largo de una costa o de una frontera depende de la escala con que se mide. Si recorremos el mapa con un compás de apertura \(s\), contando los pasos, un compás corto entra en bahías y cabos que uno largo saltea, y el largo medido aumenta cuando \(s\) disminuye. Richardson observó que, para muchas costas, ese aumento seguía una ley de potencia,</p>
+
+\[ L(s) \propto s^{1 - D}, \]
+
+<p>con un exponente \(D\) característico de cada costa. Sus resultados se publicaron en 1961, después de su muerte, y en 1967 Benoit Mandelbrot los usó en un artículo de título memorable, <i>How long is the coast of Britain?</i>, para proponer que \(D\) era una dimensión. Una curva suave tiene \(D = 1\), y su largo no depende de \(s\); la costa oeste de Gran Bretaña, según los datos de Richardson, tiene \(D \approx 1{,}25\).</p>
+
+<p>Una fila de puntadas de largo fijo es exactamente el compás de Richardson. Cada puntada empieza donde terminó la anterior y termina en el primer punto de la curva que está a distancia \(s\).</p>
+
+<h2 id="una-costa-de-mentira">Una costa de mentira</h2>
+
+<p>Para poner a prueba la idea necesitamos una costa. Vamos a fabricarla con una variante al azar de la curva de Koch: empezamos con un segmento, lo dividimos en tres partes y reemplazamos la del medio por las dos patas de un triángulo equilátero, con el pico para un lado o para el otro según una moneda. Después repetimos lo mismo con cada uno de los cuatro tramos nuevos, y así sucesivamente. Con siete repeticiones, la curva tiene 16 384 tramos y un aspecto bastante convincente de costa. La curva de Koch tiene, además, una ventaja: su dimensión se conoce exactamente. En cada paso, cada tramo se cambia por cuatro tramos tres veces más cortos, y eso da \(D = \log 4 / \log 3 \approx 1{,}2619\).</p>
+
+<pre><code class="language-julia">using LinearAlgebra, Random
+
+# Curva de Koch al azar: cada tramo se cambia por cuatro, con el pico de un lado o del otro
+function costa(largo, niveles; rng = Xoshiro(1961))
+    pts = [[0.0, 0.0], [largo, 0.0]]
+    for _ in 1:niveles
+        nuevos = [pts[1]]
+        for k in 1:length(pts)-1
+            p, q = pts[k], pts[k+1]
+            v = (q - p) / 3
+            lado = rand(rng, (-1, 1))
+            pico = p + 1.5v + lado * sqrt(3) / 2 * [-v[2], v[1]]
+            append!(nuevos, [p + v, pico, p + 2v, q])
+        end
+        pts = nuevos
+    end
+    pts
+end
+
+# Recorre la curva con un compás de apertura s y devuelve las puntadas
+function bordar(pts, s)
+    p = pts[1]; k = 1; puntadas = [p]
+    while k < length(pts)
+        a, b = pts[k], pts[k+1]
+        if norm(b - p) < s
+            k += 1                        # el tramo entero queda dentro del compás
+        else
+            d, f = b - a, a - p           # punto del tramo a distancia s de p
+            A, B, C = d ⋅ d, 2f ⋅ d, f ⋅ f - s^2
+            p = a + (-B + sqrt(B^2 - 4A * C)) / 2A * d
+            push!(puntadas, p)
+        end
+    end
+    push!(puntadas, pts[end])
+end
+
+largo_bordado(pts, s) = (q = bordar(pts, s); sum(norm(q[i+1] - q[i]) for i in 1:length(q)-1))
+
+c = costa(200, 7)          # 20 cm de costa, en mm
+for s in (16, 8, 4, 2, 1)
+    println("puntada de $s mm: ", round(largo_bordado(c, s) / 10, digits = 1), " cm")
+end
+# puntada de 16 mm: 28.4 cm
+# puntada de 8 mm: 34.2 cm
+# puntada de 4 mm: 50.4 cm
+# puntada de 2 mm: 51.2 cm
+# puntada de 1 mm: 61.4 cm</code></pre>
+
+<p>La costa mide 20 cm de punta a punta. Bordada con puntadas de 16 mm, el hilo recorre 28,4 cm; con puntadas de 1 mm, más del doble. Cada vez que achicamos la puntada, el bordado entra en bahías que antes salteaba.</p>
+
+<figure><img src="figura-1.png" alt="La misma costa fractal bordada con puntadas de 8 mm, que mide 34,2 cm, y con puntadas de 2 mm, que mide 51,2 cm" loading="lazy"></figure>
+
+<h2 id="la-dimension-con-una-regresion">La dimensión con una regresión</h2>
+
+<p>Si \(L(s) \propto s^{1-D}\), al tomar logaritmos queda una recta:</p>
+
+\[ \log L(s) = \text{constante} + (1 - D) \log s. \]
+
+<p>Así que podemos estimar \(D\) midiendo la costa con muchos largos de puntada y ajustando una recta de mínimos cuadrados a los puntos \((\log s, \log L)\). La pendiente de esa recta es \(1 - D\). Hagamos lo mismo con un círculo de 5 cm de radio, para comparar.</p>
+
+<pre><code class="language-julia">using Statistics
+pendiente(x, y) = cov(x, y) / var(x)
+
+s = exp.(range(log(1), log(20), length = 25))      # de 1 a 20 mm
+círculo = [[50cos(t), 50sin(t)] for t in range(0, 2π, length = 20_001)]
+
+1 - pendiente(log.(s), log.([largo_bordado(c, x) for x in s]))         # 1.2616...
+1 - pendiente(log.(s), log.([largo_bordado(círculo, x) for x in s]))   # 1.0015...</code></pre>
+
+<figure><img src="figura-2.png" alt="Largo bordado en función del largo de puntada en escala logarítmica: los puntos de la costa se alinean sobre una recta inclinada y los del círculo sobre una recta horizontal" loading="lazy"></figure>
+
+<p>Para la costa, la estimación es 1,262, prácticamente el valor teórico. Para el círculo da 1,002: su largo bordado pasa de 31,4 cm con puntadas de 1 mm a 31,2 cm con puntadas de 2 cm, y la diferencia se explica completamente por la flecha. Los puntos de la costa, en cambio, están bastante dispersos alrededor de la recta. Eso se debe a que la costa tiene detalles en escalas bien definidas (cada nivel de la construcción es tres veces más chico que el anterior), y según cómo caiga el largo de puntada respecto de esas escalas, el compás entra o no en una bahía. Con 25 largos de puntada, esas oscilaciones se compensan y la pendiente queda bien estimada.</p>
+
+<p>Hay una diferencia importante entre nuestra costa y una de verdad. La nuestra se construyó con siete niveles de detalle, así que por debajo de unas décimas de milímetro es una poligonal común, y si siguiéramos achicando la puntada su largo dejaría de crecer. Una costa real sigue teniendo detalle mucho más abajo, hasta las piedras y los granos de arena. Para el bordado, de todos modos, la conclusión práctica es la misma: en un contorno irregular, el largo de puntada decide cuánto detalle del dibujo llega a la tela... y cuánto hilo hay que comprar.</p>

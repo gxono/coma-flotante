@@ -1,0 +1,100 @@
+---
+title: "Chebyshev y el corte de la ropa"
+description: "En 1878, Pafnuti Chebyshev habló sobre el corte de la ropa. Su modelo de la tela como una red de hilos que no se estiran explica el bies y muestra hasta dónde una tela plana puede cubrir una superficie curva. Lo simulamos en Julia sobre media esfera."
+pubDate: 2026-10-27
+tags: ["Geometría", "Costura", "Julia"]
+---
+<p>El nombre de Pafnuti Chebyshev aparece en los cursos de estadística por su desigualdad, en los de análisis numérico por sus polinomios y en los de teoría de números por sus trabajos sobre la distribución de los primos. Lo que casi nunca se menciona es que, en agosto de 1878, en el congreso de la Asociación Francesa para el Avance de las Ciencias reunido en París, presentó una comunicación con un título inesperado: <i>Sur la coupe des vêtements</i>, es decir, «Sobre el corte de la ropa».</p>
+
+<p>La pregunta que le interesaba es una que cualquiera que haya forrado una pelota con un pañuelo conoce de manera intuitiva: ¿cómo hace una tela plana para cubrir una superficie curva? En esta entrada vamos a ver el modelo que propuso, por qué explica el comportamiento de la tela al bies y qué pasa cuando intentamos cubrir media esfera con él.</p>
+
+<h2 id="hilos-que-no-se-estiran">Hilos que no se estiran</h2>
+
+<p>Una tela tejida está hecha de dos familias de hilos que se cruzan: el hilo (o urdimbre), que corre a lo largo de la pieza, y la trama, que la atraviesa. Chebyshev modeló la tela como una red con dos supuestos. El primero es que los hilos no se estiran: el tramo de hilo entre dos cruces sucesivos mide siempre lo mismo. El segundo es que, en cada cruce, los hilos pueden girar uno respecto del otro, como las varillas de una tijera.</p>
+
+<p>Con esos supuestos, cada celda de la red es un rombo de lado fijo \(a\), y lo único que puede cambiar es el ángulo \(\varphi\) entre el hilo y la trama. Las diagonales del rombo miden</p>
+
+\[ d_1 = 2a \cos\frac{\varphi}{2}, \qquad d_2 = 2a \sin\frac{\varphi}{2}. \]
+
+<p>Con la tela en reposo, \(\varphi = 90^\circ\) y las dos diagonales miden \(a\sqrt{2}\). Si tiramos en la dirección de una diagonal, el ángulo se cierra: \(d_1\) crece y \(d_2\) se achica, sin que ningún hilo cambie de largo.</p>
+
+<figure><img src="figura-1.png" alt="Cuatro rombos de lado 1 con ángulos de 90, 70, 50 y 30 grados, con sus diagonales" loading="lazy"></figure>
+
+<p>Esa es la explicación del bies. Si tiramos de una tela en la dirección del hilo o de la trama, estamos tirando de hilos que no se estiran, y la tela casi no cede. Si tiramos en diagonal, a 45°, estamos cerrando los rombos, y la tela cede muchísimo. Con un ángulo de 30° entre los hilos, la diagonal larga creció un 37 % y la corta se redujo a menos de la mitad. Por eso las tiras que se usan para terminar escotes y bordes curvos se cortan al bies: son las únicas que pueden seguir una curva sin arrugarse.</p>
+
+<h2 id="la-red-sobre-una-esfera">La red sobre una esfera</h2>
+
+<p>Ahora bien, ¿qué pasa si apoyamos una red así sobre una superficie curva? Hoy, a una red de dos familias de curvas que forman celdas de lados iguales sobre una superficie se la llama <i>red de Chebyshev</i>, y construirla es más fácil de lo que parece. Si conocemos dos hilos que se cruzan, uno de cada familia, el resto queda determinado: cada nuevo cruce tiene que estar sobre la superficie y a distancia \(a\) de los dos cruces vecinos ya ubicados, el de abajo y el de la izquierda. Son tres condiciones para tres coordenadas, y salvo por una elección entre dos soluciones, la respuesta es única.</p>
+
+<p>Pongámoslo a prueba con media esfera de radio 1, como si quisiéramos forrar la mitad de una pelota. Los dos hilos de partida van por el polo, sobre dos meridianos perpendiculares, y los cruces están separados por \(a = 0{,}05\).</p>
+
+<pre><code class="language-julia">using LinearAlgebra
+
+# El punto de la esfera de radio 1 que está a distancia a de p y de q.
+# De las dos soluciones, nos quedamos con la que se aleja de v, el cruce anterior.
+function cruce(p, q, v, a)
+    c = 1 - a^2 / 2                   # x⋅p = x⋅q = c
+    x₀ = c / (1 + p ⋅ q) * (p + q)
+    n = p × q
+    γ = sqrt((1 - x₀ ⋅ x₀) / (n ⋅ n))
+    x₁, x₂ = x₀ + γ * n, x₀ - γ * n
+    norm(x₁ - v) > norm(x₂ - v) ? x₁ : x₂
+end
+
+function red(a, n)
+    t = 2asin(a / 2)                  # ángulo que abarca una cuerda de largo a
+    P = Matrix{Vector{Float64}}(undef, n + 1, n + 1)
+    for i in 0:n
+        P[i+1, 1] = [sin(i * t), 0, cos(i * t)]   # un hilo, sobre un meridiano
+        P[1, i+1] = [0, sin(i * t), cos(i * t)]   # la trama, sobre el meridiano perpendicular
+    end
+    for i in 2:n+1, j in 2:n+1
+        P[i, j] = cruce(P[i-1, j], P[i, j-1], P[i-1, j-1], a)
+    end
+    P
+end
+
+a = 0.05
+P = red(a, 20)
+ω(i, j) = acosd((P[i+1, j] - P[i, j]) ⋅ (P[i, j+1] - P[i, j]) / a^2)
+
+for k in (1, 6, 11, 16, 20)
+    println("altura ", round(P[k, k][3], digits = 2), "   ángulo ", round(ω(k, k), digits = 1), "°")
+end
+# altura 1.0   ángulo 90.0°
+# altura 0.94   ángulo 85.7°
+# altura 0.74   ángulo 74.3°
+# altura 0.41   ángulo 56.3°
+# altura 0.06   ángulo 38.1°</code></pre>
+
+<p>Recorrimos la diagonal de la red, desde el polo (altura 1) hasta casi el ecuador (altura 0). En el polo, los hilos se cruzan en ángulo recto; a medida que bajamos, el ángulo se va cerrando, y cerca del ecuador los hilos se cruzan a 38°. La tela tuvo que deformarse cada vez más para seguir a la esfera.</p>
+
+<figure><img src="figura-2.png" alt="La red de Chebyshev sobre media esfera vista desde arriba, coloreada según el ángulo entre los hilos, más cerrado cerca del ecuador sobre las diagonales" loading="lazy"></figure>
+
+<p>Vista desde arriba, la red tiene dos franjas claras sobre los hilos de partida, donde la tela está casi sin deformar, y cuatro zonas oscuras sobre las diagonales, donde los rombos están muy cerrados. Una tela de verdad no puede cerrar sus rombos indefinidamente: en algún momento los hilos se traban unos con otros, y a partir de ahí la tela ya no puede seguir a la superficie sin arrugarse.</p>
+
+<h2 id="la-cuenta-de-hazzidakis">La cuenta de Hazzidakis</h2>
+
+<p>Que el ángulo se cierre de esta manera no es casual, y la explicación llegó apenas un año después de la comunicación de Chebyshev. En 1879, el matemático griego Joannis Hazzidakis demostró que, en una red de Chebyshev, la deformación de los ángulos está atada a la curvatura de la superficie. Si llamamos \(\omega\) al ángulo entre los hilos y tomamos una región de la red con esquinas \(A\), \(B\), \(C\) y \(D\) (en ese orden, con \(A\) opuesta a \(C\)), la curvatura total encerrada es</p>
+
+\[ \iint K \, dA = \omega_B + \omega_D - \omega_A - \omega_C. \]
+
+<p>En una esfera de radio 1, la curvatura vale 1 en todos lados, y la curvatura total de una región es simplemente su área. Podemos comprobar la fórmula con nuestra red, calculando el área de cada celda como dos triángulos esféricos.</p>
+
+<pre><code class="language-julia"># Área de un triángulo esférico (fórmula de Van Oosterom y Strackee)
+E(x, y, z) = 2atan(abs(x ⋅ (y × z)), 1 + x ⋅ y + y ⋅ z + z ⋅ x)
+área(m) = sum(E(P[i, j], P[i+1, j], P[i+1, j+1]) + E(P[i, j], P[i+1, j+1], P[i, j+1]) for i in 1:m, j in 1:m)
+
+for m in (5, 10, 15)
+    pérdida = ω(m+1, 1) + ω(1, m+1) - ω(1, 1) - ω(m+1, m+1)
+    println(round(área(m), digits = 3), "   ", round(deg2rad(pérdida), digits = 3))
+end
+# 0.063   0.062
+# 0.249   0.249
+# 0.553   0.551</code></pre>
+
+<p>Las dos columnas coinciden, salvo por las diferencias que vienen de usar celdas de tamaño finito. La lectura de la fórmula es la siguiente: sobre los hilos de partida, el ángulo se mantiene cerca de 90°, así que todo el ángulo que se pierde en la esquina opuesta al polo es exactamente el área que la red ya cubrió. Un cuarto de la media esfera tiene área \(\pi/2\), que son justo 90°. Para cubrirlo entero, los hilos tendrían que llegar a la esquina con un ángulo de 0°, completamente aplastados uno contra otro, algo que ninguna tela puede hacer.</p>
+
+<p>Por eso la ropa no se hace solo estirando la tela. Cuando la curvatura que hay que cubrir es mucha, como en el busto, los hombros o la cadera, se recurre a las pinzas: se corta una cuña de tela y se cose, y la tela forma un cono que concentra la curvatura en su punta. Las pinzas tienen su propia matemática, que dejaremos para otra entrada.</p>
+
+<p>Las redes de Chebyshev siguen vivas fuera de la costura. Los <i>gridshells</i>, cubiertas hechas con una grilla de listones de madera que se arma en el piso y después se levanta hasta darle forma de cúpula, son redes de Chebyshev a escala de edificio. El más conocido es la Multihalle de Mannheim, de Frei Otto, de 1975. Los listones tampoco se estiran: solo giran en los cruces, igual que los hilos que imaginó Chebyshev para cortar un traje.</p>
