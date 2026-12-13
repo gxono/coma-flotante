@@ -41,22 +41,6 @@ mean(puestos[1, :] .&lt;= 10)                  # 0.13</code></pre>
 
 <p>El gráfico siguiente resume la simulación. Para cada escuela, ordenada por su puesto verdadero, el punto marca la mediana de sus puestos y la barra, el intervalo donde cayó el 90&nbsp;% de las veces.</p>
 
-<pre><code class="language-julia">using CairoMakie
-
-real = 21 .- (1:20)
-med = [median(puestos[i, :]) for i in 1:20]
-lo = [quantile(puestos[i, :], 0.05) for i in 1:20]
-hi = [quantile(puestos[i, :], 0.95) for i in 1:20]
-
-fig = Figure(size = (700, 450))
-ax = Axis(fig[1, 1], xlabel = "Puesto verdadero", ylabel = "Puesto en el ranking",
-    xticks = 1:20, yticks = 1:20, yreversed = true)
-rangebars!(ax, real, lo, hi, color = :gray, whiskerwidth = 6, label = "90 % de los años")
-scatter!(ax, real, med, label = "Mediana")
-lines!(ax, [1, 20], [1, 20], color = :black, linestyle = :dash, label = "Ranking perfecto")
-Legend(fig[2, 1], ax, orientation = :horizontal, framevisible = false)
-fig</code></pre>
-
 <figure><img src="figura-1.png" alt="Mediana e intervalo del 90 % del puesto de cada escuela según su puesto verdadero" loading="lazy"></figure>
 
 <p>Las barras son enormes. Esto pasa porque la incertidumbre del promedio de cada escuela, \(15/\sqrt{30} \approx 2{,}7\) puntos, es mucho mayor que la distancia entre dos escuelas consecutivas, \(6/19 \approx 0{,}3\) puntos. Con escuelas tan parecidas, buena parte del orden del ranking se debe al azar.</p>

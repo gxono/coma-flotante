@@ -38,7 +38,7 @@ varianza_poblacional = var(poblacion)
 @info "Varianza poblacional: $varianza_poblacional"
 end</code></pre>
 
-<p>En este experimento, la población simulada tiene varianza verdadera igual a 1, pero la varianza muestral de la población generada, <code>varianza_poblacional</code>, resulta ser aproximadamente 1.004. Este será el valor de referencia frente al cual compararemos las varianzas de las muestras.</p>
+<p>En este experimento, la población simulada tiene varianza verdadera igual a 1, pero la varianza muestral de la población generada, <code>varianza_poblacional</code>, resulta ser aproximadamente 0.989. Este será el valor de referencia frente al cual compararemos las varianzas de las muestras.</p>
 <p>A continuación, generamos muchas muestras de la población y calculamos su varianza. Para ello usamos una comprensión de listas en Julia, que nos permite repetir una misma instrucción varias veces y devolver el resultado en un vector.</p>
 
 <pre><code class="language-julia">begin
@@ -58,7 +58,7 @@ end</code></pre>
 
 <figure><img src="figura-1.png" alt="Figura 1" loading="lazy"></figure>
 
-<p>En el histograma observamos que las varianzas muestrales se concentran alrededor de 1.004. La línea vertical marca el valor de la varianza poblacional. Esto ilustra que, si bien cada varianza muestral es aleatoria, en promedio se ubican alrededor de la verdadera varianza de la población.</p>
+<p>En el histograma observamos que las varianzas muestrales se concentran alrededor de 0.989. La línea vertical marca el valor de la varianza poblacional. Esto ilustra que, si bien cada varianza muestral es aleatoria, en promedio se ubican alrededor de la verdadera varianza de la población.</p>
 <p>Ahora queremos analizar cómo se comporta el promedio de las varianzas muestrales a medida que aumentamos la cantidad de muestras consideradas. Para ello construimos lo que llamaremos una <em>varianza progresiva</em>.</p>
 <p>El vector <code>varianza_progresiva</code> se define de la siguiente manera:</p>
 <ul>
@@ -86,7 +86,7 @@ end</code></pre>
 
 <figure><img src="figura-2.png" alt="Figura 2" loading="lazy"></figure>
 
-<p>En el gráfico se aprecia que la varianza progresiva comienza con cierta variabilidad, pero se va estabilizando en torno al valor 1.004 a medida que aumenta el número de muestras consideradas. Esto ilustra empíricamente que:</p>
+<p>En el gráfico se aprecia que la varianza progresiva comienza con cierta variabilidad, pero se va estabilizando en torno al valor 0.989 a medida que aumenta el número de muestras consideradas. Esto ilustra empíricamente que:</p>
 <ol>
 <li><p>La varianza muestral se distribuye alrededor de la varianza poblacional (no presenta sesgo sistemático).</p>
 </li>

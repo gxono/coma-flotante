@@ -61,19 +61,6 @@ mean(last.(res) .∈ Ref(chicas))   # 0.63 (la tasa más baja)</code></pre>
 
 <p>Si graficamos cada tasa contra la población, con una banda que marque cuánto se espera que varíe la tasa solo por azar, se obtiene lo que en epidemiología se llama un <i>gráfico de embudo</i>.</p>
 
-<pre><code class="language-julia">using CairoMakie
-
-fig = Figure(size = (700, 400))
-ax = Axis(fig[1, 1], xscale = log10,
-    xlabel = "Población (escala logarítmica)", ylabel = "Casos cada 100 000 habitantes")
-grilla = exp10.(range(5.2, 7.3, length = 200))
-banda = 1.96 .* sqrt.(p ./ grilla) .* 100_000
-band!(ax, grilla, 3 .- banda, 3 .+ banda, color = (:gray, 0.25), label = "Variación esperada por azar (95 %)")
-hlines!(ax, 3, color = :black, linestyle = :dash, label = "Tasa real")
-scatter!(ax, n, tasas, label = "Jurisdicciones")
-axislegend(ax, position = :rt)
-fig</code></pre>
-
 <figure><img src="figura-1.png" alt="Gráfico de embudo de las tasas simuladas según la población" loading="lazy"></figure>
 
 <p>La boca del embudo está del lado de las poblaciones chicas: allí una tasa puede estar lejos de 3 sin que eso signifique nada. A la derecha, la provincia de Buenos Aires, con más de diecisiete millones de habitantes, queda casi pegada a la línea. Un gráfico de este tipo permite separar lo llamativo de lo realmente anómalo: un punto fuera de la banda merece atención (aunque con veinticuatro puntos y una banda del 95&nbsp;% es esperable que alguno quede afuera de vez en cuando), uno dentro de la banda no dice nada, por más alto o más bajo que esté en el ranking.</p>

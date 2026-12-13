@@ -29,16 +29,6 @@ cor(promedio[contratados], desempeno[contratados])     # 0.12</code></pre>
 
 <p>Dentro de la empresa, la correlación cae a 0,12. Quien mire a su alrededor verá a colegas con 9,5 que rinden menos que otros con 8,6, y concluirá, con razón, que <i>dentro de la empresa</i> el promedio dice poco. El error está en extender esa conclusión a todos los egresados.</p>
 
-<pre><code class="language-julia">using CairoMakie
-
-fig = Figure(size = (700, 400))
-ax = Axis(fig[1, 1], xlabel = "Promedio de la carrera", ylabel = "Desempeño en el trabajo")
-scatter!(ax, promedio[.!contratados], desempeno[.!contratados], color = (:gray, 0.4), markersize = 5, label = "No contratados")
-scatter!(ax, promedio[contratados], desempeno[contratados], color = :darkorange, markersize = 6, label = "Contratados")
-vlines!(ax, 8.5, color = :black, linestyle = :dash)
-axislegend(ax, position = :lt)
-fig</code></pre>
-
 <figure><img src="figura-1.png" alt="Promedio y desempeño de los egresados, con los contratados destacados" loading="lazy"></figure>
 
 <p>El gráfico muestra lo que pasó. La nube completa tiene una tendencia creciente, pero la empresa solo ve la franja naranja, donde los promedios van de 8,5 a 10. En un rango tan angosto, las diferencias de promedio son chicas y quedan tapadas por todo lo demás que influye en el desempeño. Este fenómeno se conoce como <i>restricción de rango</i>, y es una de las razones por las que tantas veces se escucha que el promedio, el puntaje de un examen de ingreso o cualquier otra medida «no predice nada»: quien lo dice suele estar mirando solo a los que ya pasaron el filtro.</p>

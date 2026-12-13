@@ -32,20 +32,6 @@ chicas = first.(orden[1:12])
 
 <p>El gráfico siguiente ordena las jurisdicciones de menor a mayor población y acumula, en el eje horizontal, la proporción de jurisdicciones y, en el vertical, la proporción de la población. Si todas tuvieran el mismo tamaño, los puntos quedarían sobre la diagonal.</p>
 
-<pre><code class="language-julia">using CairoMakie
-
-x = (0:24) ./ 24
-y = [0; cumsum(last.(orden))] ./ total
-
-fig = Figure(size = (700, 400))
-ax = Axis(fig[1, 1],
-    xlabel = "Proporción de jurisdicciones (de menor a mayor población)",
-    ylabel = "Proporción de la población")
-lines!(ax, [0, 1], [0, 1], color = :gray, linestyle = :dash, label = "Todas del mismo tamaño")
-scatterlines!(ax, x, y, label = "Censo 2022")
-axislegend(ax, position = :lt)
-fig</code></pre>
-
 <figure><img src="figura-1.png" alt="Proporción acumulada de la población según la proporción de jurisdicciones" loading="lazy"></figure>
 
 <p>Cuanto más se aleja la curva de la diagonal, más engañoso es contar jurisdicciones como si fueran personas. Esto no quiere decir que contar provincias esté siempre mal. Hay preguntas para las que la unidad correcta es la provincia: en el Senado, por ejemplo, cada provincia tiene tres bancas sin importar su población, porque lo que se representa allí son las provincias. El problema aparece cuando la pregunta es sobre personas y la respuesta se da en provincias.</p>

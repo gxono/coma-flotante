@@ -27,15 +27,6 @@ findall(p .&lt; 0.05)  # ninguna (la más chica dio 0.051)</code></pre>
 mean(significativas .&gt;= 1)  # 0.646
 mean(significativas)        # 1.01</code></pre>
 
-<pre><code class="language-julia">using CairoMakie
-
-fig = Figure(size = (700, 400))
-ax = Axis(fig[1, 1], xlabel = "Variables «significativas» en el estudio",
-    ylabel = "Proporción de estudios", xticks = 0:6)
-k = 0:6
-barplot!(ax, k, [mean(significativas .== i) for i in k])
-fig</code></pre>
-
 <figure><img src="figura-1.png" alt="Proporción de estudios simulados según la cantidad de variables significativas" loading="lazy"></figure>
 
 <p>Casi dos de cada tres estudios encuentran al menos un efecto «significativo» de una aplicación que no hace nada, y uno de cada cuatro encuentra dos o más. Si el equipo publica solo la variable que dio significativa («la meditación reduce la ansiedad»), el resultado es formalmente correcto y, a la vez, casi seguro falso. Este problema se conoce como <i>comparaciones múltiples</i>, y es un problema de validez interna: la conclusión no se sostiene ni siquiera para los datos del propio estudio. Hay correcciones para esto (la más simple, la de Bonferroni, consiste en dividir el umbral por la cantidad de pruebas), pero solo se pueden aplicar si sabemos cuántas pruebas se hicieron, y eso es justamente lo que no aparece en la nota del diario.</p>

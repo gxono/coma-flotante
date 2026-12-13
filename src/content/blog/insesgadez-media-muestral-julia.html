@@ -32,7 +32,7 @@ media_poblacional = mean(poblacion)
 @info "Media poblacional: $media_poblacional"
 end</code></pre>
 
-<p>En este experimento, la población simulada tiene media verdadera igual a 5, pero la media muestral de la población generada, <code>media_poblacional</code>, resulta ser aproximadamente 4.997. Este será el valor de referencia frente al cual compararemos las medias de las muestras.</p>
+<p>En este experimento, la población simulada tiene media verdadera igual a 5, pero la media muestral de la población generada, <code>media_poblacional</code>, resulta ser aproximadamente 4.990. Este será el valor de referencia frente al cual compararemos las medias de las muestras.</p>
 <p>A continuación, generamos muchas muestras de la población y calculamos su media. Para ello usamos una comprensión de listas en Julia, que nos permite repetir una misma instrucción varias veces y devolver el resultado en un vector.</p>
 
 <pre><code class="language-julia">begin
@@ -52,7 +52,7 @@ end</code></pre>
 
 <figure><img src="figura-1.png" alt="Figura 1" loading="lazy"></figure>
 
-<p>En el histograma observamos que las medias muestrales se concentran alrededor de 4.997. La línea vertical marca el valor de la media poblacional. Esto ilustra que, si bien cada media muestral es aleatoria, en promedio se ubican alrededor de la verdadera media de la población.</p>
+<p>En el histograma observamos que las medias muestrales se concentran alrededor de 4.990. La línea vertical marca el valor de la media poblacional. Esto ilustra que, si bien cada media muestral es aleatoria, en promedio se ubican alrededor de la verdadera media de la población.</p>
 <p>Ahora queremos analizar cómo se comporta el promedio de las medias muestrales a medida que aumentamos la cantidad de muestras consideradas. Para ello construimos lo que llamaremos una <em>media progresiva</em>.</p>
 <p>El vector <code>media_progresiva</code> se define de la siguiente manera:</p>
 <ul>
@@ -80,7 +80,7 @@ end</code></pre>
 
 <figure><img src="figura-2.png" alt="Figura 2" loading="lazy"></figure>
 
-<p>En el gráfico se aprecia que la media progresiva comienza con cierta variabilidad, pero se va estabilizando en torno al valor 4.997 a medida que aumenta el número de muestras consideradas. Esto ilustra empíricamente que:</p>
+<p>En el gráfico se aprecia que la media progresiva comienza con cierta variabilidad, pero se va estabilizando en torno al valor 4.990 a medida que aumenta el número de muestras consideradas. Esto ilustra empíricamente que:</p>
 <ol>
 <li><p>La media muestral se distribuye alrededor de la media poblacional (no presenta sesgo sistemático).</p>
 </li>
