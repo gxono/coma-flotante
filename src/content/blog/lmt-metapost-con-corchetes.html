@@ -1,0 +1,174 @@
+---
+title: "MetaPost con corchetes"
+description: "Las macros lmt_ de LuaMetaFun llevan a MetaPost la interfaz de clave y valor de ConTeXt y hacen las cuentas en Lua. Gráficos de funciones con lmt_function, muestreo adaptativo con lmt_samplefunction, isocuantas con lmt_contour y una macro propia para sumas de Riemann."
+pubDate: 2025-07-15
+tags: ["ConTeXt", "Lua"]
+---
+<p>En la <a href="../tres-lenguajes-y-un-motor/">entrada sobre el ecosistema de ConTeXt</a> mencioné al pasar que muchas de las macros nuevas de MetaFun tienen la interfaz en MetaPost y hacen el trabajo pesado en Lua. Son las macros <code>lmt_</code>, y su manual se llama <em>LuaMetaFun</em> (también <em>MetaFun XL</em>, por la extensión <code>.mpxl</code> de sus archivos). En esta entrada vamos a ver cuatro de ellas con ejemplos de cálculo y de economía, y al final vamos a escribir una propia.</p>
+
+<h2>Clave y valor</h2>
+
+<p>Una macro de MetaPost recibe sus argumentos por posición, como <code>draw lmt_function(0, 4, .01, ...)</code> si existiera de esa forma. Con tres argumentos se puede vivir; con veinte, hay que tener el manual abierto para saber cuál es cuál. Las macros <code>lmt_</code> reciben, en cambio, una lista de claves y valores entre corchetes, igual que los comandos <code>\setup...</code> de ConTeXt, y cada clave tiene un valor por defecto:</p>
+
+<pre><code class="language-metapost">draw lmt_function [
+  xmin = 0, xmax = 4,
+  code = "1/x",
+] ;</code></pre>
+
+<p>Esto fue posible gracias a un agregado de LuaMetaTeX: desde Lua se puede leer directamente lo que viene en el código de MetaPost (los <em>scanners</em>). Hans Hagen y Alan Braslau ya venían trabajando en código nuevo para MetaFun, y cuando los scanners estuvieron disponibles Hagen armó sobre ellos esta interfaz; la introducción del manual está firmada en agosto de 2021 «y después», porque se sigue ampliando, en buena parte junto con Mikael Sundqvist. Todo esto existe solo en LMTX, la versión de ConTeXt para LuaMetaTeX; en MkIV no está.</p>
+
+<p>Un detalle práctico antes de empezar: varias de estas macros, como <code>lmt_function</code> y <code>lmt_contour</code>, hacen cuentas que MetaPost no tolera bien con sus números por defecto (los <em>scaled</em>, enteros disfrazados de números con coma, que no pasan de 4096). Por eso el manual las usa con la instancia <code>doublefun</code>, que trabaja con números de doble precisión: <code>\startMPcode{doublefun}</code> o, para una figura suelta, <code>\startMPpage[instance=doublefun]</code>.</p>
+
+<h2>Una función escrita en Lua</h2>
+
+<p><code>lmt_function</code> dibuja el gráfico de una función con sus ejes. La función se escribe en Lua, en la clave <code>code</code>, y Lua la evalúa en cada punto; MetaPost solo recibe el trayecto. Con la lista <code>functions</code> se pueden dibujar varias a la vez, cada una con sus propias claves, que pisan a las generales. Como ejemplo, el área bajo \(1/x\) entre 1 y \(e\), que vale exactamente 1 (de ahí sale una de las definiciones del logaritmo natural):</p>
+
+<pre><code class="language-metapost">\startMPpage[instance=doublefun,offset=6pt]
+  draw lmt_function [
+    xmin = 0, xmax = 4, xstep = .01,
+    ymin = 0, ymax = 2,
+    sx = 2mm, xsmall = .25, xlarge = 1,
+    sy = 2mm, ysmall = .25, ylarge = 1,
+    xlabels = "yes", ylabels = "yes",
+    linewidth = .02mm, offset = .1mm,
+    functions = {
+      [ code = "1/x", xmin = 1, xmax = 2.718281828, close = true,
+        fillcolor = "lightgray" ],
+      [ code = "1/x", xmin = 0.5, drawcolor = "darkblue", drawsize = 2 ]
+    },
+    reverse = true
+  ] xsized 8cm ;
+\stopMPpage</code></pre>
+
+<figure><img src="figura-1.png" alt="Gráfico de la función 1 sobre x entre 0,5 y 4, en azul, con el área bajo la curva entre 1 y e sombreada en gris; ejes con marcas cada 0,25 y números enteros" loading="lazy"></figure>
+
+<p>La primera función tiene <code>close = true</code>, así que se rellena hasta el eje, y solo va de 1 a \(e\); la segunda dibuja la curva desde 0,5. <code>reverse = true</code> dibuja los ejes antes que las funciones, para que el relleno no tape las marcas. <code>xsmall</code> y <code>xlarge</code> son las distancias entre marcas chicas y grandes.</p>
+
+<p>Con las escalas hay que tener cuidado. El grosor de las líneas, el largo de las marcas y el tamaño de los números se calculan dividiendo por <code>sx</code> y <code>sy</code>, porque la macro está pensada para dibujar en unidades chicas (los ejemplos del manual usan 1 mm) y después agrandar la figura entera con <code>xsized</code>. Si se pone <code>sx = 2cm</code> y no se escala después, los números quedan microscópicos.</p>
+
+<h2>Los puntos donde hacen falta</h2>
+
+<p><code>lmt_function</code> evalúa la función en puntos equiespaciados, separados por <code>xstep</code>. Para la mayoría de las funciones alcanza, pero hay curvas que en una parte casi no cambian y en otra oscilan muy rápido. A comienzos de 2025 se agregó <code>lmt_samplefunction</code>, que elige los puntos de manera adaptativa: pone más donde la curva se dobla y menos donde es casi recta. A diferencia de <code>lmt_function</code>, devuelve un trayecto sin ejes, que podemos dibujar como queramos.</p>
+
+<p>Comparemos con \(\sin(1/x)\) entre 0,05 y 1. Primero pedimos la versión adaptativa, contamos cuántos puntos usó y después armamos, con la misma cantidad de puntos, una versión equiespaciada:</p>
+
+<pre><code class="language-metapost">\startMPpage[instance=doublefun,offset=6pt]
+  path p, q ; numeric n, x ;
+  p := lmt_samplefunction [
+    preamble = "local sin = math.sin",
+    code     = "return sin(1/x)",
+    xmin     = 0.05,
+    xmax     = 1,
+    ymin     = -1.2,
+    ymax     = 1.2,
+  ] ;
+  n := length p ;
+  q := for i = 0 upto n - 1 :
+         hide(x := 0.05 + i * 0.95 / n) (x, sind(180 / (pi * x))) --
+       endfor (1, sind(180 / pi)) ;
+  for c = q shifted (0, 3.4), p :
+    draw c xyscaled (8cm, 1.4cm)
+      withpen pencircle scaled 1pt withcolor darkblue ;
+    drawdot c xyscaled (8cm, 1.4cm)
+      withpen pencircle scaled 2.5pt withcolor darkred ;
+  endfor ;
+  label.urt(textext("\ss " & decimal (n + 1) & " puntos equiespaciados"), (0, 6.6cm)) ;
+  label.urt(textext("\ss " & decimal (n + 1) & " puntos de lmt\_samplefunction"), (0, 1.9cm)) ;
+\stopMPpage</code></pre>
+
+<figure><img src="figura-2.png" alt="Dos versiones del gráfico de seno de 1 sobre x con sus puntos marcados en rojo. Arriba, 65 puntos equiespaciados: a la izquierda la curva pierde una oscilación. Abajo, 65 puntos elegidos por lmt_samplefunction: se amontonan en las oscilaciones de la izquierda y en el mínimo, y se separan en la parte casi plana de la derecha" loading="lazy"></figure>
+
+<p>Los dos gráficos tienen 65 puntos. Los equiespaciados quedan amontonados en la parte derecha, donde la curva es casi plana, y en la izquierda son tan pocos que la curva pierde una oscilación entera. Los de <code>lmt_samplefunction</code> se concentran en las oscilaciones y en el mínimo. (En la versión equiespaciada usamos <code>sind</code>, el seno de MetaPost, que trabaja en grados; de ahí el \(180/\pi\).)</p>
+
+<p>La clave <code>preamble</code> se ejecuta antes de la función y sirve para traer lo que haga falta de las bibliotecas de Lua. Para curvas paramétricas o en polares está <code>lmt_parametricplot</code>, que se agregó al mismo tiempo y funciona de la misma manera.</p>
+
+<h2>Isocuantas</h2>
+
+<p><code>lmt_contour</code> dibuja curvas de nivel de una función de dos variables. Por dentro, Lua evalúa la función en una grilla y arma las curvas, entre otros métodos, con el algoritmo de <em>marching squares</em>. Probemos con una función de producción de Cobb-Douglas, \(Q = 10\,L^{0,6}K^{0,4}\), con el trabajo \(L\) en el eje horizontal y el capital \(K\) en el vertical. Sus curvas de nivel son las isocuantas: las combinaciones de trabajo y capital que producen la misma cantidad.</p>
+
+<pre><code class="language-metapost">\startMPpage[instance=doublefun,offset=6pt]
+  draw lmt_contour [
+    xmin = 0, xmax = 10, xstep = .05,
+    ymin = 0, ymax = 10, ystep = .05,
+    levels     = 6,
+    height     = 6cm,
+    function   = "10 * x^0.6 * y^0.4",
+    color      = "shade({1,1,1},{0,0,1/2})",
+    background = "bitmap",
+    foreground = "cell",
+    linewidth  = 1/2,
+    legend     = "x,y,z,label",
+    zformat    = "@0.0N",
+  ] ;
+\stopMPpage</code></pre>
+
+<figure><img src="figura-3.png" alt="Curvas de nivel de la función de producción 10 L a la 0,6 K a la 0,4 entre 0 y 10 en cada eje: franjas de azul cada vez más oscuro hacia la esquina superior derecha, separadas por isocuantas blancas con forma de hipérbola, y una leyenda con los valores 4, 17, 34, 50, 67, 83 y 95" loading="lazy"></figure>
+
+<p>El fondo es una imagen (<code>background = "bitmap"</code>) con colores indexados, que se comprime muy bien; también se puede pedir con formas cerradas (<code>shape</code>) o con bandas (<code>band</code>), y las líneas de arriba con tres métodos distintos. El color se calcula con <code>shade</code>, que interpola entre blanco y azul oscuro según el nivel. La clave <code>legend</code> elige qué se muestra alrededor; por defecto también aparecen el rango de cada variable y la fórmula de la función.</p>
+
+<p>Los números de la leyenda pueden desconcertar, porque no son los bordes de las franjas sino el valor medio de la función dentro de cada una. Se puede ver en el código, en <code>mlib-cnt.lmt</code>: la macro divide el rango de valores en partes iguales, asigna cada punto de la grilla a una franja y guarda el promedio. Por eso con <code>levels = 6</code> aparecen siete colores.</p>
+
+<h2>Una macro propia</h2>
+
+<p>El prefijo <code>lmt_</code> está reservado para las macros de ConTeXt, pero el mecanismo de claves y valores está disponible para cualquiera. Son tres pasos: <code>presetparameters</code> declara los parámetros con sus valores por defecto, <code>applyparameters</code> define la macro que los recibe y, dentro de la implementación, <code>getparameter</code> lee cada valor. Hagamos una para dibujar sumas de Riemann:</p>
+
+<pre><code class="language-metapost">\startMPdefinitions
+presetparameters "riemann" [
+  funcion = "x*x",
+  a       = 0,
+  b       = 1,
+  n       = 4,
+  regla   = "izquierda",  % izquierda, derecha o medio
+  sx      = 1cm,
+  sy      = 1cm,
+  color   = "lightgray",
+] ;
+
+def sumariemann = applyparameters "riemann" "do_sumariemann" enddef ;
+
+vardef do_sumariemann =
+  image (
+    pushparameters "riemann" ;
+      save a, b, n, h, t, x, f, r, s ; string f ; path r ; transform s ;
+      a := getparameter "a" ;
+      b := getparameter "b" ;
+      n := getparameter "n" ;
+      f := getparameter "funcion" ;
+      s := identity xyscaled (getparameter "sx", getparameter "sy") ;
+      h := (b - a) / n ;
+      t := if hasoption "regla" "derecha" : 1
+           elseif hasoption "regla" "medio" : 1/2
+           else : 0 fi ;
+      for i = 0 upto n - 1 :
+        x := a + (i + t) * h ;
+        r := unitsquare xyscaled (h, scantokens f) shifted (a + i * h, 0) ;
+        fill r transformed s withcolor getparameter "color" ;
+        draw r transformed s withcolor .5white ;
+      endfor ;
+      draw (for i = 0 upto 99 :
+              hide(x := a + i * (b - a) / 100) (x, scantokens f) ..
+            endfor hide(x := b) (x, scantokens f)) transformed s
+        withpen pencircle scaled 1.2pt withcolor darkblue ;
+      draw ((a, 0) -- (b, 0)) transformed s ;
+    popparameters ;
+  )
+enddef ;
+\stopMPdefinitions
+
+\startMPpage[offset=6pt]
+  numeric k ; k := 0 ;
+  for r = "izquierda", "medio", "derecha" :
+    draw sumariemann [ b = 2, n = 6, sx = 1.6cm, sy = .8cm, regla = r ]
+      shifted (k * 4cm, 0) ;
+    label.bot(textext("\ss " & r), (k * 4cm + 1.6cm, -4pt)) ;
+    k := k + 1 ;
+  endfor ;
+\stopMPpage</code></pre>
+
+<figure><img src="figura-4.png" alt="Tres veces la parábola x al cuadrado entre 0 y 2 con seis rectángulos grises debajo: con la regla izquierda los rectángulos quedan por debajo de la curva, con la del punto medio la curva corta cada rectángulo por la mitad de su borde superior y con la derecha quedan por encima" loading="lazy"></figure>
+
+<p>Notemos algunas cosas. <code>pushparameters</code> fija la categoría, para no tener que escribir <code>"riemann"</code> en cada <code>getparameter</code>, y <code>popparameters</code> la libera. La función llega como texto y se evalúa con <code>scantokens</code> después de darle un valor a <code>x</code>, así que en este caso la evalúa MetaPost y no Lua. <code>hasoption</code> compara una clave con una lista de opciones. Y la escala se aplica a cada trayecto, no a la imagen terminada: si escaláramos la imagen, con ella se escalaría también el grosor de los trazos.</p>
+
+<p>Con seis rectángulos, la suma por la izquierda da \(55/27 \approx 2{,}037\), la del punto medio \(71{,}5/27 \approx 2{,}648\) y la de la derecha \(91/27 \approx 3{,}370\), contra el valor exacto de la integral, \(8/3 \approx 2{,}667\). Para cambiar la función, el intervalo o la cantidad de rectángulos basta con tocar las claves, por ejemplo <code>sumariemann [ funcion = "sqrt(x)", n = 20 ]</code>.</p>
+
+<p>El manual de LuaMetaFun casi no explica cómo escribir estas macros: remite al código fuente de MetaFun, en especial a <code>mp-lmtx.mpxl</code>, y a una <a href="https://adityam.github.io/context-blog/post/new-metafun-interface/">entrada de Aditya Mahajan</a> que explica la interfaz con más detalle. En <code>mp-lmtx.mpxl</code> están, además, todos los <code>presetparameters</code> con sus valores por defecto, así que ahí se puede consultar qué hace cada clave.</p>
