@@ -2,6 +2,7 @@
 title: "¿Prime-ro o Primero?"
 description: "Typst corta los párrafos con el algoritmo de Knuth y Plass, como TeX, pero sin pegamento y con otros costos. Componemos el mismo párrafo con LuaLaTeX y con Typst, medimos cuánto se estiró cada línea y vemos por qué Typst prefiere una línea floja antes que un guion."
 pubDate: 2026-09-15
+updatedDate: 2026-12-13
 tags: ["Typst", "TeX", "LaTeX"]
 ---
 <p>En la <a href="../ancho-alto-y-profundidad/">serie sobre TeX</a> quedó pendiente explicar cómo se corta un párrafo en líneas, y en la <a href="../typst-no-es-mejor-que-latex/">entrada de julio sobre Typst</a> escribí que Typst usa para eso el mismo algoritmo que TeX, el de Knuth y Plass. Aun así, los dos programas no siempre cortan un párrafo en los mismos lugares. Para ver por qué, vamos a componer un párrafo con LuaLaTeX y con Typst y a medir cuánto se estiró cada línea.</p>
@@ -70,9 +71,11 @@ const DEFAULT_RUNT_COST: Cost = 100.0;</code></pre>
 <thead><tr><th></th><th>Línea 2</th><th>Línea 3</th><th>Costo</th></tr></thead>
 <tbody>
 <tr><td>Sin guion</td><td>«... Primero», \(r = -0{,}47\): \((1 + 10)^2\)</td><td>\(r = 1{,}23\): \((1 + 186)^2\)</td><td>≈ 35 100</td></tr>
-<tr><td>Con guion</td><td>«... Prime-», \(r = 0{,}43\): \((1 + 8 + 196)^2\)</td><td>\(r = 0{,}18\): \((1 + 0{,}6)^2\)</td><td>≈ 42 000</td></tr>
+<tr><td>Con guion</td><td>«... Prime-», \(r = 0{,}24\): \((1 + 1{,}4 + 196)^2\)</td><td>\(r = 0{,}18\): \((1 + 0{,}6)^2\)</td><td>≈ 39 300</td></tr>
 </tbody>
 </table>
+
+<p>(Actualización del 13 de diciembre de 2026: en la primera versión de esta entrada, la línea con guion tenía razón 0,43 y un costo total de unos 42 000. Ese 0,43 incluía el guion que Typst deja colgar en el margen <em>después</em> de cortar las líneas, y que estira un poco más los espacios de esa línea; lo contamos en <a href="../hasta-donde-llega-el-margen/">la entrada sobre microtype</a>. Para el algoritmo de corte, la razón es 0,24, la que se mide compilando con <code>overhang: false</code>. La conclusión no cambia. Por el mismo motivo, en la figura, las líneas de Typst que terminan en guion o en punto aparecen un poco más estiradas que en LaTeX.)</p>
 
 <p>Al elevar al cuadrado, el guion pesa mucho, y la línea floja sale más barata. Lo mismo pasa al final del párrafo, donde Typst prefiere no cortar <em>párra-fo</em>.</p>
 
