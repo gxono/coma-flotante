@@ -1,0 +1,126 @@
+---
+title: "Un token, un programa y una computadora que no se apague"
+description: "Qué hace falta para poner en marcha un bot de Telegram y qué servicios hay que contratar: el token de @BotFather, la diferencia entre polling y webhook, dónde corre el programa (y cuánto cuesta), los datos que se pierden con cada actualización, Google Sheets como base para editar a mano, los límites de Telegram y algunas decisiones que conviene tomar antes de escribir la primera línea."
+pubDate: 2026-12-13
+tags: ["Python", "Telegram"]
+---
+<p>En la <a href="../bots-de-telegram-catedra-estadistica/">entrada sobre los bots de la cátedra</a> conté qué hace cada bot y cómo está organizado el código. Esta entrada trata de lo que hay alrededor: qué hace falta para que un bot de Telegram exista, qué servicios hay que contratar y qué conviene decidir antes de escribir la primera línea. Los ejemplos salen de esos mismos bots, pero lo que sigue vale para cualquier bot chico, de una cátedra, de un club o de un grupo de amigos.</p>
+
+<p>Comencemos por lo que es un bot. Para Telegram, un bot es una cuenta sin teléfono detrás. Cuando alguien le escribe, el mensaje queda en los servidores de Telegram, y ahí se queda hasta que un programa lo va a buscar, decide qué contestar y manda la respuesta. Ese programa lo escribimos nosotros y corre en una computadora nuestra (o alquilada). Telegram no ejecuta nada por nosotros. Así, armar un bot es resolver tres cosas: conseguir la cuenta, escribir el programa y encontrarle una computadora donde correr.</p>
+
+<h2>Una cuenta sin teléfono</h2>
+
+<p>La cuenta se pide a otro bot, <a href="https://t.me/BotFather">@BotFather</a>. Se le escribe <code>/newbot</code>, y pregunta dos cosas: el nombre que se va a ver en los chats («Estadística para Administradores») y el nombre de usuario, que tiene que ser único y terminar en <code>bot</code>. Al final responde con un <strong>token</strong>, una cadena de este estilo:</p>
+
+<pre class="output"><code>123456789:AAH4x...un-montón-de-letras...</code></pre>
+
+<p>Con ese token, cualquier programa puede leer los mensajes que recibe el bot y escribir en su nombre. Es, a todos los fines prácticos, la contraseña del bot. Por eso no se escribe en el código ni se sube a GitHub: va en un archivo <code>.env</code>, que el <code>.gitignore</code> deja afuera, y en el servidor va en una variable de entorno. Si se filtra, @BotFather lo cambia con <code>/revoke</code> y el viejo deja de funcionar.</p>
+
+<p>Desde @BotFather también se cargan la foto, la descripción que se ve antes de tocar «Iniciar» y el menú de comandos. El menú se puede cargar ahí a mano, aunque es más cómodo que lo cargue el propio programa al arrancar, porque así no se desincroniza del código:</p>
+
+<pre><code class="language-python">await app.bot.set_my_commands([BotCommand(c, d) for c, d in menu])</code></pre>
+
+<p>Un detalle sobre los grupos: por defecto, un bot agregado a un grupo está en <em>modo privacidad</em> y solo recibe los comandos y las respuestas a sus propios mensajes, no la conversación entera. Los bots de la cátedra se usan en chats privados, así que la cuestión no se plantea, pero si la idea es un bot que lea un grupo, hay que desactivar ese modo en @BotFather.</p>
+
+<h2>¿Quién le pregunta a quién?</h2>
+
+<p>El programa puede enterarse de los mensajes nuevos de dos maneras.</p>
+
+<ul>
+<li><strong>Polling</strong> (más precisamente, <em>long polling</em>): el programa le pregunta a Telegram si hay algo nuevo, y Telegram mantiene la pregunta abierta hasta que llega un mensaje o pasa un rato. Después el programa vuelve a preguntar, y así indefinidamente. Funciona desde cualquier computadora con internet: no hace falta una dirección pública, ni un dominio, ni un certificado.</li>
+<li><strong>Webhook</strong>: el programa le dice a Telegram una dirección web, y Telegram le manda cada mensaje a esa dirección apenas llega. Hace falta un servidor accesible desde internet, con HTTPS.</li>
+</ul>
+
+<p>Para un bot chico, el polling es lo más simple, y es lo que usan los bots de la cátedra. El webhook tiene sentido en los servicios que cobran por pedido atendido o que «duermen» el programa cuando no hay tráfico: el mensaje que llega lo despierta. Volveremos sobre esto al hablar de dónde correr el bot.</p>
+
+<p>Hay una regla que conviene conocer antes de que nos sorprenda: <strong>un token, un programa</strong>. Si dos programas hacen polling con el mismo token (por ejemplo, el del servidor y uno de prueba en la computadora), Telegram corta a uno de los dos con un error <code>409 Conflict: terminated by other getUpdates request</code>. Para probar cambios sin tocar el bot que usan los estudiantes, lo más cómodo es pedirle a @BotFather un segundo bot, de prueba, con su propio token.</p>
+
+<p>Otro detalle del polling: si el programa estuvo apagado, al volver encuentra todos los mensajes acumulados en ese tiempo. Los bots de la cátedra arrancan con <code>drop_pending_updates=True</code>, que los descarta, para no contestar de golpe una docena de <code>/hoy</code> de ayer.</p>
+
+<h2>Una computadora que no se apague</h2>
+
+<p>Llegamos a la pregunta de los servicios. El bot contesta solo mientras el programa está corriendo. En la computadora propia alcanza para probar, pero el bot se va a dormir cada vez que se baja la tapa de la notebook (y los estudiantes suelen preguntar a la medianoche del domingo). Hace falta, entonces, una computadora encendida todo el tiempo. Las opciones, de menos a más trabajo:</p>
+
+<ul>
+<li><strong>Una plataforma de aplicaciones</strong> (Railway, Render y parecidas): se le da el repositorio y ella arma el programa, lo arranca, lo reinicia si se cae y lo actualiza con cada cambio. Se paga por mes y no hay que administrar nada.</li>
+<li><strong>Un servidor virtual</strong> (un VPS): una computadora alquilada, con su sistema operativo, por unos pocos dólares al mes. Más barata y más flexible, pero las actualizaciones, los reinicios y los respaldos quedan a cargo nuestro.</li>
+<li><strong>Funciones sin servidor</strong>: un servicio que ejecuta el programa solo cuando llega un pedido. Los planes gratuitos suelen alcanzar para un bot chico, pero exigen webhook, y todo lo que el bot hace por su cuenta (mandar recordatorios a las 9, releer una planilla cada cinco minutos) necesita un servicio aparte que lo dispare.</li>
+<li><strong>Una computadora propia siempre encendida</strong>, como una Raspberry Pi en la oficina: gratis, mientras no se corte la luz ni la conexión.</li>
+</ul>
+
+<p>Los planes gratuitos de las plataformas suelen tener una trampa para los bots. En Render, por ejemplo, los procesos de fondo (que es lo que es un bot con polling) no tienen plan gratuito, y los servicios web gratuitos se duermen después de 15 minutos sin recibir pedidos. Con webhook, el primer mensaje los despierta, pero tardan alrededor de un minuto en contestar. Con polling, en cambio, nada los despierta: el pedido lo hace el programa, y para la plataforma eso no cuenta como tráfico.</p>
+
+<p>Los bots de la cátedra corren en <a href="https://railway.com">Railway</a>. El plan Hobby cuesta US$5 por mes e incluye US$5 de uso (memoria, procesador, disco); lo que pase de eso se cobra aparte. Un bot de Python que pasa casi todo el tiempo esperando mensajes consume poco, y un programa chico suele quedar dentro de lo incluido. Los cinco bots (cuatro de materias y el de profes) corren juntos en un solo programa y ocupan un único servicio.</p>
+
+<p>Railway arma el programa a partir de un <code>Dockerfile</code>, que es la receta para instalar todo en una computadora vacía:</p>
+
+<pre><code class="language-dockerfile">FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+
+ENV PYTHONUNBUFFERED=1 TZ=America/Argentina/Buenos_Aires
+WORKDIR /app
+
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+
+COPY . .
+RUN uv sync --frozen --no-dev
+
+ENV CARPETA_DATOS=/datos
+CMD ["uv", "run", "--no-dev", "--frozen", "bots"]</code></pre>
+
+<p>Dos líneas de esa receta merecen un comentario. <code>TZ</code> fija la zona horaria: los servidores suelen estar en UTC, y un recordatorio programado «a las 9» saldría a las 6 de Santa Fe. La otra es <code>CARPETA_DATOS</code>, que nos lleva al próximo problema.</p>
+
+<h2>Lo que se borra con cada actualización</h2>
+
+<p>Cada vez que se sube un cambio a GitHub, Railway arma una computadora nueva desde cero y tira la anterior, con todos sus archivos. El código no se pierde, porque está en el repositorio. Pero los bots también guardan cosas mientras funcionan: quién activó los recordatorios, qué comisión eligió cada estudiante, qué resoluciones se publicaron. Si eso está en un archivo dentro del programa, se borra con la primera actualización, y los estudiantes vuelven a encontrarse con la pregunta de la comisión.</p>
+
+<p>Hay dos salidas: guardar los datos en una base de datos externa (que las plataformas también alquilan) o montar un <strong>disco persistente</strong> (en Railway, un <em>volume</em>), que sobrevive a las actualizaciones. Los bots de la cátedra usan una base SQLite, que es un único archivo, y lo guardan en un disco montado en <code>/datos</code>. De ahí la variable <code>CARPETA_DATOS</code>: en la computadora propia, la base queda en la carpeta <code>data/</code> del proyecto; en el servidor, en el disco. El disco se cobra por gigabyte por mes (en Railway, US$0,15), y la base de unos cientos de estudiantes no llega a ocupar un megabyte.</p>
+
+<p>Las credenciales tienen un problema parecido. La de Google (ya llegamos) es un archivo <code>.json</code>, y en el servidor no hay dónde dejarlo sin subirlo al repositorio. La solución es pegar el contenido entero del archivo en una variable de entorno (<code>GOOGLE_CREDENCIALES_JSON</code>), y que el programa lo escriba en un archivo al arrancar.</p>
+
+<h2>Los otros servicios</h2>
+
+<p>Un bot puede vivir solo con su base de datos, pero hay algo que no resuelve: que los docentes cambien el contenido sin tocar el código. Para eso, los bots de la cátedra leen y escriben planillas de Google Sheets: el cronograma, la agenda de tareas, las consultas de los estudiantes.</p>
+
+<p>La API de Google Sheets es gratuita. Para usarla hace falta un proyecto en la <a href="https://console.cloud.google.com/">consola de Google Cloud</a>, con la API activada, y una <strong>cuenta de servicio</strong>: una cuenta de Google para programas, con un mail que termina en <code>iam.gserviceaccount.com</code> y una clave en un archivo <code>.json</code>. El programa entra con esa clave, y solo ve las planillas que alguien compartió con el mail de la cuenta de servicio, igual que con una persona. Para que el bot pueda usar una planilla nueva, entonces, hay que compartirla como Editor con ese mail.</p>
+
+<p>Gratuita no quiere decir ilimitada: Google acepta 60 lecturas por minuto por usuario y 300 por proyecto, y al pasarse contesta con un error 429. Los bots de la cátedra leen el cronograma cada cinco minutos (y no cada vez que un estudiante escribe <code>/hoy</code>), reintentan con esperas cada vez más largas cuando Google responde 429, y guardan una copia de la última lectura buena para seguir funcionando si Google no contesta. Las consultas de los estudiantes se guardan primero en la base del bot y después se suben a la planilla; si la subida falla, se reintenta cada diez minutos.</p>
+
+<p>Con esto, la cuenta de lo que hay que contratar es corta:</p>
+
+<table><tbody>
+<tr><th>Qué</th><th>Para qué</th><th>Cuánto</th></tr>
+<tr><td>Telegram (@BotFather)</td><td>la cuenta del bot y el token</td><td>gratis</td></tr>
+<tr><td>GitHub</td><td>el código, y las actualizaciones automáticas</td><td>gratis</td></tr>
+<tr><td>Railway (plan Hobby)</td><td>la computadora que no se apaga</td><td>US$5 por mes, con US$5 de uso incluidos</td></tr>
+<tr><td>Disco persistente</td><td>la base SQLite</td><td>US$0,15 por GB por mes</td></tr>
+<tr><td>Google Sheets API</td><td>planillas que editan los docentes</td><td>gratis, con límites por minuto</td></tr>
+</tbody></table>
+
+<p>No hace falta un dominio, ni un certificado, ni una dirección IP fija: con polling, el bot nunca recibe conexiones, solo las inicia.</p>
+
+<h2>Lo que Telegram no deja hacer</h2>
+
+<p>Telegram pone algunos límites que conviene conocer antes de diseñar, porque cambian lo que el bot puede hacer.</p>
+
+<ul>
+<li><strong>El bot no puede escribir primero.</strong> Solo puede mandarle un mensaje a quien le escribió alguna vez. Los recordatorios, entonces, se ofrecen: el estudiante los activa con <code>/recordatorios</code>, y el bot guarda su número de chat.</li>
+<li><strong>Quien bloquea al bot, no vuelve.</strong> Si un estudiante lo bloquea, cada envío devuelve un error <code>Forbidden</code>. Los bots de la cátedra lo dan de baja de los recordatorios en ese momento, para no insistir.</li>
+<li><strong>Velocidad.</strong> Un bot puede mandar unos 30 mensajes por segundo en total, alrededor de uno por segundo al mismo chat y 20 por minuto en un grupo. Al pasarse, Telegram contesta con un error 429. Para un aviso a toda una materia, alcanza con una pausa corta entre mensaje y mensaje (los bots de la cátedra esperan 50 milésimas).</li>
+<li><strong>Largo.</strong> Un mensaje tiene como máximo 4096 caracteres. Una lista de tareas o una guía larga hay que cortarla en páginas.</li>
+<li><strong>Botones.</strong> Lo que el bot guarda en un botón para reconocerlo cuando lo tocan (<code>callback_data</code>) admite hasta 64 bytes. No entra un título, y con tildes y emojis entra todavía menos: conviene guardar un código corto, como <code>eval:parcial-1</code> o el número de la fila.</li>
+</ul>
+
+<p>Por último, un bot es público: cualquiera que encuentre su nombre de usuario puede escribirle. Si una parte es solo para algunos (en este caso, el bot de profes), el programa tiene que revisar quién escribe. Lo más seguro es comparar el ID numérico de Telegram de cada persona con una lista, porque el nombre de usuario se puede cambiar y el ID no.</p>
+
+<h2>Antes de la primera línea</h2>
+
+<p>Queda lo que no depende de ningún servicio, sino de cómo se va a usar el bot. Algunas decisiones que en los bots de la cátedra se tomaron temprano, y que cuesta cambiar después:</p>
+
+<ul>
+<li><strong>Qué datos se guardan.</strong> Un bot ve el nombre, el usuario y el número de chat de quien le escribe, y es tentador guardar todo. Los bots de la cátedra guardan solo el número de chat de quienes pidieron recordatorios y la comisión que eligió cada uno; las consultas anónimas se guardan sin chat, así que nadie puede saber después quién preguntó qué.</li>
+<li><strong>Quién edita el contenido.</strong> Si cada fecha nueva requiere tocar el código, el bot depende de quien lo programó. Un archivo YAML o una planilla permiten que lo mantenga la cátedra.</li>
+<li><strong>A quién se le avisa cuando algo falla.</strong> Cuando un bot falla, quien lo nota primero es el estudiante al que no le contestó. Los de la cátedra mandan las fallas por el bot de profes a quien eligió recibirlas, una vez por hora como mucho, para no inundar a nadie con el mismo error.</li>
+<li><strong>Cómo se prueba.</strong> Probar a mano cada comando en el celular deja de ser práctico pronto. Con <a href="https://python-telegram-bot.org/">python-telegram-bot</a> se pueden armar a mano los mensajes y los toques de botón que mandaría un estudiante, pasárselos al bot y anotar lo que contesta, sin conectarse a Telegram. Los tests de los bots de la cátedra simulan así conversaciones enteras, y cada cambio se verifica antes de llegar a los estudiantes.</li>
+</ul>
+
