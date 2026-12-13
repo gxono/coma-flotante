@@ -1,0 +1,90 @@
+---
+title: "Media cebolla, diez cortes"
+description: "Para cortar una cebolla en cubos parejos, ¿conviene hacer los primeros cortes verticales o apuntar hacia un punto debajo de la tabla? Un modelo geométrico, el coeficiente de variación de las áreas y una respuesta que cambia según contemos piezas o pesemos cebolla."
+pubDate: 2025-10-21
+tags: ["Estadística", "Geometría", "Julia"]
+---
+<p>La técnica más difundida para cortar una cebolla en cubos es más o menos así: se la corta al medio de la raíz a la punta, se apoya cada mitad sobre la tabla con la cara plana hacia abajo, se hacen varios cortes a lo largo, sin llegar a la raíz para que la cebolla no se desarme, y después se corta en sentido perpendicular. Los cubos salen parejos o desparejos según cómo se hagan los primeros cortes. La forma habitual es hacerlos verticales, paralelos entre sí. Otra, que se ve en algunos libros de cocina, es hacerlos radiales, como los rayos de una rueda. Y el cocinero J. Kenji López-Alt propuso una tercera: cortes radiales, pero apuntando a un punto que está debajo de la tabla, a un 60 % del radio de la cebolla.</p>
+
+<p>En esta entrada vamos a medir cuál de las tres da piezas más parejas. Para eso necesitamos un modelo de la cebolla y una manera de medir qué tan desparejas son las piezas.</p>
+
+<h2 id="el-modelo">Una cebolla de círculos perfectos</h2>
+
+<p>Miremos la media cebolla de frente, desde la punta. Lo que vemos es un semicírculo apoyado sobre la tabla, formado por capas concéntricas. Vamos a suponer que la cebolla tiene radio 1 y que las capas tienen todas el mismo espesor, de modo que la capa \(k\) ocupa los radios entre \((k-1)/L\) y \(k/L\), donde \(L\) es la cantidad de capas. Ninguna cebolla real es así (las capas no son círculos perfectos ni tienen el mismo espesor), pero el modelo alcanza para comparar las tres técnicas.</p>
+
+<p>Los cortes a lo largo aparecen en esta vista como segmentos que atraviesan el semicírculo. Los cortes perpendiculares, en cambio, son paralelos al plano del dibujo, así que cortan todas las piezas a la misma distancia y no cambian cuánto se parecen entre sí. Por eso alcanza con estudiar las áreas de las piezas en el semicírculo.</p>
+
+<p>Para medir cuánto varían esas áreas usamos el coeficiente de variación: el desvío estándar dividido por la media. Tiene la ventaja de no depender del tamaño de la cebolla ni de la cantidad de piezas, porque mide la dispersión en relación con el tamaño típico. (El área está en una escala de razón, así que el cociente tiene sentido; con <a href="../hoy-hace-el-doble-de-calor/">las temperaturas</a> no pasaba lo mismo).</p>
+
+<h2 id="tres-maneras">Tres maneras de cortar</h2>
+
+<p>La figura muestra las tres técnicas con 10 capas y 10 cortes. Cada pieza está coloreada según su área dividida por el área media, de modo que las piezas más oscuras son las más grandes.</p>
+
+<figure><img src="figura-1.png" alt="Tres semicírculos con diez capas concéntricas. En el primero, diez cortes verticales; las piezas de los extremos, junto a la tabla, son las más oscuras, y el coeficiente de variación es 45,9 %. En el segundo, diez cortes que convergen en el centro; las piezas de las capas externas son más oscuras que las internas, y el coeficiente es 57,7 %. En el tercero, los cortes apuntan a un punto 0,8 radios debajo de la tabla; los colores son más uniformes y el coeficiente es 35,9 %" loading="lazy"></figure>
+
+<p>Con los cortes hacia el centro, todas las piezas de una misma capa son iguales, pero las capas no lo son entre sí. Cada pieza es un trozo de corona circular, y su área es proporcional a \(k^2 - (k-1)^2 = 2k - 1\). Las áreas de las capas, de adentro hacia afuera, son proporcionales a los números impares 1, 3, 5, …, 19: las piezas de la capa exterior son 19 veces más grandes que las del centro. El coeficiente de variación da 57,7 %, el peor de los tres.</p>
+
+<p>Con los cortes verticales, las piezas del centro salen razonablemente parejas, y el problema está en los costados. Junto a la tabla, el corte vertical corre casi paralelo a las capas, y las piezas que quedan ahí son largas y chatas. Hay, además, algunas astillas muy chicas en los bordes, donde un corte pasa muy cerca del final de una capa. El coeficiente de variación es 45,9 %.</p>
+
+<p>Los cortes que apuntan debajo de la tabla son un término medio entre los dos anteriores. Cerca del centro de la cebolla se parecen a los radiales, y las piezas internas quedan angostas; hacia afuera se abren menos que los radiales, y las piezas externas no crecen tanto. Con el punto de mira a 0,8 radios por debajo de la tabla, el coeficiente baja a 35,9 %.</p>
+
+<p>Estos números salen de dividir el semicírculo en una grilla fina, asignar cada punto a su capa y a su franja entre dos cortes y sumar el área de cada pieza. En Julia:</p>
+
+<pre><code class="language-julia">using Statistics
+
+# Áreas de las piezas de media cebolla de radio 1 con `capas` capas iguales.
+# Si `h` es nothing, los cortes son verticales; si no, apuntan al punto (0, -h).
+function piezas(capas, cortes; h = nothing, n = 2000)
+    if h === nothing
+        bordes = [-1 + 2i / (cortes + 1) for i in 1:cortes]
+        franja = (x, y) -&gt; searchsortedfirst(bordes, x)
+    else
+        α₀ = atan(h, 1)
+        bordes = [α₀ + (π - 2α₀) * i / (cortes + 1) for i in 1:cortes]
+        franja = (x, y) -&gt; searchsortedfirst(bordes, atan(y + h, x))
+    end
+    área = zeros(capas, cortes + 1)
+    δ = 2 / n
+    for x in range(-1 + δ/2, 1 - δ/2, step = δ), y in range(δ/2, 1 - δ/2, step = δ)
+        r = hypot(x, y)
+        r &lt; 1 || continue
+        área[ceil(Int, r * capas), franja(x, y)] += δ^2
+    end
+    filter(&gt;(0), vec(área))
+end
+
+cv(a) = std(a) / mean(a)
+
+cv(piezas(10, 10))           # 0.459
+cv(piezas(10, 10; h = 0))    # 0.577
+cv(piezas(10, 10; h = 0.8))  # 0.359</code></pre>
+
+<p>Los cortes van separados por ángulos iguales vistos desde el punto de mira, y los verticales, por distancias iguales. El <code>filter</code> del final descarta las combinaciones de capa y franja que no forman ninguna pieza, como las capas internas que los cortes de los costados no llegan a tocar.</p>
+
+<h2 id="hacia-donde-apuntar">¿Hacia dónde apuntar?</h2>
+
+<p>El 0,8 no salió de la nada: es la profundidad que da el menor coeficiente de variación con 10 capas y 10 cortes. Para encontrarla, movemos el punto de mira desde el centro de la cebolla (profundidad 0) hasta un radio y medio por debajo de la tabla y calculamos el coeficiente en cada caso.</p>
+
+<figure><img src="figura-2.png" alt="Coeficiente de variación del área de las piezas en función de la profundidad del punto de mira, entre 0 y 1,5 radios. Las tres curvas empiezan en 57,7 %. La de 10 capas y 10 cortes es muy irregular, con saltos, y su mínimo está cerca de 0,8. La de 30 capas y 30 cortes es más suave y más baja. La de infinitas capas y cortes es una curva suave con mínimo en 0,76 radios, cerca del 15 %" loading="lazy"></figure>
+
+<p>La curva gris, la de 10 capas y 10 cortes, es muy irregular. Cada vez que un corte pasa justo por el punto donde una capa toca la tabla, aparece o desaparece una astilla, y el coeficiente salta. Con esos saltos, la profundidad de 0,6 da 42,2 % y la de 0,8 da 35,9 %, aunque estén cerca una de la otra. Con 30 capas y 30 cortes la curva se suaviza, y en el límite de infinitas capas y cortes queda la curva azul, con un mínimo de 15,1 % a 0,76 radios.</p>
+
+<p>Ese límite se puede calcular sin grilla. Cuando las capas y los cortes son muchos, cada pieza es casi un paralelogramo. Si \(d\) es la distancia de la pieza al punto de mira y \(\beta\) es el ángulo entre el corte y la dirección del radio de la cebolla, el área de la pieza es proporcional a</p>
+
+\[
+A \propto \frac{d}{\cos \beta}.
+\]
+
+<p>El numerador dice que las piezas lejanas al punto de mira son más grandes, porque los cortes se separan a medida que se alejan de donde convergen. El denominador dice que las piezas donde el corte atraviesa la capa en diagonal son más grandes, porque se estiran. Si el punto de mira está en el centro de la cebolla, el corte sigue siempre la dirección del radio, \(\cos\beta = 1\) y \(d = r\): el área es proporcional a la distancia al centro. Como hay la misma cantidad de piezas en cada capa, esa distancia se distribuye de manera uniforme entre 0 y 1 cuando elegimos una pieza al azar, y el coeficiente de variación de una uniforme en \([0, 1]\) es \(1/\sqrt{3} \approx 57{,}7\,\%\). Es el valor con el que empiezan las tres curvas.</p>
+
+<p>Al bajar el punto de mira, \(d\) varía menos, porque todas las piezas quedan más o menos igual de lejos de un punto que está debajo de la tabla, pero los cortes empiezan a cruzar las capas en diagonal y \(\cos\beta\) se achica. La profundidad óptima equilibra los dos efectos. Notemos también que la curva es bastante chata alrededor del mínimo: entre 0,5 y 1,1 radios, el coeficiente no se aleja más de tres puntos del óptimo. Cuando el punto de mira se va muy abajo, los cortes se vuelven casi verticales, y la curva sube.</p>
+
+<h2 id="contar-o-pesar">Contar piezas o pesar cebolla</h2>
+
+<p>Hasta acá tratamos a todas las piezas por igual: el coeficiente de variación se calculó sobre la lista de áreas, una por pieza. Pero podríamos hacer otra pregunta: si tomamos un gramo de cebolla cortada al azar, ¿en qué tamaño de pieza está? Las piezas grandes tienen más cebolla, así que en esta segunda cuenta pesan más. Es el mismo fenómeno que hace que <a href="../el-colectivo-que-pasa-cada-diez-minutos/">el pasajero promedio espere en un intervalo más largo que el intervalo promedio</a>: elegir al azar dentro de la cebolla favorece a las piezas grandes, como llegar a la parada en un momento al azar favorece a los intervalos largos.</p>
+
+<figure><img src="figura-3.png" alt="Dos curvas del coeficiente de variación en función de la profundidad del punto de mira, para infinitas capas y cortes. Contando piezas, la curva empieza en 57,7 % y tiene el mínimo en 0,76 radios. Pesando cebolla, empieza en 35,4 %, tiene el mínimo en 0,61 radios y sube más rápido después" loading="lazy"></figure>
+
+<p>Con el segundo criterio, el coeficiente de variación de los cortes hacia el centro baja de 57,7 % a 35,4 %, porque las piezas chicas del centro tienen poca cebolla y pesan poco en la cuenta. Y la profundidad óptima pasa de 0,76 a 0,61 radios, muy cerca del 60 % de López-Alt. No sabemos qué criterio tenía en mente, si es que tenía alguno. Las dos profundidades son óptimas, cada una para su pregunta. El matemático Dylan Poulsen, con otra formulación del problema, llegó a un valor de 55,7 %. Las diferencias entre estos números dependen de qué se mide y de cómo se modela la cebolla.</p>
+
+<p>Sea cual sea el criterio, apuntar debajo de la tabla, a algo más de medio radio, da piezas bastante más parejas que los cortes verticales y mucho más parejas que los cortes hacia el centro. Lo que no dice el modelo es cómo apuntar a un punto que está debajo de la tabla sin poder verlo... ni si los cubos de la cebolla rehogada van a notar la diferencia.</p>
