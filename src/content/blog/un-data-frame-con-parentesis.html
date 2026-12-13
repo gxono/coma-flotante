@@ -1,0 +1,175 @@
+---
+title: "Un data frame con paréntesis"
+description: "tablecloth, la biblioteca de tablas de Clojure: el mismo análisis del Censo 2022 con group-by, aggregate y map-columns, los datos faltantes, el índice de dependencia del Censo 2010 con pivot->wider y el crecimiento entre censos con un join."
+pubDate: 2026-05-19
+tags: ["Clojure", "Estadística", "R"]
+---
+<p>En la <a href="../una-fila-es-un-mapa/">entrada anterior</a> analizamos los departamentos del Censo 2022 con lo que trae Clojure de fábrica: cada fila era un mapa y la tabla, un vector de mapas. Funcionó, pero tuvimos que escribir a mano la mediana, cuidarnos de los <code>nil</code> en cada suma y conformarnos con imprimir mapas sueltos.</p>
+
+<p>Esta vez usamos tablecloth, una biblioteca para manipular tablas cuyo diseño se inspira en dplyr y data.table. Por debajo está tech.ml.dataset, de Chris Nuernberger, que guarda cada columna como un arreglo con tipo (enteros de 32 bits, decimales, textos), igual que un <em>data frame</em> de R o de Julia. Para usarla alcanza con una línea en el <code>deps.edn</code> del proyecto:</p>
+
+<pre><code class="language-clojure">{:deps {scicloj/tablecloth {:mvn/version "7.029.2"}}}</code></pre>
+
+<h2>Leer</h2>
+
+<p>La lectura del archivo, que antes nos llevó dos funciones, ahora es una llamada. Le indicamos el separador y le pedimos que convierta los nombres de las columnas en palabras clave:</p>
+
+<pre><code class="language-clojure">(require '[tablecloth.api :as tc]
+         '[tech.v3.datatype.functional :as dfn])
+
+(def deptos
+  (tc/dataset "departamentos-censo-2022.csv"
+              {:separator \; :key-fn keyword}))
+
+(tc/head deptos 3)</code></pre>
+
+<pre><code class="language-text">departamentos-censo-2022.csv [3 4]:
+
+|             :provincia | :departamento | :poblacion | :viviendas |
+|------------------------|---------------|-----------:|-----------:|
+| Ciudad de Buenos Aires |      Comuna 1 |     223282 |     136185 |
+| Ciudad de Buenos Aires |      Comuna 2 |     158368 |     109754 |
+| Ciudad de Buenos Aires |      Comuna 3 |     195462 |     111907 |</code></pre>
+
+<p>La tabla se imprime en formato Markdown, lo que viene bien para pegarla en cualquier lado. <code>tc/info</code> da un resumen de cada columna (lo recortamos un poco):</p>
+
+<pre><code class="language-text">|     :col-name | :datatype | :n-valid | :n-missing |  :min |          :mean |      :max |
+|---------------|-----------|---------:|-----------:|------:|---------------:|----------:|
+|    :provincia |   :string |      529 |          0 |       |                |           |
+| :departamento |   :string |      529 |          0 |       |                |           |
+|    :poblacion |    :int32 |      529 |          0 |   0,0 | 87041,02646503 | 1837774,0 |
+|    :viviendas |    :int32 |      527 |          2 | 286,0 | 33738,53889943 |  621047,0 |</code></pre>
+
+<p>Los dos casilleros vacíos de Tierra del Fuego, que en la entrada anterior nos hicieron fallar el programa, ya están contados en <code>:n-missing</code>. (Las comas decimales no son una opción de tablecloth: la tabla usa la configuración regional de la máquina, que en mi caso es la de Argentina.)</p>
+
+<h2>Agrupar y resumir</h2>
+
+<p>Repitamos el cálculo de personas por vivienda en cada provincia. Así se escribe en dplyr:</p>
+
+<pre><code class="language-r">deptos |&gt;
+  group_by(provincia) |&gt;
+  summarise(poblacion = sum(poblacion),
+            viviendas = sum(viviendas, na.rm = TRUE)) |&gt;
+  mutate(personas_por_vivienda = poblacion / viviendas) |&gt;
+  arrange(desc(personas_por_vivienda))</code></pre>
+
+<p>Y así en tablecloth:</p>
+
+<pre><code class="language-clojure">(def resumen
+  (-&gt; deptos
+      (tc/group-by [:provincia])
+      (tc/aggregate {:poblacion #(dfn/sum (% :poblacion))
+                     :viviendas #(dfn/sum (% :viviendas))})
+      (tc/map-columns :personas-por-vivienda [:poblacion :viviendas]
+                      #(/ %1 %2))
+      (tc/order-by :personas-por-vivienda :desc)))
+
+(tc/head resumen 3)</code></pre>
+
+<pre><code class="language-text">|          :provincia | :poblacion | :viviendas | :personas-por-vivienda |
+|---------------------|-----------:|-----------:|-----------------------:|
+|            San Juan |   818234,0 |   265047,0 |             3,08712794 |
+|             Tucumán |  1703186,0 |   555419,0 |             3,06648854 |
+| Santiago del Estero |  1054028,0 |   348705,0 |             3,02269253 |</code></pre>
+
+<p>Los números coinciden con los de la entrada anterior. Las funciones tienen casi los mismos nombres que en dplyr y van en el mismo orden. Como la tabla entra como primer argumento de cada función, la tubería se arma con <code>-&gt;</code> y no con <code>-&gt;&gt;</code>.</p>
+
+<p>Dentro de <code>aggregate</code>, cada función recibe la tabla de un grupo, y <code>(% :poblacion)</code> extrae la columna: una tabla de tablecloth, igual que un mapa, funciona como función de sus claves. Para sumar usamos <code>dfn/sum</code>, de la biblioteca de funciones numéricas que acompaña a tech.ml.dataset, y no <code>(reduce + ...)</code>. La razón está en los faltantes: <code>reduce</code> recorre la columna y le pasa a <code>+</code> un <code>nil</code> por cada casillero vacío, con lo que el programa se cae con un <code>NullPointerException</code>. <code>dfn/sum</code>, en cambio, sabe qué casilleros están vacíos y los saltea, como haría <code>sum(..., na.rm = TRUE)</code>.</p>
+
+<p>Si preferimos decidir qué hacer con los faltantes antes de resumir, hay funciones para eso:</p>
+
+<pre><code class="language-clojure">(tc/select-missing deptos)       ; las dos filas de Tierra del Fuego
+(tc/drop-missing deptos)         ; la tabla sin ellas (527 filas)
+(tc/replace-missing deptos :viviendas :value 0)   ; con ceros en su lugar</code></pre>
+
+<h2>A lo ancho</h2>
+
+<p>Para algo un poco más complejo, usemos las edades del Censo 2010, el archivo de <a href="../setenta-redondo/">la entrada sobre el amontonamiento de edades</a>. Tiene una fila por jurisdicción y edad, de 0 a 99 años:</p>
+
+<pre><code class="language-clojure">(def edades (tc/dataset "edades-censo-2010.csv" {:key-fn keyword}))</code></pre>
+
+<pre><code class="language-text">| :jurisdiccion | :edad | :poblacion |
+|---------------|------:|-----------:|
+|  Buenos Aires |     0 |     265865 |
+|  Buenos Aires |     1 |     258582 |
+|  Buenos Aires |     2 |     261000 |</code></pre>
+
+<p>Queremos calcular el índice de dependencia de cada provincia: cuántas personas menores de 15 años o de 65 años y más hay por cada cien personas de entre 15 y 64. El plan es clasificar cada edad en uno de los tres grupos, sumar por provincia y grupo, poner los grupos como columnas y calcular el cociente:</p>
+
+<pre><code class="language-clojure">(defn grupo [edad]
+  (cond (&lt; edad 15) :jovenes
+        (&lt; edad 65) :activos
+        :else       :mayores))
+
+(def dependencia
+  (-&gt; edades
+      (tc/select-rows #(not= "Total del país" (:jurisdiccion %)))
+      (tc/map-columns :grupo [:edad] grupo)
+      (tc/group-by [:jurisdiccion :grupo])
+      (tc/aggregate {:poblacion #(dfn/sum (% :poblacion))})
+      (tc/pivot-&gt;wider :grupo :poblacion)
+      (tc/map-columns :dependencia [:jovenes :mayores :activos]
+                      (fn [j m a] (* 100 (/ (+ j m) a))))
+      (tc/order-by :dependencia :desc)))</code></pre>
+
+<p>El paso central es <code>pivot-&gt;wider</code>, el equivalente de <code>pivot_wider</code> de tidyr: los valores de <code>:grupo</code> pasan a ser nombres de columnas y cada una se llena con la población correspondiente. Hay que tener cuidado con un detalle: las columnas nuevas se llaman exactamente como los valores de <code>:grupo</code>. Si <code>grupo</code> devolviera el texto <code>"jovenes"</code>, la columna se llamaría <code>"jovenes"</code> y <code>map-columns</code> no la encontraría al buscar <code>:jovenes</code>. Por eso la función devuelve palabras clave.</p>
+
+<p>Los dos extremos de la tabla:</p>
+
+<pre><code class="language-text">|          :jurisdiccion | :jovenes |  :activos | :mayores | :dependencia |
+|------------------------|---------:|----------:|---------:|-------------:|
+|    Santiago del Estero | 276468,0 |  530403,0 |  67035,0 |  64,76264275 |
+|               Misiones | 358271,0 |  673982,0 |  69266,0 |  63,43448341 |
+|                Formosa | 166980,0 |  326120,0 |  37026,0 |  62,55550104 |
+|                    ... |      ... |       ... |      ... |          ... |
+|                Neuquén | 146617,0 |  368431,0 |  36189,0 |  49,61743176 |
+| Ciudad de Buenos Aires | 472511,0 | 1943569,0 | 473410,0 |  48,66927801 |
+|       Tierra del Fuego |  34844,0 |   87504,0 |   4849,0 |  45,36135491 |</code></pre>
+
+<p>Notemos que dos provincias con índices parecidos pueden serlo por razones opuestas. La Ciudad de Buenos Aires tiene casi tantas personas mayores como jóvenes, mientras que en Tierra del Fuego hay siete jóvenes por cada mayor. Las dos tienen pocos dependientes por cada persona en edad activa, pero por motivos distintos.</p>
+
+<h2>Dos censos en una tabla</h2>
+
+<p>Por último, juntemos los dos censos para ver cuánto creció cada provincia entre 2010 y 2022. Primero resumimos cada tabla a una fila por provincia, con el mismo nombre de columna para poder unirlas:</p>
+
+<pre><code class="language-clojure">(def pob-2010
+  (-&gt; edades
+      (tc/group-by [:jurisdiccion])
+      (tc/aggregate {:p2010 #(dfn/sum (% :poblacion))})
+      (tc/rename-columns {:jurisdiccion :provincia})))
+
+(def pob-2022
+  (-&gt; deptos
+      (tc/group-by [:provincia])
+      (tc/aggregate {:p2022 #(dfn/sum (% :poblacion))})))
+
+(def crecimiento
+  (-&gt; (tc/inner-join pob-2022 pob-2010 :provincia)
+      (tc/map-columns :crecimiento [:p2022 :p2010] #(* 100 (- (/ %1 %2) 1)))
+      (tc/order-by :crecimiento :desc)))</code></pre>
+
+<pre><code class="language-text">|             :provincia |    :p2022 |    :p2010 | :crecimiento |
+|------------------------|----------:|----------:|-------------:|
+|       Tierra del Fuego |  190641,0 |  127197,0 |  49,87853487 |
+|                Neuquén |  726590,0 |  551237,0 |  31,81081821 |
+|               San Luis |  540905,0 |  432273,0 |  25,13041527 |
+|                    ... |       ... |       ... |          ... |
+|               Santa Fe | 3556522,0 | 3194237,0 |  11,34183218 |
+|                  Chaco | 1142963,0 | 1055210,0 |   8,31616455 |
+| Ciudad de Buenos Aires | 3120612,0 | 2889490,0 |   7,99871258 |</code></pre>
+
+<p>Tierra del Fuego creció casi un 50 % en doce años, y la Ciudad de Buenos Aires, un 8 %. (Las cifras de 2022 son provisionales y las de 2010 dejan afuera a las personas de cien años o más, así que los porcentajes son aproximados.)</p>
+
+<p>El resultado tiene 24 filas, pero el archivo de 2010 tenía 25 jurisdicciones. Para saber cuál se perdió en la unión está <code>anti-join</code>, que devuelve las filas de la primera tabla que no tienen pareja en la segunda:</p>
+
+<pre><code class="language-clojure">(tc/anti-join pob-2010 pob-2022 :provincia)</code></pre>
+
+<pre><code class="language-text">|     :provincia |         :p2010 |
+|----------------|---------------:|
+| Total del país | 4,01136090E+07 |</code></pre>
+
+<p>Era el total del país, que en el archivo de 2010 viene como una jurisdicción más. En el índice de dependencia lo sacamos a mano con <code>select-rows</code>, y acá la unión lo dejó afuera sola.</p>
+
+<p>Quien viene de dplyr reconoce casi todas las funciones de esta entrada. Además, una tabla de tablecloth es un valor inmutable como cualquier otro de Clojure: se puede guardar en un mapa, pasar por <code>-&gt;</code> o devolver desde una función, y <code>(tc/rows tabla :as-maps)</code> la convierte en un vector de mapas para volver a las herramientas de la entrada anterior.</p>
+
+<p>Los ejemplos están probados con Clojure 1.12.4 y tablecloth 7.029.2. En la próxima entrada de Clojure dejamos las tablas y usamos las secuencias perezosas para simular.</p>

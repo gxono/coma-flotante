@@ -1,0 +1,144 @@
+---
+title: "Lo poco que cambia"
+description: "Estado y concurrencia en Clojure: átomos con swap!, por qué cuatro hilos no pierden ninguna suma (y en Julia sí, si no se tiene cuidado), validadores y vigilantes, pmap para repartir una simulación entre núcleos y transacciones con refs."
+pubDate: 2026-11-10
+tags: ["Clojure", "Julia"]
+---
+<p>En <a href="../lo-que-me-sorprendio-clojure/">lo que me sorprendió de Clojure</a> vimos que las colecciones no se modifican: <code>conj</code> y <code>assoc</code> devuelven colecciones nuevas y las viejas quedan como estaban. Ahora bien, un programa real necesita que algo cambie: un contador que avanza, un saldo que se actualiza, el estado de una simulación. Clojure no prohíbe el cambio, pero lo encierra en unos pocos lugares, llamados <em>referencias</em>, con reglas claras sobre cómo se modifican. Esas reglas resultan muy útiles cuando varios hilos de ejecución trabajan al mismo tiempo.</p>
+
+<h2>Un átomo</h2>
+
+<p>La referencia más simple es el átomo. Guarda un valor inmutable, y lo único que cambia es <em>cuál</em> valor guarda:</p>
+
+<pre><code class="language-clojure">(def contador (atom 0))
+
+(swap! contador inc)
+(swap! contador + 10)
+@contador            ; =&gt; 11
+(reset! contador 0)</code></pre>
+
+<p><code>swap!</code> recibe una función (y, opcionalmente, más argumentos), se la aplica al valor actual y guarda el resultado. <code>@contador</code> lee el valor y <code>reset!</code> lo reemplaza sin mirar el anterior. El signo de exclamación es una convención de Clojure para las funciones que cambian algo, la misma que usa Julia con <code>push!</code>.</p>
+
+<h2>Cuatro hilos, un contador</h2>
+
+<p>Pongamos a cuatro hilos a incrementar el mismo contador cien mil veces cada uno. <code>future</code> ejecuta su cuerpo en otro hilo, y <code>deref</code> espera a que termine:</p>
+
+<pre><code class="language-clojure">(def tareas
+  (doall (for [_ (range 4)]
+           (future (dotimes [_ 100000] (swap! contador inc))))))
+
+(run! deref tareas)
+@contador   ; =&gt; 400000</code></pre>
+
+<p>(El <code>doall</code> hace falta porque <code>for</code> es perezoso, como las secuencias de <a href="../hasta-que-salgan-las-seis-caras/">la entrada del dado</a>: sin él, los hilos se lanzarían recién al recorrer la secuencia, uno por uno.)</p>
+
+<p>El resultado es exactamente 400 000, cosa que no está garantizada en cualquier lenguaje. Hagamos lo mismo en Julia, con cuatro hilos (<code>julia -t 4</code>) y un contador común:</p>
+
+<pre><code class="language-julia">total = Ref(0)
+Threads.@threads for i in 1:400_000
+    total[] += 1
+end
+total[]   # 120770, 124559, 127628... cambia en cada ejecución</code></pre>
+
+<p>Se perdieron más de dos tercios de las sumas. <code>total[] += 1</code> son tres pasos (leer el valor, sumarle uno, escribirlo), y cuando dos hilos leen el mismo valor antes de que alguno escriba, uno de los incrementos se pierde. Julia tiene la herramienta para evitarlo, <code>Threads.Atomic</code> con <code>Threads.atomic_add!</code>, que da 400 000; lo que cambia es que hay que acordarse de usarla.</p>
+
+<h2>Volver a intentar</h2>
+
+<p>¿Cómo hace <code>swap!</code> para no perder ningún incremento? No bloquea el átomo mientras calcula. Lee el valor actual, calcula el nuevo y, al momento de guardarlo, verifica que el valor del átomo siga siendo el que leyó. Si otro hilo lo cambió en el medio, descarta su cálculo y vuelve a empezar con el valor nuevo. Podemos ver esos reintentos contando cuántas veces se llama a la función:</p>
+
+<pre><code class="language-clojure">(def intentos (atom 0))
+(def total (atom 0))
+
+(def tareas
+  (doall (for [_ (range 4)]
+           (future (dotimes [_ 100000]
+                     (swap! total (fn [x] (swap! intentos inc) (inc x))))))))
+
+(run! deref tareas)
+[@total @intentos]   ; =&gt; [400000 914671]</code></pre>
+
+<p>El total es exacto, pero la función se ejecutó más de 900 000 veces (el número cambia en cada ejecución). De ahí sale una regla importante: la función que se le pasa a <code>swap!</code> tiene que ser pura, sin efectos secundarios, porque puede correr más de una vez. Si en lugar de contar intentos imprimiera un mensaje o mandara un correo, lo haría por duplicado.</p>
+
+<h2>Validadores y vigilantes</h2>
+
+<p>Un átomo puede llevar una función que valida cada valor nuevo antes de aceptarlo. Un stock, por ejemplo, no puede quedar negativo:</p>
+
+<pre><code class="language-clojure">(def stock (atom 3 :validator #(&gt;= % 0)))
+
+(swap! stock dec)
+(swap! stock dec)
+(swap! stock dec)
+@stock             ; =&gt; 0
+(swap! stock dec)  ; IllegalStateException: Invalid reference state
+@stock             ; =&gt; 0</code></pre>
+
+<p>El cambio rechazado no deja rastros: el átomo sigue en 0. También se le puede agregar un «vigilante», una función que se ejecuta después de cada cambio y recibe el valor viejo y el nuevo:</p>
+
+<pre><code class="language-clojure">(def precio (atom 1000))
+
+(add-watch precio :aviso
+  (fn [_ _ viejo nuevo]
+    (println (format "El precio pasó de %d a %d (%+.1f %%)"
+                     viejo nuevo (* 100.0 (- (/ nuevo viejo) 1))))))
+
+(swap! precio + 150)   ; El precio pasó de 1000 a 1150 (+15,0 %)
+(swap! precio - 50)    ; El precio pasó de 1150 a 1100 (-4,3 %)</code></pre>
+
+<h2>Una simulación repartida</h2>
+
+<p>Cuando las tareas no comparten nada, ni siquiera hace falta un átomo. Si cada tarea es independiente, <code>pmap</code> funciona como <code>map</code> pero reparte las llamadas entre hilos. Volvamos al dado: cada coleccionista recibe su propia semilla, y un lote reúne cien mil coleccionistas:</p>
+
+<pre><code class="language-clojure">(defn tiradas-para-completar [semilla]
+  (let [r (java.util.Random. semilla)]
+    (-&gt;&gt; (repeatedly #(.nextInt r 6))
+         (reductions conj #{})
+         (take-while #(&lt; (count %) 6))
+         count)))
+
+(defn lote [i]
+  (reduce + (map tiradas-para-completar
+                 (range (* i 100000) (* (inc i) 100000)))))
+
+(time (/ (reduce + (map lote (range 16))) 1.6e6))
+; "Elapsed time: 11672.4845 msecs"
+; =&gt; 14.70048125
+
+(time (/ (reduce + (pmap lote (range 16))) 1.6e6))
+; "Elapsed time: 1559.1154 msecs"
+; =&gt; 14.70048125</code></pre>
+
+<p>Con un millón seiscientos mil coleccionistas, el promedio queda en 14,700, prácticamente el valor exacto de 14,7. Cambiar <code>map</code> por <code>pmap</code> bajó el tiempo de casi doce segundos a uno y medio (en una computadora con 32 núcleos lógicos), y el resultado es idéntico hasta el último decimal. Eso último se debe a las semillas: cada coleccionista tiene su propio generador, así que el orden en que los hilos ejecuten los lotes no cambia ningún número. Si todos compartieran un solo generador, como el <code>rng</code> de la entrada del dado, cada ejecución repartiría los números al azar de otra forma entre los coleccionistas, y el resultado cambiaría en los últimos decimales.</p>
+
+<h2>Transacciones</h2>
+
+<p>Un átomo alcanza cuando el cambio afecta a un solo valor. Cuando hay que cambiar dos cosas a la vez y nadie debe ver el estado intermedio, Clojure ofrece las <em>refs</em>, que se modifican dentro de una transacción. El ejemplo clásico es una transferencia entre dos cuentas:</p>
+
+<pre><code class="language-clojure">(def caja (ref 50000))
+(def banco (ref 120000))
+
+(defn transferir [desde hacia monto]
+  (dosync
+    (when (&lt; @desde monto)
+      (throw (ex-info "Fondos insuficientes" {:saldo @desde})))
+    (alter desde - monto)
+    (alter hacia + monto)))
+
+(transferir banco caja 20000)
+[@caja @banco]   ; =&gt; [70000 100000]
+
+(transferir caja banco 100000)
+; Fondos insuficientes {:saldo 70000}
+[@caja @banco]   ; =&gt; [70000 100000]</code></pre>
+
+<p>Todo lo que ocurre dentro de <code>dosync</code> se aplica completo o no se aplica: si la transacción falla a mitad de camino, ninguna de las dos refs cambia. Y si dos transacciones chocan, una de ellas se repite, igual que <code>swap!</code>. Lancemos mil transferencias de 10 pesos al mismo tiempo, la mitad en cada dirección:</p>
+
+<pre><code class="language-clojure">(def tareas
+  (doall (for [i (range 1000)]
+           (future (if (even? i)
+                     (transferir caja banco 10)
+                     (transferir banco caja 10))))))
+
+(run! deref tareas)
+[@caja @banco (+ @caja @banco)]   ; =&gt; [70000 100000 170000]</code></pre>
+
+<p>Las quinientas idas y las quinientas vueltas se compensan, y la suma de las dos cuentas queda en 170 000. Además de átomos y refs, Clojure tiene un tercer tipo de referencia, los <em>agents</em>, que aplican los cambios de a uno y en segundo plano, pero esos los dejamos para otra ocasión.</p>

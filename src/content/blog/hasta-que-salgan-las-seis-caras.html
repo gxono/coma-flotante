@@ -1,0 +1,129 @@
+---
+title: "Hasta que salgan las seis caras"
+description: "Simulación con secuencias perezosas en Clojure: tiradas de un dado como una secuencia infinita, cuántas hacen falta para ver las seis caras (14,7 en promedio), el método de Newton con iterate y un paseo al azar que tardó 139 millones de pasos en volver."
+pubDate: 2026-06-30
+tags: ["Clojure", "Estadística"]
+---
+<p>¿Cuántas veces hay que tirar un dado para que salgan las seis caras al menos una vez? Las primeras tiradas casi siempre muestran caras nuevas, pero la última cara que falta puede hacerse esperar bastante. Es el problema del coleccionista, y lo vamos a resolver por simulación en Clojure aprovechando una de sus herramientas más útiles: las secuencias perezosas.</p>
+
+<p>En las <a href="../una-fila-es-un-mapa/">dos</a> <a href="../un-data-frame-con-parentesis/">entradas</a> anteriores ya apareció la pereza de pasada (<code>line-seq</code> no lee el archivo hasta que alguien le pide una línea). Una secuencia perezosa calcula cada elemento recién cuando se lo necesita, y por eso puede ser infinita.</p>
+
+<h2>Un dado que no se cansa</h2>
+
+<p>Clojure no trae su propio generador de números al azar con semilla, pero puede usar el de Java directamente. Creamos uno con semilla 2026, para que los resultados se puedan repetir, y una función que tira el dado:</p>
+
+<pre><code class="language-clojure">(def rng (java.util.Random. 2026))
+(defn tirada [] (inc (.nextInt rng 6)))</code></pre>
+
+<p><code>(.nextInt rng 6)</code> llama al método <code>nextInt</code> del objeto <code>rng</code> y devuelve un entero entre 0 y 5. Ahora, la secuencia de todas las tiradas:</p>
+
+<pre><code class="language-clojure">(def tiradas (repeatedly tirada))
+
+(take 12 tiradas)   ; =&gt; (6 5 2 1 4 5 6 5 5 1 4 6)
+(take 12 tiradas)   ; =&gt; (6 5 2 1 4 5 6 5 5 1 4 6)</code></pre>
+
+<p><code>repeatedly</code> devuelve la secuencia infinita de llamadas a <code>tirada</code>. Definirla no tira ningún dado; el dado se tira cuando <code>take</code> pide los primeros doce elementos. Notemos además que la segunda vez obtenemos los mismos números. Una secuencia perezosa guarda los elementos que ya calculó, así que <code>tiradas</code> se comporta como un valor fijo: la lista de lo que salió, que se va descubriendo a medida que se la recorre.</p>
+
+<h2>Las caras vistas</h2>
+
+<p>Para saber cuándo aparecieron las seis caras, nos interesa el conjunto de caras vistas después de cada tirada. Eso es exactamente lo que da <code>reductions</code>, que funciona como <code>reduce</code> pero devuelve todos los pasos intermedios:</p>
+
+<pre><code class="language-clojure">(take 6 (reductions conj #{} tiradas))
+; =&gt; (#{} #{6} #{6 5} #{6 2 5} #{1 6 2 5} #{1 4 6 2 5})</code></pre>
+
+<p>Partimos del conjunto vacío <code>#{}</code> y le agregamos cada tirada con <code>conj</code>. Esta secuencia también es infinita (después de completar las seis caras sigue repitiendo el conjunto lleno para siempre), así que nos quedamos con los conjuntos incompletos y los contamos:</p>
+
+<pre><code class="language-clojure">(defn tiradas-para-completar [tiradas]
+  (-&gt;&gt; (reductions conj #{} tiradas)
+       (take-while #(&lt; (count %) 6))
+       count))
+
+(tiradas-para-completar tiradas)   ; =&gt; 16</code></pre>
+
+<p>La cuenta funciona porque el conjunto vacío del principio compensa a la tirada que completa la colección, que no se cuenta. En nuestra secuencia, el 3 tardó en aparecer hasta la tirada 16.</p>
+
+<p>Pensemos en lo que hizo la computadora. <code>tiradas-para-completar</code> recibió una secuencia infinita, armó otra secuencia infinita a partir de ella y la cortó con <code>take-while</code>. Ninguna de esas operaciones sabe cuántas tiradas van a hacer falta, y no lo necesita: <code>count</code> va pidiendo elementos, <code>take-while</code> los deja pasar mientras la condición se cumple, y recién entonces se tiran los dados. Así, el programa se escribe casi como el enunciado del problema («tirar hasta que estén todas»), y no se tira ningún dado de más.</p>
+
+<h2>Cien mil coleccionistas</h2>
+
+<p>Repitamos el experimento muchas veces. Para que cada simulación sea reproducible por su cuenta, la función crea su propio generador:</p>
+
+<pre><code class="language-clojure">(defn simular [semilla n]
+  (let [r     (java.util.Random. semilla)
+        tirar #(inc (.nextInt r 6))]
+    (vec (repeatedly n #(tiradas-para-completar (repeatedly tirar))))))
+
+(def resultados (simular 2026 100000))
+
+(/ (reduce + resultados) (double (count resultados)))   ; =&gt; 14.67592</code></pre>
+
+<p>Hay dos <code>repeatedly</code> anidados: el de adentro es la secuencia infinita de tiradas de un coleccionista, y el de afuera repite el experimento cien mil veces. Al convertir el resultado en vector con <code>vec</code> forzamos que se calcule todo en ese momento.</p>
+
+<p>En promedio hicieron falta unas 14,7 tiradas. El valor exacto se puede calcular razonando por etapas: cuando ya vimos \(k\) caras, cada tirada trae una nueva con probabilidad \((6-k)/6\), así que esperamos en promedio \(6/(6-k)\) tiradas hasta la siguiente. Sumando las seis etapas,</p>
+
+\[ E(T) = \frac{6}{6} + \frac{6}{5} + \frac{6}{4} + \frac{6}{3} + \frac{6}{2} + \frac{6}{1} = 6\left(1 + \frac{1}{2} + \cdots + \frac{1}{6}\right). \]
+
+<p>Clojure trabaja con fracciones exactas cuando se dividen enteros, así que la cuenta da el resultado sin redondeo:</p>
+
+<pre><code class="language-clojure">(* 6 (reduce + (map #(/ 1 %) (range 1 7))))   ; =&gt; 147/10</code></pre>
+
+<p>El promedio simulado, 14,676, está muy cerca de 14,7. Ahora bien, el promedio esconde una distribución bastante asimétrica:</p>
+
+<pre><code class="language-clojure">(apply min resultados)                        ; =&gt; 6
+(apply max resultados)                        ; =&gt; 77
+(apply max-key val (frequencies resultados))  ; =&gt; [11 8467]
+((frequencies resultados) 6)                  ; =&gt; 1554
+(count (filter #(&gt; % 30) resultados))         ; =&gt; 2556</code></pre>
+
+<p>El valor más frecuente es 11, por debajo del promedio, y hubo un coleccionista que necesitó 77 tiradas. Completar en seis tiradas justas, sin repetir ninguna cara, pasó 1554 veces de cada cien mil, muy cerca de la probabilidad exacta, \(6!/6^6 \approx 0{,}0154\). Y en algo más del 2,5 % de los casos hicieron falta más de 30 tiradas, el doble del promedio.</p>
+
+<h2>Iterar</h2>
+
+<p><code>repeatedly</code> sirve cuando cada elemento es independiente de los anteriores. Cuando cada elemento se calcula a partir del anterior, está <code>iterate</code>, que devuelve la secuencia infinita \(x, f(x), f(f(x)), \ldots\). El ejemplo clásico es el método de Newton para la raíz cuadrada de 2:</p>
+
+<pre><code class="language-clojure">(defn paso-newton [x] (/ (+ x (/ 2 x)) 2))
+
+(take 5 (iterate paso-newton 1.0))
+; =&gt; (1.0 1.5 1.4166666666666665 1.4142156862745097 1.4142135623746899)
+
+(take 4 (iterate paso-newton 1))
+; =&gt; (1 3/2 17/12 577/408)</code></pre>
+
+<p>La segunda versión parte del entero 1 en lugar de 1.0, y entonces todo el cálculo se hace con fracciones exactas. El método de Newton para raíces cuadradas es el mismo que se conoce como método babilónico o de Herón, y estas fracciones son sus aproximaciones de \(\sqrt{2}\). La tablilla YBC 7289, de la que hablamos en <a href="../babilonia-y-la-raiz-de-dos/">Babilonia y la raíz de dos</a>, registra un valor todavía más preciso que 577/408.</p>
+
+<h2>Un paseo que no termina de volver</h2>
+
+<p>Combinemos las dos cosas. En un paseo al azar, un caminante parte del 0 y en cada paso da un paso a la derecha o a la izquierda con la misma probabilidad. Su posición a lo largo del tiempo es la suma acumulada de los pasos, y la suma acumulada es otra vez <code>reductions</code>:</p>
+
+<pre><code class="language-clojure">(defn paseo [semilla]
+  (let [r (java.util.Random. semilla)]
+    (reductions + 0 (repeatedly #(if (.nextBoolean r) 1 -1)))))
+
+(take 15 (paseo 1))
+; =&gt; (0 1 0 -1 -2 -3 -4 -5 -4 -3 -2 -3 -4 -3 -4)</code></pre>
+
+<p>Preguntémonos cuántos pasos tarda en volver al 0 por primera vez. Se sabe que el caminante vuelve con probabilidad 1, tarde o temprano. La función se escribe igual que la del dado:</p>
+
+<pre><code class="language-clojure">(defn primer-regreso [semilla]
+  (-&gt;&gt; (paseo semilla)
+       rest
+       (take-while #(not= 0 %))
+       count
+       inc))
+
+(map primer-regreso (range 1 21))
+; =&gt; (2 2 46 746 2 2 6 6 2 2 4 2 2 12 4 274 1170 4 2 14)</code></pre>
+
+<p>La mayoría de los caminantes vuelve enseguida, en 2 pasos, pero de vez en cuando aparece uno que tarda cientos o miles. Probemos con diez mil caminantes:</p>
+
+<pre><code class="language-clojure">(def regresos (mapv primer-regreso (range 1 10001)))
+
+(count (filter #(= 2 %) regresos))       ; =&gt; 5004
+(count (filter #(&gt; % 10000) regresos))   ; =&gt; 90
+(apply max regresos)                     ; =&gt; 139843488</code></pre>
+
+<p>La mitad volvió en dos pasos, como era de esperar. Pero 90 tardaron más de diez mil pasos (la teoría dice que la probabilidad de tardar más de \(n\) pasos es aproximadamente \(\sqrt{2/(\pi n)}\), que para \(n = 10\,000\) da 0,008), y el caminante de la semilla 2378 tardó casi 140 millones. El tiempo de regreso es finito con probabilidad 1, pero su esperanza es infinita, así que no tiene sentido calcular su promedio. Algo parecido vimos con <a href="../la-dimension-de-un-paseo-al-azar/">la dimensión de un paseo al azar</a>.</p>
+
+<p>Hay un detalle de memoria que permite este cálculo. La secuencia de ese caminante tiene 140 millones de posiciones, y sin embargo la computadora no las guardó. Dentro de <code>primer-regreso</code> nadie conserva una referencia al principio de la secuencia, así que a medida que <code>count</code> avanza, los elementos ya contados quedan libres y el recolector de basura de Java los recupera. Con la secuencia <code>tiradas</code> del principio pasa lo contrario: como está definida con <code>def</code>, todo lo que se calcule de ella queda guardado mientras exista el nombre. En Clojure se dice que <code>def</code> «retiene la cabeza» de la secuencia, y es la causa más común de que un programa con secuencias infinitas se quede sin memoria.</p>
+
+<p>En una próxima entrada veremos cómo repartir simulaciones como estas entre todos los núcleos del procesador sin que los resultados dejen de ser reproducibles.</p>

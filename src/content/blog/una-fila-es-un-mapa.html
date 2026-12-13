@@ -1,0 +1,181 @@
+---
+title: "Una fila es un mapa"
+description: "Análisis de datos en Clojure sin bibliotecas: los departamentos del Censo 2022 leídos como una secuencia de mapas, con group-by, frequencies, sort-by y juxt, y dos datos faltantes en Tierra del Fuego."
+pubDate: 2026-04-21
+tags: ["Clojure", "Estadística"]
+---
+<p>En la entrada sobre <a href="../lo-que-me-sorprendio-clojure/">lo que me sorprendió de Clojure</a> los ejemplos fueron sumas de cuadrados y letras de «banana». Esta vez veamos qué pasa cuando le damos al lenguaje una tabla de verdad.</p>
+
+<p>En R y en Julia, lo primero que hacemos con una tabla es cargarla en un <em>data frame</em>. Clojure tiene algo parecido (lo veremos en la próxima entrada), pero antes conviene ver hasta dónde se llega con lo que trae el lenguaje de fábrica: vectores, mapas y las funciones que ya conocemos.</p>
+
+<p>Los datos son los mismos que usamos para poner a prueba <a href="../la-ley-del-primer-digito/">la ley de Benford</a>: la población y la cantidad de viviendas particulares de los 529 departamentos, partidos y comunas del país, según los resultados provisionales del Censo 2022. El archivo, <a href="../la-ley-del-primer-digito/departamentos-censo-2022.csv">departamentos-censo-2022.csv</a>, tiene cuatro columnas separadas por punto y coma:</p>
+
+<pre><code class="language-text">provincia;departamento;poblacion;viviendas
+Ciudad de Buenos Aires;Comuna 1;223282;136185
+Ciudad de Buenos Aires;Comuna 2;158368;109754</code></pre>
+
+<h2>Una fila, un mapa</h2>
+
+<p>La idea es representar cada fila con un mapa cuyas claves son los nombres de las columnas. La tabla entera es, entonces, un vector de mapas. Para convertir una línea del archivo en un mapa alcanza con partirla en el punto y coma y ponerle nombre a cada pedazo:</p>
+
+<pre><code class="language-clojure">(require '[clojure.string :as str]
+         '[clojure.java.io :as io])
+
+(defn leer-fila [linea]
+  (let [[provincia departamento poblacion viviendas] (str/split linea #";")]
+    {:provincia    provincia
+     :departamento departamento
+     :poblacion    (parse-long poblacion)
+     :viviendas    (parse-long viviendas)}))</code></pre>
+
+<p>El vector que sigue al <code>let</code> hace lo que en Clojure se llama <em>desestructuración</em>: toma el vector que devuelve <code>str/split</code> y le asigna un nombre a cada posición. Para leer el archivo completo usamos <code>line-seq</code>, que devuelve las líneas como una secuencia, salteamos el encabezado con <code>rest</code> y convertimos cada línea:</p>
+
+<pre><code class="language-clojure">(def departamentos
+  (with-open [r (io/reader "departamentos-censo-2022.csv")]
+    (-&gt;&gt; (line-seq r)
+         rest
+         (mapv leer-fila))))</code></pre>
+
+<p>Hay un detalle en la última línea. <code>line-seq</code> es perezosa: no lee nada hasta que alguien le pide una línea. Si en lugar de <code>mapv</code> hubiéramos usado <code>map</code>, que también es perezosa, el resultado se armaría recién al consultarlo, cuando <code>with-open</code> ya cerró el archivo. <code>mapv</code> devuelve un vector, y para armarlo tiene que recorrer todas las líneas en ese momento.</p>
+
+<h2>Un hueco en Tierra del Fuego</h2>
+
+<p>Ahora bien, el código anterior falla:</p>
+
+<pre><code class="language-text">Execution error (IllegalArgumentException) at user/leer-fila.
+Expected string, got nil</code></pre>
+
+<p><code>parse-long</code> recibió <code>nil</code> en lugar de un texto. Buscando en el archivo aparecen dos filas a las que les falta la cantidad de viviendas:</p>
+
+<pre><code class="language-text">Tierra del Fuego;Antártida Argentina;130;
+Tierra del Fuego;Islas del Atlántico Sur;0;</code></pre>
+
+<p>La línea tiene sus cuatro campos, pero el último está vacío, y <code>str/split</code> (igual que el método <code>split</code> de Java, sobre el que está construido) descarta los textos vacíos del final:</p>
+
+<pre><code class="language-clojure">(str/split "a;b;;" #";")      ; =&gt; ["a" "b"]
+(str/split "a;b;;" #";" -1)   ; =&gt; ["a" "b" "" ""]</code></pre>
+
+<p>Al desestructurar un vector de tres elementos en cuatro nombres, el cuarto queda en <code>nil</code>. Para nosotros eso está bien, porque <code>nil</code> es una forma razonable de decir «no hay dato». Lo único que hay que cambiar es la conversión, para que no intente leer un número donde no lo hay:</p>
+
+<pre><code class="language-clojure">:viviendas (some-&gt; viviendas parse-long)</code></pre>
+
+<p><code>some-&gt;</code> es una prima de <code>-&gt;</code> que se detiene en cuanto encuentra un <code>nil</code>. Con eso, el archivo se lee entero:</p>
+
+<pre><code class="language-clojure">(count departamentos)   ; =&gt; 529
+(first departamentos)
+; =&gt; {:provincia "Ciudad de Buenos Aires", :departamento "Comuna 1",
+;     :poblacion 223282, :viviendas 136185}</code></pre>
+
+<h2>Preguntas de una línea</h2>
+
+<p>Como las claves de un mapa (las palabras que empiezan con dos puntos) también funcionan como funciones que extraen ese valor, <code>(map :poblacion departamentos)</code> nos da la columna de población. Con eso, la población total es una suma:</p>
+
+<pre><code class="language-clojure">(reduce + (map :poblacion departamentos))   ; =&gt; 46044703</code></pre>
+
+<p>Para encontrar el departamento más poblado y el menos poblado están <code>max-key</code> y <code>min-key</code>, que devuelven el elemento entero y no solo el valor:</p>
+
+<pre><code class="language-clojure">(apply max-key :poblacion departamentos)
+; =&gt; {:provincia "Buenos Aires", :departamento "La Matanza",
+;     :poblacion 1837774, :viviendas 577276}
+
+(apply min-key :poblacion departamentos)
+; =&gt; {:provincia "Tierra del Fuego", :departamento "Islas del Atlántico Sur",
+;     :poblacion 0, :viviendas nil}</code></pre>
+
+<p>Y para ver los tres más poblados, ordenamos de mayor a menor y nos quedamos con algunas columnas. <code>juxt</code> recibe varias funciones y devuelve una que las aplica todas y junta los resultados en un vector:</p>
+
+<pre><code class="language-clojure">(-&gt;&gt; departamentos
+     (sort-by :poblacion &gt;)
+     (take 3)
+     (map (juxt :departamento :provincia :poblacion)))
+; =&gt; (["La Matanza" "Buenos Aires" 1837774]
+;     ["Capital" "Córdoba" 1565112]
+;     ["Rosario" "Santa Fe" 1342619])</code></pre>
+
+<p>Quien usa dplyr reconoce los pasos: <code>arrange(desc(poblacion))</code>, <code>slice_head(n = 3)</code> y <code>select(departamento, provincia, poblacion)</code>. La diferencia es que acá ninguna de las funciones sabe nada de tablas. <code>sort-by</code>, <code>take</code> y <code>map</code> son las mismas que usaríamos con cualquier otra colección.</p>
+
+<h2>Agrupar</h2>
+
+<p><code>group-by</code> recibe una función y una colección, y devuelve un mapa: a cada valor de la función le corresponde el vector de los elementos que lo producen. Agrupando por provincia obtenemos un mapa de 24 entradas, cada una con sus departamentos:</p>
+
+<pre><code class="language-clojure">(def por-provincia (group-by :provincia departamentos))
+
+(count (por-provincia "Santa Fe"))   ; =&gt; 19</code></pre>
+
+<p>Para resumir cada grupo escribimos una función que recibe un par <code>[provincia filas]</code> (así se recorren los mapas en Clojure, de a pares clave-valor) y devuelve otro mapa. Calculemos, por ejemplo, cuántas personas hay por vivienda en cada provincia:</p>
+
+<pre><code class="language-clojure">(defn resumir [[provincia filas]]
+  (let [poblacion (reduce + (map :poblacion filas))
+        viviendas (reduce + (keep :viviendas filas))]
+    {:provincia             provincia
+     :departamentos         (count filas)
+     :poblacion             poblacion
+     :personas-por-vivienda (/ (double poblacion) viviendas)}))
+
+(def resumen
+  (-&gt;&gt; por-provincia
+       (map resumir)
+       (sort-by :personas-por-vivienda &gt;)))</code></pre>
+
+<p>La única diferencia entre las dos sumas es <code>keep</code> en lugar de <code>map</code>: <code>keep</code> descarta los <code>nil</code>, que en Tierra del Fuego harían fallar a <code>+</code>. Las tres provincias de cada punta quedan así:</p>
+
+<table>
+<thead><tr><th>Provincia</th><th style="text-align:right">Departamentos</th><th style="text-align:right">Población</th><th style="text-align:right">Personas por vivienda</th></tr></thead>
+<tbody>
+<tr><td>San Juan</td><td style="text-align:right">19</td><td style="text-align:right">818 234</td><td style="text-align:right">3,09</td></tr>
+<tr><td>Tucumán</td><td style="text-align:right">17</td><td style="text-align:right">1 703 186</td><td style="text-align:right">3,07</td></tr>
+<tr><td>Santiago del Estero</td><td style="text-align:right">27</td><td style="text-align:right">1 054 028</td><td style="text-align:right">3,02</td></tr>
+<tr><td>…</td><td></td><td></td><td></td></tr>
+<tr><td>Santa Fe</td><td style="text-align:right">19</td><td style="text-align:right">3 556 522</td><td style="text-align:right">2,44</td></tr>
+<tr><td>La Pampa</td><td style="text-align:right">22</td><td style="text-align:right">366 022</td><td style="text-align:right">2,23</td></tr>
+<tr><td>Ciudad de Buenos Aires</td><td style="text-align:right">15</td><td style="text-align:right">3 120 612</td><td style="text-align:right">1,90</td></tr>
+</tbody>
+</table>
+
+<p>(Hay que leer el cociente con cuidado: el censo cuenta todas las viviendas particulares, estén habitadas o no, así que el número baja donde abundan las viviendas vacías o de uso temporario.)</p>
+
+<p>Para contar cuántas veces aparece cada valor está <code>frequencies</code>, que ya usamos con las letras de «banana». Si clasificamos los departamentos por tamaño, contar cuántos hay de cada clase es una línea más:</p>
+
+<pre><code class="language-clojure">(defn tamano [{:keys [poblacion]}]
+  (cond (&lt; poblacion 10000)  :chico
+        (&lt; poblacion 100000) :mediano
+        :else                :grande))
+
+(frequencies (map tamano departamentos))
+; =&gt; {:grande 121, :mediano 308, :chico 100}</code></pre>
+
+<p>La función <code>tamano</code> desestructura un mapa en lugar de un vector: <code>{:keys [poblacion]}</code> busca la clave <code>:poblacion</code> en el mapa que recibe y la deja con ese nombre.</p>
+
+<p>Lo que no trae Clojure es una función para la mediana, pero escribirla lleva cuatro líneas:</p>
+
+<pre><code class="language-clojure">(defn mediana [xs]
+  (let [v (vec (sort xs))
+        n (count v)
+        m (quot n 2)]
+    (if (odd? n) (v m) (/ (+ (v (dec m)) (v m)) 2.0))))
+
+(mediana (map :poblacion departamentos))   ; =&gt; 32405
+
+(-&gt;&gt; por-provincia
+     (map (fn [[provincia filas]] [provincia (mediana (map :poblacion filas))]))
+     (sort-by second &gt;)
+     (take 3))
+; =&gt; (["Ciudad de Buenos Aires" 203784] ["Santa Fe" 84920] ["Córdoba" 72260.5])</code></pre>
+
+<p>Notemos que <code>(v m)</code> usa el vector como función: un vector, llamado con un número, devuelve el elemento en esa posición.</p>
+
+<h2>Once capitales y cinco San Martín</h2>
+
+<p>Un último cuidado. Si quisiéramos agrupar por departamento, el nombre no alcanza:</p>
+
+<pre><code class="language-clojure">(-&gt;&gt; departamentos
+     (map :departamento)
+     frequencies
+     (filter #(&gt; (val %) 1))
+     (sort-by val &gt;)
+     (take 5))
+; =&gt; (["Capital" 11] ["9 de Julio" 5] ["San Martín" 5] ["Rivadavia" 5] ["25 de Mayo" 5])</code></pre>
+
+<p>Hay once departamentos llamados Capital y cinco San Martín (en Corrientes, Mendoza, San Juan, Santa Fe y Santiago del Estero). Para identificar un departamento hace falta el par provincia-departamento, y con <code>juxt</code> armar esa clave es inmediato: <code>(group-by (juxt :provincia :departamento) departamentos)</code> agrupa por el vector <code>["Santa Fe" "San Martín"]</code>, que en Clojure es un valor tan bueno como cualquier otro para usar de clave.</p>
+
+<p>Con esto se pueden responder muchas preguntas, pero se nota que estamos armando a mano lo que en R o en Julia viene hecho: los faltantes, la mediana, la impresión de una tabla. En la próxima entrada repetimos el análisis con tablecloth, una biblioteca de Clojure para tablas inspirada en dplyr y data.table.</p>

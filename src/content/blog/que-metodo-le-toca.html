@@ -1,0 +1,175 @@
+---
+title: "¿Qué método le toca?"
+description: "Polimorfismo en Clojure comparado con el despacho múltiple de Julia: multimétodos que eligen según cualquier función de los argumentos, jerarquías armadas a mano, ambigüedades y protocolos para extender tipos que ya existen."
+pubDate: 2026-09-29
+tags: ["Clojure", "Julia"]
+---
+<p>Quien programa en Julia se acostumbra rápido a que una misma función tenga muchos métodos y a que el lenguaje elija cuál usar según los tipos de <em>todos</em> los argumentos. Es el despacho múltiple, y buena parte del ecosistema de Julia está organizado alrededor de él. Clojure resuelve el mismo problema (una operación, muchas formas de hacerla) con dos herramientas: los multimétodos y los protocolos. Veamos en qué se parecen al despacho de Julia y en qué se diferencian.</p>
+
+<h2>Un área para cada figura</h2>
+
+<p>En Clojure es común representar las cosas con mapas en lugar de definir tipos nuevos. Un círculo y un rectángulo pueden ser simplemente esto:</p>
+
+<pre><code class="language-clojure">(defn circulo [x y r] {:tipo :circulo :centro [x y] :radio r})
+(defn rectangulo [ancho alto] {:tipo :rectangulo :ancho ancho :alto alto})</code></pre>
+
+<p>Un multimétodo tiene dos partes. <code>defmulti</code> declara el nombre y una <em>función de despacho</em>, que se aplica a los argumentos y devuelve un valor. Después, cada <code>defmethod</code> dice qué hacer para un valor en particular:</p>
+
+<pre><code class="language-clojure">(defmulti area :tipo)
+
+(defmethod area :circulo [{:keys [radio]}] (* Math/PI radio radio))
+(defmethod area :rectangulo [{:keys [ancho alto]}] (* ancho alto))
+
+(map area [(circulo 0 0 2) (rectangulo 3 4)])   ; =&gt; (12.566370614359172 12)</code></pre>
+
+<p>Acá la función de despacho es <code>:tipo</code>, que extrae ese campo del mapa. Para el círculo devuelve <code>:circulo</code>, y Clojure usa el método registrado con ese valor. Si le pasamos una figura que no conoce, el error es claro:</p>
+
+<pre><code class="language-clojure">(area {:tipo :triangulo :base 3 :altura 2})
+; No method in multimethod 'area' for dispatch value: :triangulo</code></pre>
+
+<p>Y la solución es agregar un método, en cualquier momento y en cualquier archivo, sin tocar lo anterior:</p>
+
+<pre><code class="language-clojure">(defmethod area :triangulo [{:keys [base altura]}] (/ (* base altura) 2))</code></pre>
+
+<p>Hasta acá, lo mismo que en Julia con <code>area(c::Circulo)</code> y <code>area(r::Rectangulo)</code>. La diferencia es que la función de despacho puede ser cualquier función.</p>
+
+<h2>Despachar por un valor</h2>
+
+<p>En Julia, el método se elige por los tipos de los argumentos. En Clojure, por lo que devuelva la función de despacho, que puede calcular lo que quiera. Por ejemplo, el signo del discriminante de una cuadrática:</p>
+
+<pre><code class="language-clojure">(defmulti describir-raices
+  (fn [a b c] (Long/signum (- (* b b) (* 4 a c)))))
+
+(defmethod describir-raices  1 [a b c] "dos raíces reales")
+(defmethod describir-raices  0 [a b c] "una raíz doble")
+(defmethod describir-raices -1 [a b c] "dos raíces complejas")
+
+(describir-raices 1 -3 2)   ; =&gt; "dos raíces reales"
+(describir-raices 1 2 1)    ; =&gt; "una raíz doble"
+(describir-raices 1 0 1)    ; =&gt; "dos raíces complejas"</code></pre>
+
+<p>Los tres casos tienen argumentos del mismo tipo (tres enteros), así que en Julia no se podrían separar en métodos distintos; lo natural sería un <code>if</code> dentro de una sola función. (Julia tiene <code>Val</code>, que convierte un valor en un tipo, pero está pensado para valores que se conocen al compilar, no para algo que se calcula en cada llamada.)</p>
+
+<h2>Dos argumentos</h2>
+
+<p>Para despachar según varios argumentos, la función de despacho devuelve un vector. Contemos cuántos puntos de corte tienen dos figuras, con rectas de la forma \(ax + by = c\):</p>
+
+<pre><code class="language-clojure">(defn recta [a b c] {:tipo :recta :a a :b b :c c})
+(defn distancia [[x1 y1] [x2 y2]] (Math/hypot (- x2 x1) (- y2 y1)))
+
+(defmulti cortes (fn [f g] [(:tipo f) (:tipo g)]))
+
+(defmethod cortes [:circulo :circulo] [f g]
+  (let [d  (distancia (:centro f) (:centro g))
+        r1 (:radio f)
+        r2 (:radio g)]
+    (cond (or (&gt; d (+ r1 r2)) (&lt; d (Math/abs (- r1 r2)))) 0
+          (or (== d (+ r1 r2)) (== d (Math/abs (- r1 r2)))) 1
+          :else 2)))
+
+(defmethod cortes [:recta :circulo] [{:keys [a b c]} {[x y] :centro r :radio}]
+  (let [d (/ (Math/abs (- (+ (* a x) (* b y)) c)) (Math/hypot a b))]
+    (cond (&gt; d r) 0
+          (== d r) 1
+          :else 2)))
+
+(defmethod cortes [:circulo :recta] [f g] (cortes g f))</code></pre>
+
+<pre><code class="language-clojure">(cortes (circulo 0 0 1) (circulo 3 0 2))   ; =&gt; 1, tangentes por fuera
+(cortes (circulo 0 0 1) (circulo 1 0 1))   ; =&gt; 2
+(cortes (recta 0 1 1) (circulo 0 0 1))     ; =&gt; 1, la recta y = 1 es tangente
+(cortes (circulo 0 0 1) (recta 1 1 0))     ; =&gt; 2</code></pre>
+
+<p>(Las comparaciones con <code>==</code> funcionan porque los ejemplos usan números enteros; con coordenadas decimales habría que comparar con una tolerancia.)</p>
+
+<p>El método <code>[:circulo :recta]</code> invierte los argumentos y llama al otro, para no escribir la cuenta dos veces. En Julia haríamos exactamente lo mismo:</p>
+
+<pre><code class="language-julia">cortes(f::Circulo, g::Circulo) = ...
+cortes(f::Recta, g::Circulo) = ...
+cortes(f::Circulo, g::Recta) = cortes(g, f)</code></pre>
+
+<p>Y en los dos lenguajes, si pedimos una combinación que nadie definió, el error lo dice: <code>No method in multimethod 'cortes' for dispatch value: [:recta :recta]</code> en Clojure y <code>MethodError: no method matching cortes(::Recta, ::Recta)</code> en Julia.</p>
+
+<h2>Jerarquías a mano</h2>
+
+<p>En Julia, los tipos forman un árbol: cada tipo tiene un único supertipo, que se fija al declararlo. Un método definido para <code>Number</code> sirve para <code>Int64</code> porque <code>Int64</code> está debajo de <code>Number</code> en ese árbol. En Clojure, los valores de despacho son palabras clave, y las relaciones entre ellas se declaran aparte, con <code>derive</code>:</p>
+
+<pre><code class="language-clojure">(derive ::cuadrado ::rectangulo)
+
+(defmulti nombre :tipo)
+(defmethod nombre ::rectangulo [_] "un rectángulo")
+(defmethod nombre :default [_] "una figura")
+
+(nombre {:tipo ::cuadrado})   ; =&gt; "un rectángulo"
+(nombre {:tipo :hexagono})    ; =&gt; "una figura"</code></pre>
+
+<p>(Las palabras clave con dos puntos dobles, como <code>::cuadrado</code>, llevan el nombre del espacio de nombres actual, para que no choquen con las de otras bibliotecas. <code>derive</code> las exige.)</p>
+
+<p>Como la jerarquía no está atada a ninguna declaración de tipos, se puede agregar una relación en cualquier momento, y un valor puede tener varios padres. Un cuadrado también es un rombo:</p>
+
+<pre><code class="language-clojure">(derive ::cuadrado ::rombo)
+
+(defmulti par (fn [f g] [f g]))
+(defmethod par [::rectangulo ::rectangulo] [_ _] :rect-rect)
+(defmethod par [::rombo ::rombo] [_ _] :rombo-rombo)
+
+(par ::cuadrado ::cuadrado)
+; Multiple methods in multimethod 'par' match dispatch value:
+; [:user/cuadrado :user/cuadrado] -&gt; [:user/rectangulo :user/rectangulo]
+; and [:user/rombo :user/rombo], and neither is preferred</code></pre>
+
+<p>Dos cuadrados encajan con los dos métodos, y ninguno es más específico que el otro. Julia tiene el mismo problema y lo reporta igual:</p>
+
+<pre><code class="language-julia">par(x::Integer, y::Number) = :a
+par(x::Number, y::Integer) = :b
+par(1, 2)
+# MethodError: par(::Int64, ::Int64) is ambiguous.</code></pre>
+
+<p>La salida es distinta en cada lenguaje. En Julia se define un tercer método, <code>par(x::Integer, y::Integer)</code>, más específico que los dos. En Clojure se puede hacer lo mismo, o declarar cuál de los dos métodos tiene prioridad:</p>
+
+<pre><code class="language-clojure">(prefer-method par [::rombo ::rombo] [::rectangulo ::rectangulo])
+(par ::cuadrado ::cuadrado)   ; =&gt; :rombo-rombo</code></pre>
+
+<h2>Protocolos</h2>
+
+<p>Los multimétodos son muy flexibles, pero esa flexibilidad tiene un costo: en cada llamada hay que evaluar la función de despacho y buscar el resultado en una tabla. Para el caso más común, elegir según el tipo del primer argumento, Clojure ofrece los protocolos, que aprovechan el mecanismo de despacho de la máquina virtual de Java. Un protocolo declara un grupo de funciones, y <code>defrecord</code> define un tipo que las implementa:</p>
+
+<pre><code class="language-clojure">(defprotocol Figura
+  (area* [f])
+  (perimetro [f]))
+
+(defrecord Circulo [radio]
+  Figura
+  (area* [_] (* Math/PI radio radio))
+  (perimetro [_] (* 2 Math/PI radio)))
+
+(defrecord Rectangulo [ancho alto]
+  Figura
+  (area* [_] (* ancho alto))
+  (perimetro [_] (* 2 (+ ancho alto))))
+
+(perimetro (-&gt;Rectangulo 3 4))   ; =&gt; 14</code></pre>
+
+<p>(La función se llama <code>area*</code> solo para no chocar con el multimétodo <code>area</code> de más arriba.) Calculando el área de un millón de círculos, la versión con protocolos resultó entre dos y tres veces más rápida que la del multimétodo. Además, un <em>record</em> sigue funcionando como un mapa, así que no perdemos nada de lo que sabíamos hacer:</p>
+
+<pre><code class="language-clojure">(:radio (-&gt;Circulo 2))                   ; =&gt; 2
+(assoc (-&gt;Rectangulo 3 4) :color "azul")
+; =&gt; #user.Rectangulo{:ancho 3, :alto 4, :color "azul"}</code></pre>
+
+<p>Los protocolos tienen además una propiedad que los acerca mucho a Julia: se pueden extender a tipos que ya existen, incluso a los de Java, sin tocarlos. En Julia, cualquiera puede agregarle un método nuevo a <code>Int64</code> o a <code>String</code>; en Clojure, <code>extend-protocol</code> hace lo mismo:</p>
+
+<pre><code class="language-clojure">(defprotocol Describible
+  (describir [x]))
+
+(extend-protocol Describible
+  Long    (describir [n] (str "el entero " n))
+  String  (describir [s] (str "un texto de " (count s) " caracteres"))
+  nil     (describir [_] "nada")
+  Circulo (describir [c] (str "un círculo de radio " (:radio c))))
+
+(map describir [42 "hola" nil (-&gt;Circulo 1)])
+; =&gt; ("el entero 42" "un texto de 4 caracteres" "nada" "un círculo de radio 1")</code></pre>
+
+<p>Hasta <code>nil</code> tiene su implementación. Lo que no se puede es pedirle a <code>describir</code> algo para lo que nadie la definió: <code>(describir 4.5)</code> falla con <code>No implementation of method: :describir of protocol: #'user/Describible found for class: java.lang.Double</code>.</p>
+
+<p>Agregar operaciones nuevas a tipos viejos y tipos nuevos a operaciones viejas, sin modificar el código existente, es lo que se conoce como el <em>problema de la expresión</em>. Julia lo resuelve con el despacho múltiple, y Clojure, con multimétodos y protocolos. En la próxima entrada de Clojure volvemos a la inmutabilidad, para ver qué hace el lenguaje con lo poco que sí necesita cambiar.</p>
