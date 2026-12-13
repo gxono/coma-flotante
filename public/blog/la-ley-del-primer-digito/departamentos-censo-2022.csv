@@ -1,0 +1,530 @@
+provincia;departamento;poblacion;viviendas
+Ciudad de Buenos Aires;Comuna 1;223282;136185
+Ciudad de Buenos Aires;Comuna 2;158368;109754
+Ciudad de Buenos Aires;Comuna 3;195462;111907
+Ciudad de Buenos Aires;Comuna 4;230945;101524
+Ciudad de Buenos Aires;Comuna 5;193859;107271
+Ciudad de Buenos Aires;Comuna 6;203784;108006
+Ciudad de Buenos Aires;Comuna 7;216832;101999
+Ciudad de Buenos Aires;Comuna 8;204842;71280
+Ciudad de Buenos Aires;Comuna 9;169538;76171
+Ciudad de Buenos Aires;Comuna 10;171797;84382
+Ciudad de Buenos Aires;Comuna 11;203491;103933
+Ciudad de Buenos Aires;Comuna 12;236294;121272
+Ciudad de Buenos Aires;Comuna 13;265199;146543
+Ciudad de Buenos Aires;Comuna 14;249016;153721
+Ciudad de Buenos Aires;Comuna 15;197903;104816
+Buenos Aires;Almirante Brown;585852;184403
+Buenos Aires;Avellaneda;370939;144988
+Buenos Aires;Berazategui;360582;117699
+Buenos Aires;Esteban Echeverría;339030;109969
+Buenos Aires;Ezeiza;203283;65987
+Buenos Aires;Florencio Varela;497818;145546
+Buenos Aires;General San Martín;450335;175969
+Buenos Aires;Hurlingham;187122;66033
+Buenos Aires;Ituzaingó;179788;64175
+Buenos Aires;José C. Paz;323918;97098
+Buenos Aires;La Matanza;1837774;577276
+Buenos Aires;Lanús;462051;179531
+Buenos Aires;Lomas de Zamora;694330;235524
+Buenos Aires;Malvinas Argentinas;351788;102499
+Buenos Aires;Merlo;580806;180037
+Buenos Aires;Moreno;574374;185037
+Buenos Aires;Morón;334178;141866
+Buenos Aires;Quilmes;636026;221757
+Buenos Aires;San Fernando;172524;62326
+Buenos Aires;San Isidro;298777;121246
+Buenos Aires;San Miguel;326215;107723
+Buenos Aires;Tigre;447785;152750
+Buenos Aires;Tres de Febrero;366377;149029
+Buenos Aires;Vicente López;283510;126139
+Buenos Aires;Adolfo Alsina;17666;8799
+Buenos Aires;Adolfo Gonzales Chaves;12954;5936
+Buenos Aires;Alberti;12726;5950
+Buenos Aires;Arrecifes;32405;12715
+Buenos Aires;Ayacucho;22136;9748
+Buenos Aires;Azul;75396;32273
+Buenos Aires;Bahía Blanca;335190;150503
+Buenos Aires;Balcarce;51736;20663
+Buenos Aires;Baradero;38526;15219
+Buenos Aires;Benito Juárez;22558;9420
+Buenos Aires;Berisso;101263;35958
+Buenos Aires;Bolívar;38119;17702
+Buenos Aires;Bragado;44972;20240
+Buenos Aires;Brandsen;33026;14859
+Buenos Aires;Campana;110726;40926
+Buenos Aires;Cañuelas;71149;27418
+Buenos Aires;Capitán Sarmiento;15906;6332
+Buenos Aires;Carlos Casares;23204;11244
+Buenos Aires;Carlos Tejedor;13148;5461
+Buenos Aires;Carmen de Areco;17386;7173
+Buenos Aires;Castelli;10517;4093
+Buenos Aires;Chacabuco;53157;24604
+Buenos Aires;Chascomús;42914;18555
+Buenos Aires;Chivilcoy;70765;32044
+Buenos Aires;Colón;27356;11031
+Buenos Aires;Coronel de Marina Leonardo Rosales;70407;28106
+Buenos Aires;Coronel Dorrego;16227;8653
+Buenos Aires;Coronel Pringles;24249;11394
+Buenos Aires;Coronel Suárez;42676;19599
+Buenos Aires;Daireaux;19149;7566
+Buenos Aires;Dolores;31606;13772
+Buenos Aires;Ensenada;64406;24239
+Buenos Aires;Escobar;256449;95109
+Buenos Aires;Exaltación de la Cruz;39347;17501
+Buenos Aires;Florentino Ameghino;9785;4133
+Buenos Aires;General Alvarado;45597;38817
+Buenos Aires;General Alvear;12941;4529
+Buenos Aires;General Arenales;16050;7467
+Buenos Aires;General Belgrano;21251;9714
+Buenos Aires;General Guido;3226;1634
+Buenos Aires;General Juan Madariaga;23019;9348
+Buenos Aires;General La Madrid;11666;5313
+Buenos Aires;General Las Heras;17572;6853
+Buenos Aires;General Lavalle;4949;1961
+Buenos Aires;General Paz;14230;6836
+Buenos Aires;General Pinto;12223;5829
+Buenos Aires;General Pueyrredón;682605;348264
+Buenos Aires;General Rodríguez;143211;53299
+Buenos Aires;General Viamonte;20068;8820
+Buenos Aires;General Villegas;33679;14829
+Buenos Aires;Guaminí;12005;5740
+Buenos Aires;Hipólito Yrigoyen;10539;4493
+Buenos Aires;Junín;101762;44243
+Buenos Aires;La Costa;102836;128491
+Buenos Aires;La Plata;772618;328904
+Buenos Aires;Laprida;11726;5460
+Buenos Aires;Las Flores;26651;12032
+Buenos Aires;Leandro N. Alem;17587;7483
+Buenos Aires;Lezama;6231;3054
+Buenos Aires;Lincoln;44974;20111
+Buenos Aires;Lobería;18234;8130
+Buenos Aires;Lobos;41717;18811
+Buenos Aires;Luján;111365;41264
+Buenos Aires;Magdalena;26734;9120
+Buenos Aires;Maipú;11517;4847
+Buenos Aires;Mar Chiquita;33284;21667
+Buenos Aires;Marcos Paz;67154;22646
+Buenos Aires;Mercedes;73477;30326
+Buenos Aires;Monte;24481;10625
+Buenos Aires;Monte Hermoso;8821;12008
+Buenos Aires;Navarro;20383;8541
+Buenos Aires;Necochea;104977;49557
+Buenos Aires;9 de Julio;52941;23606
+Buenos Aires;Olavarría;126328;51896
+Buenos Aires;Patagones;37811;17339
+Buenos Aires;Pehuajó;42561;19902
+Buenos Aires;Pellegrini;6948;3152
+Buenos Aires;Pergamino;114052;47846
+Buenos Aires;Pila;4609;2175
+Buenos Aires;Pilar;395072;137425
+Buenos Aires;Pinamar;40259;32076
+Buenos Aires;Presidente Perón;102128;32163
+Buenos Aires;Puán;16427;8792
+Buenos Aires;Punta Indio;12419;6760
+Buenos Aires;Ramallo;39116;14765
+Buenos Aires;Rauch;17234;8154
+Buenos Aires;Rivadavia;19844;8285
+Buenos Aires;Rojas;25290;11702
+Buenos Aires;Roque Pérez;14032;6050
+Buenos Aires;Saavedra;22846;10602
+Buenos Aires;Saladillo;35669;16186
+Buenos Aires;Salliqueló;9941;4455
+Buenos Aires;Salto;40157;15762
+Buenos Aires;San Andrés de Giles;26474;11035
+Buenos Aires;San Antonio de Areco;26671;10554
+Buenos Aires;San Cayetano;9611;4684
+Buenos Aires;San Nicolás;165375;60145
+Buenos Aires;San Pedro;69616;25900
+Buenos Aires;San Vicente;98977;35793
+Buenos Aires;Suipacha;11867;4928
+Buenos Aires;Tandil;150162;64652
+Buenos Aires;Tapalqué;10901;4727
+Buenos Aires;Tordillo;2672;1091
+Buenos Aires;Tornquist;14669;7893
+Buenos Aires;Trenque Lauquen;48423;21936
+Buenos Aires;Tres Arroyos;62835;33678
+Buenos Aires;Tres Lomas;8825;4251
+Buenos Aires;25 de Mayo;36676;16272
+Buenos Aires;Villa Gesell;38614;31057
+Buenos Aires;Villarino;33170;13434
+Buenos Aires;Zárate;132087;49539
+Catamarca;Ambato;5027;3998
+Catamarca;Ancasti;3294;1517
+Catamarca;Andalgalá;19364;7830
+Catamarca;Antofagasta de la Sierra;2008;976
+Catamarca;Belén;30736;11603
+Catamarca;Capayán;19740;7528
+Catamarca;Capital;188489;63857
+Catamarca;El Alto;4251;2157
+Catamarca;Fray Mamerto Esquiú;14565;4844
+Catamarca;La Paz;25796;9855
+Catamarca;Paclín;4764;2670
+Catamarca;Pomán;11845;4762
+Catamarca;Santa María;27186;10561
+Catamarca;Santa Rosa;13383;4704
+Catamarca;Tinogasta;25198;10353
+Catamarca;Valle Viejo;33910;11774
+Chaco;Almirante Brown;38408;14421
+Chaco;Bermejo;28354;10095
+Chaco;Chacabuco;34674;12806
+Chaco;Comandante Fernández;102086;37425
+Chaco;12 de Octubre;23794;8205
+Chaco;2 de Abril;9336;3608
+Chaco;Fray Justo Santa María de Oro;10673;4161
+Chaco;General Belgrano;12822;4190
+Chaco;General Donovan;15515;5290
+Chaco;General Güemes;68341;25634
+Chaco;Independencia;22168;7703
+Chaco;Libertad;13839;4385
+Chaco;Libertador General San Martín;65588;21589
+Chaco;Maipú;26486;9615
+Chaco;Mayor Luis J. Fontana;61561;22784
+Chaco;9 de Julio;30630;11754
+Chaco;O'Higgins;22069;7812
+Chaco;Presidencia de la Plaza;14003;5032
+Chaco;1º de Mayo;14484;5538
+Chaco;Quitilipi;32605;11397
+Chaco;San Fernando;423380;142311
+Chaco;San Lorenzo;16235;6207
+Chaco;Sargento Cabral;18788;6733
+Chaco;Tapenagá;4166;1595
+Chaco;25 de Mayo;32958;11368
+Chubut;Biedma;106436;40136
+Chubut;Cushamen;28183;12850
+Chubut;Escalante;219235;80728
+Chubut;Florentino Ameghino;1796;805
+Chubut;Futaleufú;50892;20269
+Chubut;Gaiman;12711;4928
+Chubut;Gastre;1327;781
+Chubut;Languiñeo;2955;1602
+Chubut;Mártires;757;352
+Chubut;Paso de Indios;1882;1116
+Chubut;Rawson;148019;59946
+Chubut;Río Senguer;6538;2952
+Chubut;Sarmiento;14698;5526
+Chubut;Tehuelches;6010;3086
+Chubut;Telsen;1681;933
+Córdoba;Calamuchita;79591;46239
+Córdoba;Capital;1565112;621047
+Córdoba;Colón;303120;106337
+Córdoba;Cruz del Eje;69214;24537
+Córdoba;General Roca;36873;16027
+Córdoba;General San Martín;162306;68166
+Córdoba;Ischilín;36726;14430
+Córdoba;Juárez Celman;75307;27992
+Córdoba;Marcos Juárez;113635;49798
+Córdoba;Minas;4892;2507
+Córdoba;Pocho;5420;2821
+Córdoba;Presidente Roque Sáenz Peña;39221;16496
+Córdoba;Punilla;226947;108032
+Córdoba;Río Cuarto;292293;127339
+Córdoba;Río Primero;59898;22273
+Córdoba;Río Seco;15778;6593
+Córdoba;Río Segundo;117618;45670
+Córdoba;San Alberto;44116;20336
+Córdoba;San Javier;64462;28840
+Córdoba;San Justo;234466;97587
+Córdoba;Santa María;147357;59551
+Córdoba;Sobremonte;4648;1994
+Córdoba;Tercero Arriba;124592;51126
+Córdoba;Totoral;22680;9072
+Córdoba;Tulumba;14340;7068
+Córdoba;Unión;118372;48478
+Corrientes;Bella Vista;44913;14385
+Corrientes;Berón de Astrada;2824;1404
+Corrientes;Capital;432192;141894
+Corrientes;Concepción;25823;7995
+Corrientes;Curuzú Cuatiá;51616;18041
+Corrientes;Empedrado;18017;6471
+Corrientes;Esquina;37040;12713
+Corrientes;General Alvear;9130;3391
+Corrientes;General Paz;16730;6337
+Corrientes;Goya;106458;35524
+Corrientes;Itatí;12068;3810
+Corrientes;Ituzaingó;38787;14726
+Corrientes;Lavalle;38664;11689
+Corrientes;Mburucuyá;11767;4258
+Corrientes;Mercedes;49200;16888
+Corrientes;Monte Caseros;44878;15518
+Corrientes;Paso de los Libres;57121;19166
+Corrientes;Saladas;27752;8676
+Corrientes;San Cosme;19350;10814
+Corrientes;San Luis del Palmar;21039;6796
+Corrientes;San Martín;15192;5666
+Corrientes;San Miguel;12476;4128
+Corrientes;San Roque;22309;7130
+Corrientes;Santo Tomé;71796;25500
+Corrientes;Sauce;10411;3560
+Entre Ríos;Colón;75091;31733
+Entre Ríos;Concordia;199634;70152
+Entre Ríos;Diamante;54121;23453
+Entre Ríos;Federación;79449;28081
+Entre Ríos;Federal;29569;11303
+Entre Ríos;Feliciano;16597;6015
+Entre Ríos;Gualeguay;57865;23115
+Entre Ríos;Gualeguaychú;126765;52962
+Entre Ríos;Islas del Ibicuy;14075;5940
+Entre Ríos;La Paz;74872;26554
+Entre Ríos;Nogoyá;42371;17213
+Entre Ríos;Paraná;391962;154392
+Entre Ríos;San Salvador;20816;7988
+Entre Ríos;Tala;30840;13365
+Entre Ríos;Uruguay;116430;48661
+Entre Ríos;Victoria;40777;17438
+Entre Ríos;Villaguay;55192;21033
+Formosa;Bermejo;15385;5785
+Formosa;Formosa;271112;94024
+Formosa;Laishi;19363;7732
+Formosa;Matacos;16994;5948
+Formosa;Patiño;80718;29875
+Formosa;Pilagás;18875;7153
+Formosa;Pilcomayo;93774;30751
+Formosa;Pirané;72053;27061
+Formosa;Ramón Lista;17767;4612
+Jujuy;Cochinoca;14599;6619
+Jujuy;Dr. Manuel Belgrano;315491;106988
+Jujuy;El Carmen;119076;37853
+Jujuy;Humahuaca;19520;9599
+Jujuy;Ledesma;93007;30493
+Jujuy;Palpalá;65531;21162
+Jujuy;Rinconada;1765;964
+Jujuy;San Antonio;6641;2815
+Jujuy;San Pedro;87758;29876
+Jujuy;Santa Bárbara;20465;7028
+Jujuy;Santa Catalina;2213;1435
+Jujuy;Susques;3980;1601
+Jujuy;Tilcara;14841;6551
+Jujuy;Tumbaya;5393;2142
+Jujuy;Valle Grande;2406;1680
+Jujuy;Yavi;25269;9416
+La Pampa;Atreucó;11319;5421
+La Pampa;Caleu Caleu;2625;1264
+La Pampa;Capital;120473;53219
+La Pampa;Catriló;8287;3763
+La Pampa;Chalileo;2911;1351
+La Pampa;Chapaleufú;12500;5549
+La Pampa;Chical Co;1491;790
+La Pampa;Conhelo;15390;7299
+La Pampa;Curacó;1165;645
+La Pampa;Guatraché;9834;4742
+La Pampa;Hucal;7914;4322
+La Pampa;Lihuel Calel;437;445
+La Pampa;Limay Mahuida;420;286
+La Pampa;Loventué;9400;4567
+La Pampa;Maracó;70156;30214
+La Pampa;Puelén;12035;4611
+La Pampa;Quemú Quemú;8566;3981
+La Pampa;Rancul;11161;5303
+La Pampa;Realicó;17700;7832
+La Pampa;Toay;18387;7251
+La Pampa;Trenel;5788;2863
+La Pampa;Utracán;18063;8087
+La Rioja;Arauco;16625;6684
+La Rioja;Ángel Vicente Peñaloza;3175;1278
+La Rioja;Capital;212225;78779
+La Rioja;Castro Barros;4841;2914
+La Rioja;Chamical;15762;6468
+La Rioja;Chilecito;60175;21156
+La Rioja;Famatina;6961;3307
+La Rioja;General Belgrano;7649;3435
+La Rioja;General Felipe Varela;11406;4688
+La Rioja;General Juan Facundo Quiroga;3828;1728
+La Rioja;General Lamadrid;1876;839
+La Rioja;General Ortiz de Ocampo;7360;3081
+La Rioja;General San Martín;5028;2057
+La Rioja;Independencia;2405;968
+La Rioja;Rosario Vera Peñaloza;15441;7150
+La Rioja;San Blas de los Sauces;4317;2088
+La Rioja;Sanagasta;2847;2058
+La Rioja;Vinchina;2686;1232
+Mendoza;Capital;122840;60477
+Mendoza;General Alvear;50209;20108
+Mendoza;Godoy Cruz;195183;72157
+Mendoza;Guaymallén;321371;108096
+Mendoza;Junín;45673;14593
+Mendoza;La Paz;12020;4402
+Mendoza;Las Heras;228525;73399
+Mendoza;Lavalle;47529;14672
+Mendoza;Luján de Cuyo;172109;59479
+Mendoza;Maipú;214412;67727
+Mendoza;Malargüe;33107;12301
+Mendoza;Rivadavia;63473;20908
+Mendoza;San Carlos;40024;13528
+Mendoza;San Martín;138429;44533
+Mendoza;San Rafael;210478;82865
+Mendoza;Santa Rosa;19410;6475
+Mendoza;Tunuyán;58780;19527
+Mendoza;Tupungato;40961;13107
+Misiones;Apóstoles;51169;18597
+Misiones;Cainguás;59569;21611
+Misiones;Candelaria;35710;13097
+Misiones;Capital;393612;144457
+Misiones;Concepción;10139;3766
+Misiones;Eldorado;91824;31902
+Misiones;General Manuel Belgrano;46724;16453
+Misiones;Guaraní;77150;28246
+Misiones;Iguazú;99013;34979
+Misiones;Leandro N. Alem;50322;18914
+Misiones;Libertador General San Martín;52503;19531
+Misiones;Montecarlo;38317;14086
+Misiones;Oberá;121990;44475
+Misiones;San Ignacio;63990;23237
+Misiones;San Javier;23357;8696
+Misiones;San Pedro;35088;12514
+Misiones;25 de Mayo;30483;12289
+Neuquén;Aluminé;10529;5077
+Neuquén;Añelo;17893;7718
+Neuquén;Catán Lil;2588;1079
+Neuquén;Chos Malal;18553;7017
+Neuquén;Collón Curá;4781;1982
+Neuquén;Confluencia;481462;175795
+Neuquén;Huiliches;20081;7558
+Neuquén;Lácar;39870;16532
+Neuquén;Loncopué;7763;2849
+Neuquén;Los Lagos;15552;6537
+Neuquén;Minas;9299;4299
+Neuquén;Ñorquín;5700;2772
+Neuquén;Pehuenches;33545;12076
+Neuquén;Picún Leufú;5102;2633
+Neuquén;Picunches;8552;3415
+Neuquén;Zapala;45320;16346
+Río Negro;Adolfo Alsina;65273;25407
+Río Negro;Avellaneda;41847;16542
+Río Negro;Bariloche;164065;67598
+Río Negro;Conesa;7414;3041
+Río Negro;El Cuy;6698;3105
+Río Negro;General Roca;388129;138760
+Río Negro;9 de Julio;3654;2363
+Río Negro;Ñorquinco;1480;824
+Río Negro;Pichi Mahuida;17012;7302
+Río Negro;Pilcaniyeu;9567;3917
+Río Negro;San Antonio;36588;17973
+Río Negro;Valcheta;4493;1796
+Río Negro;25 de Mayo;15847;6874
+Salta;Anta;68543;21306
+Salta;Cachi;9039;3866
+Salta;Cafayate;17992;5953
+Salta;Capital;627107;207793
+Salta;Cerrillos;56287;17656
+Salta;Chicoana;24913;8031
+Salta;General Güemes;56948;17958
+Salta;General José de San Martín;178367;57795
+Salta;Guachipas;3757;1416
+Salta;Iruya;5526;2751
+Salta;La Caldera;12458;5745
+Salta;La Candelaria;7289;2620
+Salta;La Poma;1799;715
+Salta;La Viña;8879;3446
+Salta;Los Andes;7912;2500
+Salta;Metán;47395;16984
+Salta;Molinos;5835;2108
+Salta;Orán;160314;51149
+Salta;Rivadavia;37873;11653
+Salta;Rosario de la Frontera;34497;12449
+Salta;Rosario de Lerma;51183;17101
+Salta;San Carlos;7751;3006
+Salta;Santa Victoria;9008;4432
+San Juan;Albardón;31229;9448
+San Juan;Angaco;10149;3038
+San Juan;Calingasta;10985;4184
+San Juan;Capital;113773;48382
+San Juan;Caucete;44814;13110
+San Juan;Chimbas;105181;29151
+San Juan;Iglesia;8763;3877
+San Juan;Jáchal;25462;9350
+San Juan;9 de Julio;12092;3406
+San Juan;Pocito;74478;20572
+San Juan;Rawson;136177;41622
+San Juan;Rivadavia;99373;31760
+San Juan;San Martín;14910;4364
+San Juan;Santa Lucía;60919;19592
+San Juan;Sarmiento;27293;8273
+San Juan;Ullum;6463;2435
+San Juan;Valle Fértil;8823;3883
+San Juan;25 de Mayo;20842;6053
+San Juan;Zonda;6508;2547
+San Luis;Ayacucho;23955;9415
+San Luis;Belgrano;5412;2905
+San Luis;Chacabuco;25432;10411
+San Luis;Coronel Pringles;16024;7824
+San Luis;General Pedernera;150038;54052
+San Luis;Gobernador Dupuy;14202;5546
+San Luis;Juan Martín de Pueyrredón;260295;91206
+San Luis;Junín;40930;17722
+San Luis;Libertador General San Martín;4617;2190
+Santa Cruz;Corpen Aike;15027;6029
+Santa Cruz;Deseado;126179;46937
+Santa Cruz;Güer Aike;135511;54085
+Santa Cruz;Lago Argentino;25403;10908
+Santa Cruz;Lago Buenos Aires;12618;5354
+Santa Cruz;Magallanes;12752;5566
+Santa Cruz;Río Chico;5983;2516
+Santa Fe;Belgrano;48955;22698
+Santa Fe;Caseros;88276;38937
+Santa Fe;Castellanos;193675;76515
+Santa Fe;Constitución;94068;36835
+Santa Fe;Garay;24931;10027
+Santa Fe;General López;205389;88829
+Santa Fe;General Obligado;198212;69506
+Santa Fe;Iriondo;74924;32304
+Santa Fe;La Capital;573448;225917
+Santa Fe;Las Colonias;117080;48918
+Santa Fe;9 de Julio;31435;12264
+Santa Fe;Rosario;1342619;571423
+Santa Fe;San Cristóbal;72716;29727
+Santa Fe;San Javier;34030;12576
+Santa Fe;San Jerónimo;84920;36482
+Santa Fe;San Justo;47240;19143
+Santa Fe;San Lorenzo;197327;77036
+Santa Fe;San Martín;70029;28034
+Santa Fe;Vera;57248;21481
+Santiago del Estero;Aguirre;8808;3954
+Santiago del Estero;Alberdi;19954;6799
+Santiago del Estero;Atamisqui;14692;4987
+Santiago del Estero;Avellaneda;25025;8268
+Santiago del Estero;Banda;169862;51994
+Santiago del Estero;Belgrano;10662;3805
+Santiago del Estero;Capital;329084;110238
+Santiago del Estero;Choya;43653;15599
+Santiago del Estero;Copo;35669;12793
+Santiago del Estero;Figueroa;20063;6127
+Santiago del Estero;General Taboada;45752;14207
+Santiago del Estero;Guasayán;8775;3557
+Santiago del Estero;Jiménez;18567;6503
+Santiago del Estero;Juan Felipe Ibarra;20459;6253
+Santiago del Estero;Loreto;23966;7278
+Santiago del Estero;Mitre;1437;659
+Santiago del Estero;Moreno;40023;11621
+Santiago del Estero;Ojo de Agua;14976;6087
+Santiago del Estero;Pellegrini;26653;9649
+Santiago del Estero;Quebrachos;11339;4277
+Santiago del Estero;Río Hondo;66836;22027
+Santiago del Estero;Rivadavia;5287;2185
+Santiago del Estero;Robles;53221;16900
+Santiago del Estero;Salavina;12744;4485
+Santiago del Estero;San Martín;11626;3661
+Santiago del Estero;Sarmiento;5049;1660
+Santiago del Estero;Silípica;9846;3132
+Tierra del Fuego;Antártida Argentina;130;
+Tierra del Fuego;Islas del Atlántico Sur;0;
+Tierra del Fuego;Río Grande;98017;33879
+Tierra del Fuego;Tolhuin;9879;2840
+Tierra del Fuego;Ushuaia;82615;30372
+Tucumán;Burruyacú;43727;13907
+Tucumán;Capital;584798;202640
+Tucumán;Chicligasta;92085;26938
+Tucumán;Cruz Alta;226150;63321
+Tucumán;Famaillá;41816;11832
+Tucumán;Graneros;14866;5288
+Tucumán;Juan Bautista Alberdi;34189;11074
+Tucumán;La Cocha;21000;6579
+Tucumán;Leales;64732;20390
+Tucumán;Lules;89622;27567
+Tucumán;Monteros;77198;23936
+Tucumán;Río Chico;64146;19900
+Tucumán;Simoca;35051;11832
+Tucumán;Tafí del Valle;20091;15299
+Tucumán;Tafí Viejo;169363;53517
+Tucumán;Trancas;22478;10879
+Tucumán;Yerba Buena;101874;30520

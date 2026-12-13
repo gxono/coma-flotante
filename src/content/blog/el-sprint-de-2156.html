@@ -1,0 +1,71 @@
+---
+title: "El sprint de 2156: el peligro de extrapolar"
+description: "En 2004, un artículo en Nature extrapoló las rectas de los ganadores olímpicos de los 100 metros y concluyó que en 2156 las mujeres correrían más rápido que los hombres. Rehacemos la cuenta con los datos hasta Tokio y vemos cuánto se mueve el año del cruce."
+pubDate: 2021-09-08
+tags: ["Estadística", "Julia"]
+---
+<p>En septiembre de 2004, la revista <i>Nature</i> publicó un artículo breve de Andrew Tatem y otros tres investigadores con un título llamativo: <i>Momentous sprint at the 2156 Olympics?</i> Los autores ajustaron una recta a los tiempos de los ganadores olímpicos de los 100 metros llanos, otra para los hombres y otra para las mujeres, y notaron que la de las mujeres bajaba más rápido. Si las dos rectas siguieran así, se cruzarían en los Juegos de 2156, con un tiempo de alrededor de 8,08 segundos. La noticia dio la vuelta al mundo, en general sin el signo de pregunta.</p>
+
+<p>El artículo es un muy buen ejemplo de lo que puede pasar cuando se usa una recta de regresión fuera del rango de los datos con que se la ajustó. Repitamos la cuenta.</p>
+
+<h2 id="los-datos">Los datos</h2>
+
+<p>El paquete <code>tsibbledata</code> de R trae los tiempos de los ganadores olímpicos de varias distancias hasta 2016. Le agregamos los de Tokio 2020, que se corrieron este año: 9,80 segundos en hombres y 10,61 en mujeres.</p>
+
+<pre><code class="language-julia">using Downloads, Statistics
+archivo = Downloads.download("https://vincentarelbundock.github.io/Rdatasets/csv/tsibbledata/olympic_running.csv")
+filas = split.(readlines(archivo)[2:end], ",")
+tiempos(sexo) = [(parse(Int, f[2]), parse(Float64, f[5])) for f in filas
+                 if f[3] == "100" &amp;&amp; f[4] == sexo &amp;&amp; f[5] ∉ ("", "NA")]
+hombres = push!(tiempos("men"), (2020, 9.80))
+mujeres = push!(tiempos("women"), (2020, 10.61))
+
+length(hombres), length(mujeres)  # (29, 22)</code></pre>
+
+<p>Los hombres corren los 100 metros olímpicos desde 1896, y las mujeres, desde 1928. Para ajustar una recta por mínimos cuadrados usamos las fórmulas de siempre: la pendiente es la covarianza dividida por la varianza de los años.</p>
+
+<pre><code class="language-julia">function recta(datos, desde, hasta)
+    s = [d for d in datos if desde &lt;= d[1] &lt;= hasta]
+    x, y = first.(s), last.(s)
+    b = cov(x, y) / var(x)
+    mean(y) - b * mean(x), b
+end
+
+ah, bh = recta(hombres, 1900, 2004)
+am, bm = recta(mujeres, 1928, 2004)
+bh, bm  # (-0.0110, -0.0156)</code></pre>
+
+<p>Con los Juegos hasta 2004, como en el artículo, los hombres mejoran 1,1 centésimas de segundo por año, y las mujeres, 1,56. Las rectas se cruzan donde \(a_h + b_h t = a_m + b_m t\), es decir, en \(t = (a_m - a_h)/(b_h - b_m)\).</p>
+
+<pre><code class="language-julia">cruce = (am - ah) / (bh - bm)  # 2208.2
+ah + bh * cruce                # 7.51</code></pre>
+
+<p>Con estos datos el cruce queda en 2208, y no en 2156. La diferencia se explica porque los datos no son exactamente los mismos que usaron Tatem y sus colegas: por ejemplo, en este conjunto la carrera de 2000 figura con 11,12 segundos, el tiempo de la segunda, porque Marion Jones, que había llegado primera con 10,75, fue descalificada años después.</p>
+
+<figure><img src="figura-1.png" alt="Tiempos de los ganadores olímpicos de los 100 metros, con las rectas ajustadas hasta 2004 y extrapoladas hasta su cruce" loading="lazy"></figure>
+
+<h2 id="cuanto-se-mueve-el-cruce">Cuánto se mueve el cruce</h2>
+
+<p>Notemos en la figura que los cinco Juegos posteriores a 2004 quedaron, en las dos series, por encima de las rectas. Si las volvemos a ajustar con todos los datos disponibles, el cruce se corre casi un siglo.</p>
+
+<pre><code class="language-julia">ah, bh = recta(hombres, 1900, 2020)
+am, bm = recta(mujeres, 1928, 2020)
+(am - ah) / (bh - bm)  # 2288.5</code></pre>
+
+<p>Podemos hacer lo mismo para cada fecha posible: ajustar las rectas con los Juegos disponibles hasta ese momento y calcular el año del cruce.</p>
+
+<figure><img src="figura-2.png" alt="Año en que se cruzan las rectas según los últimos Juegos incluidos en el ajuste" loading="lazy"></figure>
+
+<p>Con los datos hasta 1988 las rectas se cruzaban en 2077; con los datos hasta 2016, en 2300. Un pronóstico que se mueve más de doscientos años cuando se agregan siete Juegos difícilmente sirva para algo. El cálculo es correcto; lo que falla es el supuesto de que la mejora de los tiempos va a seguir siendo lineal durante dos siglos más.</p>
+
+<h2 id="menos-de-cero-segundos">Menos de cero segundos</h2>
+
+<p>Hay una forma rápida de ver que el supuesto no puede ser cierto. Si las rectas siguieran bajando, en algún momento llegarían a cero.</p>
+
+<pre><code class="language-julia">ah, bh = recta(hombres, 1900, 2004)
+am, bm = recta(mujeres, 1928, 2004)
+-am / bm, -ah / bh  # (2691.0, 2889.0)</code></pre>
+
+<p>Según las mismas rectas que predicen el cruce, en 2691 las mujeres correrían los 100 metros en cero segundos, y en los Juegos siguientes llegarían antes de largar. Esta objeción se la hicieron al artículo de 2004 en las cartas de lectores de <i>Nature</i>, con una cuenta parecida. Los tiempos de los atletas no pueden bajar indefinidamente, así que la curva que los describe tiene que aplanarse en algún momento, y una recta ajustada a un tramo de una curva solo sirve, con suerte, para ese tramo.</p>
+
+<p>Cuando estimamos y proyectamos la tendencia de una serie de tiempo hacemos, en el fondo, lo mismo que Tatem y sus colegas. Para el año siguiente, o para los dos o tres siguientes, la recta suele ser una aproximación razonable. Para 2156, conviene esperar y ver.</p>

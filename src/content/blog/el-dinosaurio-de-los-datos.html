@@ -1,0 +1,60 @@
+---
+title: "El dinosaurio de los datos: mismas medidas, otros gráficos"
+description: "Cuatro conjuntos de Anscombe y trece del Datasaurus tienen la misma media, el mismo desvío y la misma correlación, y no se parecen en nada. Por qué las medidas resumen no reemplazan al gráfico."
+pubDate: 2022-08-09
+tags: ["Estadística", "Julia"]
+---
+<p>Las medidas resumen sirven para eso, para resumir: una media, un desvío estándar y un coeficiente de correlación condensan en tres o cuatro números lo que dicen cientos de datos. Lo que se pierde en el camino puede ser muy poco o puede ser todo, y la única forma de saberlo es mirar los datos. Hay dos ejemplos clásicos que lo muestran de manera contundente, uno de 1973 y otro de 2017, y en esta entrada vamos a repasar los dos.</p>
+
+<h2 id="el-cuarteto-de-anscombe">El cuarteto de Anscombe</h2>
+
+<p>En 1973, el estadístico Francis Anscombe publicó un artículo breve en <i>The American Statistician</i> con cuatro conjuntos de once puntos cada uno, construidos a mano para que tuvieran las mismas medidas resumen. R los trae en el conjunto <code>anscombe</code>.</p>
+
+<pre><code class="language-julia">using Downloads, Statistics
+archivo = Downloads.download("https://vincentarelbundock.github.io/Rdatasets/csv/datasets/anscombe.csv")
+filas = split.(readlines(archivo)[2:end], ",")
+
+for k in 1:4
+    x = [parse(Float64, f[1 + k]) for f in filas]
+    y = [parse(Float64, f[5 + k]) for f in filas]
+    b = cov(x, y) / var(x)
+    println(round.((mean(x), mean(y), var(y), cor(x, y), mean(y) - b * mean(x), b), digits = 2))
+end
+# (9.0, 7.5, 4.13, 0.82, 3.0, 0.5)
+# (9.0, 7.5, 4.13, 0.82, 3.0, 0.5)
+# (9.0, 7.5, 4.12, 0.82, 3.0, 0.5)
+# (9.0, 7.5, 4.12, 0.82, 3.0, 0.5)</code></pre>
+
+<p>Los cuatro conjuntos tienen la misma media de \(x\) y de \(y\), casi la misma varianza, la misma correlación y la misma recta de regresión, \(\hat{y} = 3 + 0{,}5x\). Si solo miráramos la salida de un programa de estadística, diríamos que son el mismo conjunto.</p>
+
+<figure><img src="figura-1.png" alt="Los cuatro conjuntos del cuarteto de Anscombe con su recta de regresión común" loading="lazy"></figure>
+
+<p>El primero es lo que uno espera: una nube de puntos alrededor de una recta. El segundo es una curva perfecta, para la que una recta es el modelo equivocado. El tercero es una recta perfecta con un solo punto atípico que la inclina. El cuarto no tiene ninguna relación entre \(x\) e \(y\): todos los puntos tienen el mismo \(x\), salvo uno, que por sí solo fabrica la correlación de 0,82. El análisis de residuos que vemos en regresión existe, en buena medida, para detectar situaciones como la segunda y la tercera.</p>
+
+<h2 id="el-datasaurus">El Datasaurus</h2>
+
+<p>En 2016, Alberto Cairo dibujó un dinosaurio con 142 puntos y lo propuso como ejemplo para enseñar a graficar los datos antes de resumirlos. Al año siguiente, Justin Matejka y George Fitzmaurice, investigadores de Autodesk, llevaron la idea mucho más lejos. Escribieron un algoritmo que mueve los puntos de a poco, aceptando cada movimiento solo si las medidas resumen no cambian en los dos primeros decimales y si la nube se acerca a una forma elegida de antemano. Partiendo del dinosaurio, obtuvieron doce conjuntos más: una estrella, un círculo, una cruz, líneas horizontales, verticales y diagonales.</p>
+
+<pre><code class="language-julia">archivo = Downloads.download("https://vincentarelbundock.github.io/Rdatasets/csv/quartets/datasaurus_dozen.csv")
+filas = split.(readlines(archivo)[2:end], ",")
+conjuntos = unique(strip(f[2], '"') for f in filas)
+
+for c in conjuntos
+    x = [parse(Float64, f[3]) for f in filas if strip(f[2], '"') == c]
+    y = [parse(Float64, f[4]) for f in filas if strip(f[2], '"') == c]
+    println(rpad(c, 12), round.((mean(x), mean(y), std(x), std(y), cor(x, y)), digits = 2))
+end
+# dino        (54.26, 47.83, 16.77, 26.94, -0.06)
+# away        (54.27, 47.83, 16.77, 26.94, -0.06)
+# ...
+# wide_lines  (54.27, 47.83, 16.77, 26.94, -0.07)</code></pre>
+
+<figure><img src="figura-2.png" alt="Los trece conjuntos del Datasaurus Dozen, entre ellos un dinosaurio, una estrella, un círculo y una cruz" loading="lazy"></figure>
+
+<p>Los trece conjuntos tienen la misma media, el mismo desvío estándar y la misma correlación, con diferencias que recién aparecen en el segundo decimal. Ninguna de esas cinco medidas distingue un dinosaurio de una estrella.</p>
+
+<h2 id="graficar-primero">Graficar primero</h2>
+
+<p>En los dos ejemplos, las medidas resumen están bien calculadas: la media del Datasaurus es efectivamente 54,26, y la recta de Anscombe es efectivamente la de mínimos cuadrados en los cuatro casos. Lo que muestran los ejemplos es que esas medidas responden preguntas muy específicas, y que hay muchas preguntas importantes que no responden: si la relación es lineal, si hay grupos, si un punto está decidiendo todo.</p>
+
+<p>Anscombe defendía en su artículo que los gráficos son una parte esencial de cualquier análisis. Con un programa como Julia, graficar un diagrama de dispersión lleva una línea de código. Encontrarse con un dinosaurio después de haber publicado la correlación lleva bastante más tiempo... y explicaciones.</p>

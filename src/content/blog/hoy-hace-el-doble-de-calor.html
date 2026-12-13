@@ -1,0 +1,56 @@
+---
+title: "Hoy hace el doble de calor: escalas de intervalo y de razón"
+description: "Si ayer hubo 10 °C y hoy 20 °C, ¿hace el doble de calor? En Fahrenheit, el aumento es del 36 %, y en Kelvin, del 3,5 %. Las escalas de medición, qué operaciones admite cada una y por qué el coeficiente de variación de una temperatura no tiene sentido."
+pubDate: 2021-12-20
+tags: ["Estadística", "Julia"]
+---
+<p>Supongamos que el lunes la máxima fue de 10 °C y el martes, de 20 °C. Es tentador decir que el martes hizo el doble de calor que el lunes, y no son pocos los que lo dicen. Ahora bien, un estadounidense que mire el pronóstico en grados Fahrenheit verá 50 °F el lunes y 68 °F el martes, y ningún doble por ningún lado. Si los dos miran el mismo tiempo, alguno de los dos tiene que estar equivocado.</p>
+
+<h2 id="tres-escalas">Tres escalas para el mismo martes</h2>
+
+<p>Pasemos las dos temperaturas a Fahrenheit y a Kelvin y calculemos el cociente en cada escala.</p>
+
+<pre><code class="language-julia">fahrenheit(c) = 9c / 5 + 32
+kelvin(c) = c + 273.15
+
+20 / 10                          # 2.0
+fahrenheit(20) / fahrenheit(10)  # 1.36
+kelvin(20) / kelvin(10)          # 1.035</code></pre>
+
+<figure><img src="figura-1.png" alt="Las temperaturas del lunes y del martes en grados Celsius, Fahrenheit y Kelvin, con barras que empiezan en el cero de cada escala" loading="lazy"></figure>
+
+<p>Según la escala, el martes es el doble, un 36 % más o un 3,5 % más que el lunes. Las tres escalas miden lo mismo, así que el cociente depende de la escala elegida y no dice nada sobre las temperaturas. El problema está en el cero. El cero de la escala Celsius es la temperatura a la que se congela el agua, y el de la Fahrenheit es, más o menos, la temperatura más baja que Daniel Fahrenheit consiguió en su laboratorio con una mezcla de hielo, agua y una sal de amonio. Son convenciones, y un cociente entre dos medidas solo tiene sentido si el cero de la escala significa «nada de lo que se mide».</p>
+
+<p>La escala Kelvin sí tiene un cero de ese tipo, el cero absoluto, en el que no hay movimiento térmico. En esa escala, el martes tuvo un 3,5 % más de temperatura que el lunes, que es una forma correcta, aunque poco útil, de decir que el martes hizo bastante más calor.</p>
+
+<h2 id="las-escalas-de-medicion">Las escalas de medición</h2>
+
+<p>En 1946, el psicólogo Stanley Smith Stevens propuso clasificar las escalas de medición en cuatro tipos, según las operaciones que tienen sentido con ellas:</p>
+
+<ul>
+<li><b>Nominal.</b> Los valores solo indican a qué categoría pertenece cada unidad: la provincia de residencia, el rubro de una empresa. Solo podemos decir si dos valores son iguales o distintos.</li>
+<li><b>Ordinal.</b> Además, los valores se pueden ordenar: el nivel educativo, la calificación de un bono. Podemos decir que uno es mayor que otro, pero no cuánto.</li>
+<li><b>De intervalo.</b> Además, las diferencias tienen sentido: la temperatura en grados Celsius, el año calendario. Podemos decir que entre 10 °C y 20 °C hay el doble de diferencia que entre 10 °C y 15 °C, pero no que 20 °C es el doble de 10 °C.</li>
+<li><b>De razón.</b> Además, el cero significa ausencia: el ingreso, la cantidad de empleados, la temperatura en Kelvin. Recién acá tienen sentido los cocientes.</li>
+</ul>
+
+<p>Lo que sí se conserva en una escala de intervalo es el cociente entre diferencias. Si pasamos de Celsius a Fahrenheit, cambia el cero y cambia el tamaño del grado, pero las dos cosas se cancelan cuando dividimos una diferencia por otra.</p>
+
+<pre><code class="language-julia">(20 - 10) / (15 - 10)                                                    # 2.0
+(fahrenheit(20) - fahrenheit(10)) / (fahrenheit(15) - fahrenheit(10))    # 2.0</code></pre>
+
+<h2 id="el-coeficiente-de-variacion">El coeficiente de variación</h2>
+
+<p>El mismo problema aparece, más escondido, en una medida que usamos seguido: el coeficiente de variación, que es el desvío estándar dividido por la media. Como es un cociente, solo tiene sentido en escalas de razón. Veámoslo con las máximas de una semana.</p>
+
+<pre><code class="language-julia">using Statistics
+semana = [8, 12, 15, 10, 18, 20, 11]
+cv(x) = std(x) / mean(x)
+
+cv(semana)               # 0.327
+cv(fahrenheit.(semana))  # 0.141
+cv(kelvin.(semana))      # 0.015</code></pre>
+
+<p>La misma semana tiene una variabilidad relativa del 33 %, del 14 % o del 1,5 %, según la escala. Ninguno de los tres números es incorrecto como cuenta, pero ninguno dice nada sobre las temperaturas. Si quisiéramos comparar la variabilidad de las temperaturas de dos ciudades, lo razonable es comparar directamente los desvíos estándar, que en una escala de intervalo sí tienen sentido (y que, si las dos ciudades se miden en la misma escala, se pueden comparar sin problemas).</p>
+
+<p>En economía las escalas de intervalo son menos frecuentes de lo que parece, porque la mayoría de las variables (precios, cantidades, ingresos) tienen un cero natural. Pero las escalas ordinales abundan: encuestas de satisfacción del 1 al 5, calificaciones crediticias, niveles de un convenio. Cuando a esas respuestas les calculamos una media, estamos tratando la escala como si fuera de intervalo, y suponiendo que la distancia entre «muy insatisfecho» e «insatisfecho» es la misma que entre «satisfecho» y «muy satisfecho». A veces es un supuesto razonable, pero conviene saber que lo estamos haciendo. En cuanto al martes, alcanza con decir que hizo diez grados más.</p>

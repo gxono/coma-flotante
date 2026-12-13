@@ -1,0 +1,63 @@
+---
+title: "La ley del primer dígito: Benford en el Censo 2022"
+description: "En la población de los departamentos del Censo 2022, uno de cada tres números empieza con 1 y solo el 3 % empieza con 8. La ley de Benford, por qué funciona y cuándo no."
+pubDate: 2023-05-16
+tags: ["Estadística", "Julia"]
+---
+<p>En 1881, el astrónomo Simon Newcomb notó algo curioso en los libros de tablas de logaritmos de su biblioteca: las primeras páginas, las de los números que empiezan con 1, estaban mucho más gastadas que las últimas. Sus colegas buscaban más seguido logaritmos de números que empiezan con 1 que de números que empiezan con 9. Newcomb publicó una nota con una fórmula para la frecuencia de cada primer dígito, y la nota quedó olvidada. En 1938, el físico Frank Benford llegó a la misma fórmula por su cuenta y la puso a prueba con más de 20.000 números de las fuentes más variadas: superficies de ríos, poblaciones, constantes físicas, números que aparecían en revistas. La ley terminó llevando su nombre.</p>
+
+<p>La ley de Benford dice que, en muchos conjuntos de números, la proporción de números cuyo primer dígito es \(d\) es</p>
+
+<p class="math-display">\[P(d) = \log_{10}\left(1 + \frac{1}{d}\right), \qquad d = 1, 2, \ldots, 9.\]</p>
+
+<p>Según esa fórmula, el 30,1 % de los números empieza con 1, el 17,6 % con 2, y así hasta el 9, con apenas el 4,6 %. La intuición diría que los nueve dígitos deberían aparecer con la misma frecuencia, un 11,1 % cada uno.</p>
+
+<h2 id="los-departamentos-del-censo">Los departamentos del Censo 2022</h2>
+
+<p>Pongamos la ley a prueba con la población de los departamentos, partidos y comunas del país, según los resultados provisionales del Censo 2022 que publicó el INDEC en enero. Junté los cuadros de las 24 jurisdicciones en un archivo, <a href="departamentos-censo-2022.csv">departamentos-censo-2022.csv</a>, con la provincia, el departamento, la población y la cantidad de viviendas particulares, separados por punto y coma.</p>
+
+<pre><code class="language-julia">filas = split.(readlines("departamentos-censo-2022.csv")[2:end], ";")
+poblacion = [parse(Int, f[3]) for f in filas if parse(Int, f[3]) &gt; 0]
+
+length(poblacion), extrema(poblacion)  # (528, (130, 1837774))</code></pre>
+
+<p>Hay 528 departamentos con población (el de las Islas del Atlántico Sur figura con cero habitantes y lo dejamos afuera), desde los 130 habitantes de la Antártida Argentina hasta los 1.837.774 de La Matanza. Contemos los primeros dígitos.</p>
+
+<pre><code class="language-julia">primer_digito(n) = parse(Int, string(n)[1])
+observado = [count(==(d), primer_digito.(poblacion)) for d in 1:9]
+benford = log10.(1 .+ 1 ./ (1:9))
+
+observado                                     # [179, 89, 68, 54, 39, 32, 29, 16, 22]
+round.(observado ./ length(poblacion), digits = 3)  # [0.339, 0.169, 0.129, 0.102, 0.074, 0.061, 0.055, 0.03, 0.042]
+round.(benford, digits = 3)                         # [0.301, 0.176, 0.125, 0.097, 0.079, 0.067, 0.058, 0.051, 0.046]</code></pre>
+
+<figure><img src="figura-1.png" alt="Proporción de departamentos según el primer dígito de su población, comparada con la ley de Benford" loading="lazy"></figure>
+
+<p>El 33,9 % de los departamentos tiene una población que empieza con 1, y solo el 3 % una que empieza con 8. El ajuste no es perfecto, pero con 528 datos tampoco esperamos que lo sea. Para medir si las diferencias son grandes usamos el valor chi-cuadrado, con 8 grados de libertad (nueve categorías menos uno).</p>
+
+<pre><code class="language-julia">esperado = length(poblacion) .* benford
+chi2 = sum((observado .- esperado) .^ 2 ./ esperado)  # 8.19
+
+# probabilidad de que una chi-cuadrado con 8 grados de libertad supere ese valor
+exp(-chi2 / 2) * sum((chi2 / 2)^k / factorial(k) for k in 0:3)  # 0.415</code></pre>
+
+<p>Si los primeros dígitos siguieran exactamente la ley de Benford, veríamos diferencias como estas o mayores en el 41 % de los casos. Los datos son perfectamente compatibles con la ley.</p>
+
+<h2 id="por-que-funciona">Por qué funciona</h2>
+
+<p>La explicación más clara aparece cuando ubicamos los números en una escala logarítmica. En esa escala, cada década (de 100 a 1000, de 1000 a 10.000, etcétera) ocupa el mismo ancho, y dentro de cada década, el tramo de los números que empiezan con 1 (de 1000 a 2000, por ejemplo) ocupa el \(\log_{10} 2 \approx 30{,}1\,\%\) del ancho, mientras que el de los que empiezan con 9 (de 9000 a 10.000) ocupa apenas el \(\log_{10}(10/9) \approx 4{,}6\,\%\).</p>
+
+<figure><img src="figura-2.png" alt="Las poblaciones de los departamentos en escala logarítmica, con las franjas de los números que empiezan con 1 resaltadas" loading="lazy"></figure>
+
+<p>Las poblaciones de los departamentos se extienden a lo largo de cuatro décadas completas, y en escala logarítmica se reparten de manera bastante pareja. Cuando una variable se reparte así, la proporción de valores que cae en cada franja es aproximadamente el ancho de la franja, y eso es exactamente lo que dice la fórmula de Benford. Por eso la ley funciona bien con variables que abarcan varios órdenes de magnitud: poblaciones, montos de facturas, superficies, cotizaciones. Tiene además una propiedad que la hace natural: si multiplicamos todos los datos por una constante (por ejemplo, si pasamos de pesos a dólares), los puntos se corren en bloque sobre la escala logarítmica y la distribución de los primeros dígitos no cambia.</p>
+
+<h2 id="cuando-no-funciona">Cuando no funciona</h2>
+
+<p>La contracara es que la ley falla con variables que se concentran en un rango estrecho. Las quince comunas de la Ciudad de Buenos Aires tienen poblaciones parecidas, todas entre 158.000 y 266.000 habitantes.</p>
+
+<pre><code class="language-julia">comunas = [parse(Int, f[3]) for f in filas if startswith(f[2], "Comuna")]
+primer_digito.(comunas)  # [2, 1, 1, 2, 1, 2, 2, 2, 1, 1, 2, 2, 2, 2, 1]</code></pre>
+
+<p>Todas empiezan con 1 o con 2, y ninguna ley del primer dígito podría decir algo útil sobre ellas. Lo mismo pasa con las estaturas, las notas de un examen o los precios de un producto en distintos comercios.</p>
+
+<p>La aplicación más conocida de la ley de Benford es la detección de fraudes. Desde los años noventa, a partir de los trabajos de Mark Nigrini, los auditores comparan los primeros dígitos de montos contables (facturas, gastos, declaraciones de impuestos) con la ley de Benford: quien inventa números tiende a repartir los primeros dígitos de manera demasiado pareja, igual que quien inventa <a href="../cien-monedas-inventadas/">tiradas de una moneda</a> alterna demasiado. Un desvío no prueba nada, pero indica por dónde empezar a revisar. Los departamentos del censo, por su parte, pasaron la prueba sin problemas.</p>

@@ -1,0 +1,56 @@
+---
+title: "Correlaciones sin sentido: dos series que no tienen nada que ver"
+description: "Dos series de tiempo independientes pueden tener una correlación de 0,94. Yule lo llamó correlaciones sin sentido en 1926. Una simulación con paseos al azar y la diferencia que hace trabajar con las variaciones en lugar de los niveles."
+pubDate: 2022-10-18
+tags: ["Estadística", "Julia"]
+---
+<p>En 1926, George Udny Yule presentó ante la Royal Statistical Society un trabajo con una pregunta en el título: <i>Why do we sometimes get nonsense-correlations between time-series?</i> Su ejemplo principal era la correlación entre dos series de Inglaterra y Gales de 1866 a 1911: la proporción de casamientos celebrados por la Iglesia de Inglaterra y la tasa de mortalidad. La correlación era de 0,95. Nadie pensaba que casarse por iglesia fuera peligroso (ni que la mortalidad empujara a la gente hacia el registro civil); las dos series bajaban a lo largo del período, cada una por sus propias razones, y eso alcanzaba.</p>
+
+<p>Con dos series que tienen una tendencia clara, la explicación es fácil de ver. Lo inquietante del trabajo de Yule es que la correlación puede aparecer aunque ninguna de las dos series tenga una tendencia en sentido estricto.</p>
+
+<h2 id="dos-paseos-al-azar">Dos paseos al azar</h2>
+
+<p>Un <i>paseo al azar</i> es una serie en la que cada valor es el anterior más un número al azar. Es el modelo más simple para variables que acumulan shocks, como el precio de una acción o el nivel de un tipo de cambio: no tiene tendencia, porque cada paso puede ir para arriba o para abajo con la misma probabilidad, pero tampoco vuelve a ningún lugar en particular. En Julia, un paseo al azar se arma con <code>cumsum</code>, la suma acumulada.</p>
+
+<p>Generemos pares de paseos al azar de 100 períodos, completamente independientes, hasta encontrar uno con una correlación mayor que 0,85.</p>
+
+<pre><code class="language-julia">using Random, Statistics
+Random.seed!(11)
+
+n = 100
+a, b = cumsum(randn(n)), cumsum(randn(n))
+while cor(a, b) &lt; 0.85
+    global a, b = cumsum(randn(n)), cumsum(randn(n))
+end
+
+cor(a, b)  # 0.94</code></pre>
+
+<figure><img src="figura-1.png" alt="Dos paseos al azar independientes que bajan juntos, y su diagrama de dispersión con correlación 0,94" loading="lazy"></figure>
+
+<p>Las dos series bajan juntas, suben juntas un poco a mitad de camino y terminan casi en el mismo lugar. Si una fuera la cantidad de turistas de un país y la otra el precio de algún producto de exportación, no sería difícil inventar una historia que las conecte. Sin embargo, por construcción, no hay ninguna relación entre ellas.</p>
+
+<h2 id="no-hace-falta-buscar-mucho">No hace falta buscar mucho</h2>
+
+<p>Se podría objetar que buscamos hasta encontrar un par con alta correlación. Veamos con qué frecuencia aparece una correlación grande entre dos paseos al azar independientes, y comparémoslo con lo que pasa con dos series de ruido (números al azar que no se acumulan).</p>
+
+<pre><code class="language-julia">Random.seed!(1926)
+r_ruido = [cor(randn(n), randn(n)) for _ in 1:10_000]
+r_paseo = [cor(cumsum(randn(n)), cumsum(randn(n))) for _ in 1:10_000]
+
+mean(abs.(r_ruido) .&gt; 0.5), mean(abs.(r_paseo) .&gt; 0.5)  # (0.0, 0.405)</code></pre>
+
+<figure><img src="figura-2.png" alt="Distribución de la correlación entre pares independientes de series de ruido y de paseos al azar" loading="lazy"></figure>
+
+<p>Con ruido, la correlación entre dos series independientes de 100 datos se concentra cerca de cero, y en 10.000 pares nunca superó 0,5 en valor absoluto. Con paseos al azar, la distribución es casi plana entre −0,8 y 0,8, y cuatro de cada diez pares tienen una correlación mayor que 0,5 en valor absoluto. La correlación entre dos paseos al azar es, en buena medida, un número al azar.</p>
+
+<p>La razón es que un paseo al azar tiene una memoria muy larga: si en algún momento se alejó de cero, se queda lejos durante mucho tiempo. Dos paseos independientes suelen pasar largos tramos alejados de su punto de partida, y si en esos tramos coinciden en ir para el mismo lado, la correlación es alta. En la entrada sobre los <a href="../ciclos-de-la-nada/">ciclos que fabrican los promedios móviles</a> vimos un problema parecido: una serie que cambia despacio parece tener una estructura que no tiene.</p>
+
+<h2 id="variaciones-y-no-niveles">Variaciones, no niveles</h2>
+
+<p>La forma más simple de evitar el problema es correlacionar las variaciones de cada período en lugar de los niveles. Las variaciones de un paseo al azar son, justamente, los números al azar que lo generaron, así que son independientes entre sí y vuelven a comportarse como ruido.</p>
+
+<pre><code class="language-julia">cor(diff(a), diff(b))  # 0.13</code></pre>
+
+<p>La correlación de 0,94 entre los niveles se convierte en 0,13 entre las variaciones, un valor que no llama la atención en series de 99 datos. Por eso, en economía, cuando se estudia la relación entre dos series con tendencia se suele trabajar con tasas de variación, o con métodos pensados especialmente para series no estacionarias. En 1974, Clive Granger y Paul Newbold mostraron que las regresiones entre paseos al azar daban coeficientes «significativos» con muchísima frecuencia, y advirtieron que muchos trabajos publicados podían estar en esa situación. Años más tarde, Granger recibió el premio Nobel de economía, en parte por desarrollar herramientas para estos casos.</p>
+
+<p>El sitio de Tyler Vigen, <i>Spurious Correlations</i>, junta cientos de ejemplos reales del mismo fenómeno, como la correlación entre el consumo de queso per cápita en Estados Unidos y las muertes por enredarse en las sábanas. Vale la pena recorrerlo antes de interpretar la próxima correlación entre dos series de tiempo.</p>
