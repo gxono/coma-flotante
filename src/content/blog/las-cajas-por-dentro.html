@@ -152,13 +152,14 @@ luatexbase.add_to_callback("post_linebreak_filter", colorear, "colorear líneas"
 \directlua{dofile("lineas.lua")}
 \begin{document}
 \begin{minipage}{6.2cm}
+\fussy
 Cuando \TeX{} termina de cortar un párrafo en líneas, ...
 \end{minipage}
 \end{document}</code></pre>
 
 <figure><img src="figura-1.png" alt="Un párrafo de nueve líneas en una columna angosta; las líneas estiradas están en azul y las encogidas en naranja, y a la derecha de cada una aparece la razón: más 0,88, más 1,04, más 0,26, menos 0,26, más 0,81, más 0,26, menos 0,11, más 0,68 y fil en la última" loading="lazy"></figure>
 
-<p>Veamos qué dice la figura. Las razones de encogimiento nunca pasan de 1, porque un pegamento no se encoge más que su <code>minus</code>. Las de estiramiento sí pueden pasar: la segunda línea se estiró 1,04 veces lo previsto. Eso le da una maldad de \(100 \cdot 1{,}04^3 \approx 112\), y LaTeX la acepta porque su tolerancia (<code>\tolerance</code>) es de 200, que corresponde a una razón de 1,26. La última línea no se estiró con el espacio entre palabras: la completa <code>\parfillskip</code>, un pegamento infinito que TeX pone al final de cada párrafo, y por eso su razón está medida en unidades de <code>fil</code>.</p>
+<p>Veamos qué dice la figura. Las razones de encogimiento nunca pasan de 1, porque un pegamento no se encoge más que su <code>minus</code>. Las de estiramiento sí pueden pasar: la segunda línea se estiró 1,04 veces lo previsto. Eso le da una maldad de \(100 \cdot 1{,}04^3 \approx 112\), y LaTeX la acepta porque su tolerancia (<code>\tolerance</code>) es de 200, que corresponde a una razón de 1,26. (Dentro de una <code>minipage</code>, LaTeX aplica <code>\sloppy</code>, que sube la tolerancia a 9999; por eso el ejemplo empieza con <code>\fussy</code>, que la devuelve a 200. En este párrafo, el resultado es el mismo con las dos.) La última línea no se estiró con el espacio entre palabras: la completa <code>\parfillskip</code>, un pegamento infinito que TeX pone al final de cada párrafo, y por eso su razón está medida en unidades de <code>fil</code>.</p>
 
 <h2>Lo mismo, a lo grande</h2>
 

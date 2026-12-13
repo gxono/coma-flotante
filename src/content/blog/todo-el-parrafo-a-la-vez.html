@@ -1,0 +1,172 @@
+---
+title: "Todo el párrafo a la vez"
+description: "Cómo decide TeX dónde cortar las líneas de un párrafo: el algoritmo de Knuth y Plass, los deméritos, las pasadas y la tolerancia. Lo comparamos con un corte línea por línea escrito en Lua y leemos la traza que deja TeX en el registro."
+pubDate: 2026-04-14
+tags: ["TeX", "LaTeX", "Lua"]
+---
+<p>En la <a href="../ancho-alto-y-profundidad/">entrada sobre cajas y pegamento</a> vimos que cada línea de un párrafo es una caja del ancho de la columna, que el espacio entre las palabras se estira o se encoge para llegar a ese ancho y que TeX mide con la <em>maldad</em> (<em>badness</em>) cuánto tuvo que estirarlo. Al final quedó pendiente una pregunta: cómo elige TeX dónde termina cada línea. En esta entrada vamos a responderla.</p>
+
+<h2>Línea por línea</h2>
+
+<p>La manera más directa de cortar un párrafo es ir línea por línea: se ponen palabras mientras entren y, cuando la siguiente ya no entra, se corta y se empieza otra línea. Es lo que hacen, con algunas variantes, muchos procesadores de texto. Se lo llama corte <em>voraz</em>, porque cada línea se queda con todo lo que puede sin pensar en las que vienen después.</p>
+
+<p>Para comparar, podemos hacer que TeX corte así. En la <a href="../las-cajas-por-dentro/">entrada sobre nodos</a> vimos que LuaTeX permite modificar un párrafo antes de que TeX lo corte, con el callback <code>pre_linebreak_filter</code>. Este filtro recorre el párrafo, va sumando el ancho de las palabras y, cuando la siguiente ya no entra (aun encogiendo todos los espacios de la línea), inserta una penalización de \(-10\,000\) en el espacio anterior, que obliga a TeX a cortar ahí:</p>
+
+<pre><code class="language-lua">-- Corte voraz: llena cada línea con todas las palabras que entren
+-- (encogiendo los espacios si hace falta) y fuerza el corte ahí.
+local GLUE, GLYPH, KERN, HLIST = node.id("glue"), node.id("glyph"), node.id("kern"), node.id("hlist")
+
+local function ancho(n)
+  if n.id == GLYPH or n.id == HLIST then return n.width
+  elseif n.id == KERN then return n.kern
+  else return 0 end
+end
+
+local function voraz(cabeza)
+  local linea, encoge = 0, 0      -- la línea hasta el final de su última palabra
+  local palabra = 0               -- la palabra que se está leyendo
+  local espacio = nil             -- el espacio que precede a esa palabra
+  for n in node.traverse(cabeza) do
+    if n.id == GLUE then
+      if espacio then
+        local total = linea + espacio.width + palabra
+        if total - (encoge + espacio.shrink) &gt; tex.hsize then
+          -- no entra: cortamos en el espacio anterior
+          local p = node.new("penalty")
+          p.penalty = -10000
+          cabeza = node.insert_before(cabeza, espacio, p)
+          linea, encoge = palabra, 0
+        else
+          linea, encoge = total, encoge + espacio.shrink
+        end
+      else
+        linea = palabra           -- la primera palabra del párrafo
+      end
+      espacio, palabra = n, 0
+    else
+      palabra = palabra + ancho(n)
+    end
+  end
+  return cabeza
+end
+
+luatexbase.add_to_callback("pre_linebreak_filter", voraz, "corte voraz")</code></pre>
+
+<p>El filtro no sabe dividir palabras, así que para que la comparación sea justa vamos a prohibírselo también a TeX. Componemos el mismo párrafo en una columna de 6,25 cm de tres maneras: con el corte voraz, con el algoritmo de TeX sin dividir palabras y con el algoritmo de TeX tal como viene. Las líneas están pintadas con el filtro de la <a href="../las-cajas-por-dentro/">entrada sobre nodos</a>: en azul las que se estiraron, en naranja las que se encogieron, y a la derecha la razón de cada una.</p>
+
+<figure><img src="figura-2.png" alt="El mismo párrafo de diez líneas compuesto de tres maneras. Con el corte voraz, la cuarta línea se encoge hasta menos 0,85 para que entre la palabra Así, y la quinta queda estirada a más 3,35. Con Knuth y Plass sin guiones, Así pasa a la quinta línea y las dos quedan en más 1,10 y más 1,04. Con guiones, ninguna línea pasa de más 1,17" loading="lazy"></figure>
+
+<p>Las dos primeras columnas coinciden en todas las líneas, salvo en la cuarta y la quinta. El corte voraz mete la palabra «Así» en la cuarta línea, encogiendo sus espacios casi al máximo (\(-0{,}85\)), y deja la quinta con «empezó TeX. Uno de sus primeros», que es demasiado corta y tiene que estirarse 3,35 veces lo previsto. Su maldad es de 3758, y TeX avisa con un <code>Underfull \hbox</code>. El algoritmo de TeX pasa «Así» a la línea siguiente: la cuarta queda algo estirada (\(+1{,}10\)) y la quinta también (\(+1{,}04\)), pero ninguna de las dos llama la atención. Para tomar esa decisión hay que mirar la cuarta línea y la quinta juntas, y eso es lo que el corte voraz no hace.</p>
+
+<h2>Todo el párrafo a la vez</h2>
+
+<p>El algoritmo de TeX lo publicaron Donald Knuth y Michael Plass en 1981, en el artículo «Breaking Paragraphs into Lines» (<em>Software: Practice and Experience</em>, vol. 11, págs. 1119-1184). Su idea es considerar todas las maneras posibles de cortar el párrafo y elegir la mejor.</p>
+
+<p>Dicho así parece imposible, porque un párrafo de diez líneas tiene una cantidad enorme de cortes posibles. Pero el problema tiene una estructura que lo simplifica. Los lugares donde se puede cortar una línea son pocos: un espacio entre palabras, un punto donde se puede dividir una palabra, una penalización, el final de una fórmula. Y el costo de cada línea depende solo de dónde empieza y dónde termina. Entonces se puede pensar el párrafo como un grafo cuyos vértices son los cortes posibles, donde cada arista es una línea y tiene un costo, y buscar el camino más barato desde el principio hasta el final del párrafo. Es un problema de camino mínimo, que se resuelve con programación dinámica: TeX recorre el párrafo una sola vez y, para cada corte posible, guarda la mejor manera de llegar hasta él desde el principio.</p>
+
+<p>Para que esto sea rápido, TeX solo considera las líneas <em>factibles</em>: las que tienen una maldad menor o igual que <code>\tolerance</code>. Una línea demasiado estirada se descarta, y una que no entra ni encogiendo todos sus espacios también; con eso, la cantidad de cortes que hay que tener en cuenta en cada momento (los <em>nodos activos</em>) se mantiene chica.</p>
+
+<h2>Deméritos</h2>
+
+<p>Para el costo de cada línea, TeX usa sus <em>deméritos</em>, que se calculan a partir de la maldad \(b\) de la línea y de la penalización \(p\) del lugar donde se corta. Si \(0 \le p &lt; 10\,000\), los deméritos son</p>
+
+\[ d = (\ell + b)^2 + p^2, \]
+
+<p>donde \(\ell\) es <code>\linepenalty</code>, un costo fijo por línea. Si la penalización es negativa (un lugar donde conviene cortar), se resta \(p^2\) en lugar de sumarlo, y si es \(-10\,000\) o menos (un corte obligatorio), no se cuenta. Elevar al cuadrado hace que una línea muy mala cueste mucho más que dos líneas regulares, de modo que TeX prefiere repartir el estiramiento entre varias. Y como <code>\linepenalty</code> se paga en cada línea, a igualdad de lo demás, un párrafo con menos líneas cuesta menos.</p>
+
+<p>A eso se suman tres recargos. Cada línea se clasifica según cuánto se estiró o se encogió: muy holgada (clase 0, maldad de 100 o más, estirada), holgada (clase 1, entre 13 y 99, estirada), decente (clase 2, maldad de 12 o menos) o apretada (clase 3, maldad de 13 o más, encogida). Si dos líneas seguidas difieren en más de una clase, se suma <code>\adjdemerits</code>, para que no aparezca una línea muy holgada al lado de una apretada. Si dos líneas seguidas terminan con una palabra dividida, se suma <code>\doublehyphendemerits</code>. Y si la penúltima línea termina con una palabra dividida, se suma <code>\finalhyphendemerits</code>. Estos son los valores de LaTeX:</p>
+
+<table>
+<thead><tr><th>Parámetro</th><th>Valor</th><th>Qué controla</th></tr></thead>
+<tbody>
+<tr><td><code>\linepenalty</code></td><td>10</td><td>costo fijo de cada línea</td></tr>
+<tr><td><code>\hyphenpenalty</code></td><td>50</td><td>penalización por dividir una palabra</td></tr>
+<tr><td><code>\exhyphenpenalty</code></td><td>50</td><td>penalización por cortar después de un guion escrito</td></tr>
+<tr><td><code>\adjdemerits</code></td><td>10 000</td><td>líneas vecinas de clases muy distintas</td></tr>
+<tr><td><code>\doublehyphendemerits</code></td><td>10 000</td><td>dos líneas seguidas con palabra dividida</td></tr>
+<tr><td><code>\finalhyphendemerits</code></td><td>5 000</td><td>palabra dividida en la penúltima línea</td></tr>
+<tr><td><code>\pretolerance</code></td><td>100</td><td>maldad máxima en la primera pasada</td></tr>
+<tr><td><code>\tolerance</code></td><td>200</td><td>maldad máxima en la segunda pasada</td></tr>
+<tr><td><code>\emergencystretch</code></td><td>0 pt</td><td>estiramiento extra para una tercera pasada</td></tr>
+</tbody>
+</table>
+
+<p>En el párrafo de la figura, los deméritos totales son 14 670 450 con el corte voraz, 482 007 con el algoritmo de TeX sin dividir palabras y 110 504 dividiéndolas. Para la comparación, en las dos primeras columnas pusimos <code>\hyphenpenalty=10000</code>, que prohíbe dividir palabras, y <code>\tolerance=10000</code>, que hace factible cualquier línea, como en el corte voraz (además de <code>\pretolerance=-1</code>, que saltea la primera pasada; ya vamos a ver qué es eso).</p>
+
+<h2>Leer la traza</h2>
+
+<p>TeX puede contarnos qué hizo. Con <code>\tracingparagraphs=1</code>, escribe en el <code>.log</code> cada corte que consideró. Probemos con un párrafo más corto, en la misma columna:</p>
+
+<pre><code class="language-latex">\begin{minipage}{6.25cm}
+\fussy
+\tracingparagraphs=1
+Uno de sus primeros problemas fue decidir dónde cortar cada línea de un
+párrafo, y la respuesta que encontró junto con Michael Plass sigue funcionando.
+\end{minipage}</code></pre>
+
+<p>(Dentro de una <code>minipage</code>, LaTeX aplica <code>\sloppy</code>, que sube <code>\tolerance</code> a 9999 y <code>\emergencystretch</code> a 3 em; <code>\fussy</code> devuelve los valores de la tabla.) El resultado es este:</p>
+
+<figure><img src="figura-1.png" alt="El párrafo corto en cuatro líneas: la primera termina en deci- con razón más 0,03, la segunda en párrafo con menos 0,77, la tercera en Mi- con menos 0,66, y la cuarta es chael Plass sigue funcionando" loading="lazy"></figure>
+
+<p>Y esta es la traza:</p>
+
+<pre><code class="language-tex">@secondpass
+[]\TU/lmr/m/n/10 Uno de sus pri-me-ros pro-ble-mas fue de-
+@\discretionary via @0 b=43 p=50 d=5309
+@@1: line 1.1- t=5309 -&gt; @0
+ci-
+@\discretionary via @0 b=0 p=50 d=2600
+@@2: line 1.2- t=2600 -&gt; @0
+dir dón-de cor-tar ca-da lí-nea de un pá-
+@\discretionary via @1 b=23 p=50 d=13589
+@\discretionary via @2 b=187 p=50 d=61309
+@@3: line 2.1- t=18898 -&gt; @1
+rra-
+@\discretionary via @1 b=38 p=50 d=24804
+@\discretionary via @2 b=0 p=50 d=12600
+@@4: line 2.2- t=15200 -&gt; @2
+fo,
+@ via @2 b=45 p=0 d=3025
+@@5: line 2.3 t=5625 -&gt; @2
+y la res-pues-ta que en-con-tró jun-
+@\discretionary via @3 b=103 p=50 d=25269
+@@6: line 3.0- t=44167 -&gt; @3
+to
+@ via @3 b=11 p=0 d=441
+@@7: line 3.2 t=19339 -&gt; @3
+con
+@ via @4 b=0 p=0 d=100
+@@8: line 3.2 t=15300 -&gt; @4
+Mi-
+@\discretionary via @5 b=28 p=50 d=3944
+@@9: line 3.3- t=9569 -&gt; @5
+chael Plass si-gue fun-cio-nan-do.
+@\par via @6 b=0 p=-10000 d=15100
+@\par via @7 b=0 p=-10000 d=100
+@\par via @8 b=0 p=-10000 d=100
+@\par via @9 b=0 p=-10000 d=5100
+@@10: line 4.2- t=14669 -&gt; @9</code></pre>
+
+<p>Veamos cómo se lee. El texto sin arroba es el párrafo, con los puntos donde se puede dividir cada palabra marcados con guiones. Cada línea que empieza con una arroba es una línea factible: <code>@\discretionary via @0</code> quiere decir que se puede cortar en ese punto de división, empezando la línea en el corte 0 (el principio del párrafo), con maldad <code>b</code>, penalización <code>p</code> y deméritos <code>d</code>. Las líneas que empiezan con <code>@@</code> son los cortes que TeX guarda: <code>@@2: line 1.2- t=2600 -&gt; @0</code> dice que el corte 2 termina la línea 1, que esa línea es de clase 2 (decente), que termina en una palabra dividida (el guion final), que la mejor manera de llegar hasta ahí cuesta 2600 deméritos en total y que viene del corte 0. Cuando un corte se puede alcanzar desde varios anteriores, TeX guarda solo el más barato.</p>
+
+<p>Las cuentas se pueden hacer a mano. Cortar en «deci-» tiene maldad 0, así que cuesta \((10 + 0)^2 + 50^2 = 2600\). Cortar en «pá-» viniendo del corte 2 tiene maldad 187 y cuesta \((10 + 187)^2 + 50^2 = 41\,309\), más 10 000 de <code>\doublehyphendemerits</code> (la línea anterior también terminaba en «deci-») y otros 10 000 de <code>\adjdemerits</code>, porque se pasa de una línea decente (clase 2) a una muy holgada (clase 0): en total, 61 309. El final del párrafo, viniendo del corte 6, cuesta 100 por la línea, más 5000 de <code>\finalhyphendemerits</code> (la penúltima línea terminaría en «jun-») y 10 000 de <code>\adjdemerits</code> (de muy holgada a decente).</p>
+
+<p>Al final, de los cuatro caminos que llegan al <code>\par</code>, el más barato es el que viene del corte 9, con 14 669 deméritos. Siguiendo las flechas hacia atrás (9, 5, 2 y 0) se obtienen las cuatro líneas de la figura. Notemos que, con tal de evitar una línea muy holgada, TeX no tuvo problema en partir «Mi-chael». (Las reglas de división son las del español, y no hacen excepciones con los nombres propios.)</p>
+
+<h2>Las pasadas</h2>
+
+<p>La traza empieza con <code>@secondpass</code>. Es que TeX no corre el algoritmo una sola vez:</p>
+
+<ol>
+<li>En la primera pasada, TeX intenta cortar el párrafo sin dividir palabras y con la tolerancia <code>\pretolerance</code>. Si lo consigue, no hace falta nada más. En nuestro párrafo corto, la primera pasada no encontró ningún corte factible.</li>
+<li>En la segunda pasada, TeX permite dividir palabras y usa <code>\tolerance</code>.</li>
+<li>Si la segunda pasada también fracasa y <code>\emergencystretch</code> es positivo, hay una tercera pasada en la que cada línea recibe ese estiramiento adicional.</li>
+</ol>
+
+<p>Si ninguna pasada encuentra una solución, TeX acepta líneas que superan la tolerancia o que no entran en la columna, y avisa con los <code>Underfull</code> y <code>Overfull \hbox</code> que vimos en la <a href="../ancho-alto-y-profundidad/">primera entrada</a>. Por eso, cuando aparecen esos avisos, subir <code>\tolerance</code> o darle un valor a <code>\emergencystretch</code> suele resolverlos, a cambio de permitir líneas más holgadas.</p>
+
+<h2>Una línea más, una línea menos</h2>
+
+<p>Como TeX conoce todas las soluciones factibles, también puede elegir una que no sea la mejor. Con <code>\looseness=-1</code>, busca la solución de menor costo entre las que tienen una línea menos que la óptima, y con <code>\looseness=1</code>, entre las que tienen una línea más. Esto sirve para ajustar una página, por ejemplo, para que la última línea de un párrafo no quede sola arriba de la página siguiente. Si no hay ninguna solución factible con esa cantidad de líneas, TeX se queda con la óptima. Es lo que pasa con el párrafo largo de la figura: a 6,25 cm, ni con \(-1\) ni con \(+1\) cambia una sola línea.</p>
+
+<p>El algoritmo tiene más de cuarenta años y sigue casi igual en TeX, en pdfTeX, en XeTeX y en LuaTeX. Typst, por ejemplo, también lo usa para cortar sus párrafos.</p>
