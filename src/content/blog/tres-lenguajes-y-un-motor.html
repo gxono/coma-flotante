@@ -1,0 +1,162 @@
+---
+title: "Tres lenguajes y un solo motor"
+description: "ConTeXt reúne TeX, MetaPost y Lua en un mismo programa. Cómo se hablan entre sí: Lua que escribe una tabla, MetaFun que dibuja alrededor de un párrafo, MetaPost que le pide puntos a Lua, y lo que este ecosistema le prestó al resto del mundo TeX."
+pubDate: 2025-05-06
+tags: ["ConTeXt", "TeX", "Lua"]
+---
+<p>Cuando se habla de ConTeXt, casi siempre es para compararlo con LaTeX: otro formato de TeX, con otras macros y menos usuarios. Esa comparación deja afuera lo que, para mí, lo hace tan completo e importante. En un documento de ConTeXt conviven tres lenguajes (TeX para componer, MetaPost para dibujar y Lua para programar), los tres corren dentro del mismo programa, comparten las fuentes y las medidas, y se pueden llamar entre sí. Los proyectos grandes y serios, en mi caso, los escribo en ConTeXt. En esta entrada vamos a recorrer ese ecosistema con tres ejemplos, uno por cada par de lenguajes.</p>
+
+<h2>De dónde salen las piezas</h2>
+
+<p>ConTeXt empezó a comienzos de los noventa en PRAGMA ADE, una empresa de los Países Bajos, de la mano de Hans Hagen y Ton Otten, que lo necesitaban para componer material educativo. Hasta 1996, cuando Hagen le puso el nombre, solo se usaba dentro de la empresa.</p>
+
+<p>MetaPost lo escribió John Hobby a partir de METAFONT, el lenguaje con el que Knuth diseñó las fuentes Computer Modern. Funciona igual que METAFONT (puntos, trayectos, ecuaciones), pero en lugar de fuentes produce dibujos. Sobre MetaPost, Hagen armó MetaFun, una colección de macros que agrega sombreados, transparencias, recortes, fondos para el texto y bastante más. Su manual tiene más de cuatrocientas páginas (compuestas, claro, con ConTeXt y MetaFun).</p>
+
+<p>Durante años, las dos partes vivieron separadas. En MkII, la versión de ConTeXt para pdfTeX, cada figura de MetaPost se escribía en un archivo aparte, se compilaba con el programa <code>mpost</code> y el resultado se volvía a leer desde TeX. Eso cambió con LuaTeX, un motor que Hagen desarrolló junto con Taco Hoekwater y Hartmut Henkel, y cuya primera beta pública se presentó en 2007. LuaTeX trae un intérprete de Lua adentro y, desde 2008, también MetaPost, que Hoekwater convirtió en una biblioteca (MPLib). La versión de ConTeXt para LuaTeX, MkIV, se presentó en 2007, y desde 2018 Hagen desarrolla LuaMetaTeX, una continuación de LuaTeX sobre la que corre la versión actual de ConTeXt, LMTX.</p>
+
+<h2>De Lua a la página</h2>
+
+<p>Empecemos por lo más directo: un programa de Lua que escribe parte del documento. Armemos la tabla de un préstamo por sistema francés de $100 000 al 5 % por período, en seis cuotas:</p>
+
+<pre><code class="language-context">\starttext
+\startluacode
+local capital, tasa, n = 100000, 0.05, 6
+local cuota = capital * tasa / (1 - (1 + tasa)^(-n))
+
+local function pesos(x)
+  return (string.format("%.2f", x):gsub("%.", ","))
+end
+
+context.bTABLE { align = "left", frame = "off", bottomframe = "on", offset = "4pt" }
+  context.bTR()
+    for _, t in ipairs { "Período", "Interés", "Amortización", "Saldo" } do
+      context.bTD() context.bold(t) context.eTD()
+    end
+  context.eTR()
+  local saldo = capital
+  for k = 1, n do
+    local interes = saldo * tasa
+    local amortizacion = cuota - interes
+    saldo = saldo - amortizacion
+    context.bTR()
+      context.bTD() context(k) context.eTD()
+      context.bTD() context(pesos(interes)) context.eTD()
+      context.bTD() context(pesos(amortizacion)) context.eTD()
+      context.bTD() context(pesos(math.abs(saldo))) context.eTD()
+    context.eTR()
+  end
+context.eTABLE()
+\stopluacode
+\stoptext</code></pre>
+
+<figure><img src="figura-1.png" alt="Tabla de amortización con columnas Período, Interés, Amortización y Saldo para seis períodos; el interés baja de 5000,00 a 938,18, la amortización sube de 14701,75 a 18763,57 y el saldo termina en 0,00" loading="lazy"></figure>
+
+<p>La función <code>context</code> le pasa texto a TeX, y cada macro de ConTeXt está disponible desde Lua con el mismo nombre: <code>context.bTABLE</code> es <code>\bTABLE</code>, la macro de las tablas naturales, y las opciones que en TeX irían entre corchetes se escriben como una tabla de Lua. Las cuentas las hace Lua, con números de doble precisión y sin las limitaciones aritméticas de TeX; el armado de la tabla, con sus columnas y sus filetes, lo sigue haciendo TeX. (Un detalle de ConTeXt que confunde al principio: <code>align=left</code> significa que el borde izquierdo queda irregular, es decir, que los números se alinean a la derecha.)</p>
+
+<p>Esto se puede llevar al extremo y escribir el documento entero en Lua. ConTeXt llama a estos archivos CLD (<em>ConTeXt Lua Documents</em>), y se compilan igual que un <code>.tex</code>, con <code>context potencias.cld</code>:</p>
+
+<pre><code class="language-lua">context.mainlanguage { "es" }
+context.starttext()
+context.startsection { title = "Potencias de dos" }
+for k = 0, 10 do
+  context("$2^{%s} = %d$", k, 2^k)
+  context.par()
+end
+context.stopsection()
+context.stoptext()</code></pre>
+
+<p>Notemos el <code>%d</code>: en Lua 5.4, <code>2^k</code> da un número de punto flotante, y con <code>%s</code> la última línea diría <code>1024.0</code>. Este modo de trabajo resulta útil cuando el documento sale de datos, por ejemplo un informe que se arma a partir de una base de datos o de los resultados de una simulación.</p>
+
+<h2>Un dibujo que conoce su caja</h2>
+
+<p>El segundo par es TeX con MetaPost. En ConTeXt, cualquier recuadro (<code>\framed</code> y todo lo que se define a partir de él) puede llevar de fondo un dibujo de MetaFun. Ese dibujo se hace después de que TeX compuso el contenido, así que conoce sus medidas: dentro del dibujo, <code>OverlayWidth</code> y <code>OverlayHeight</code> valen el ancho y el alto de la caja.</p>
+
+<pre><code class="language-context">\mainlanguage[es]
+
+\startuseMPgraphic{nota}
+  path p ; picture t ;
+  p := unitsquare xyscaled (OverlayWidth, OverlayHeight) randomized 4pt ;
+  fill p withcolor .92white ;
+  draw p withpen pencircle scaled .6pt withcolor .4white ;
+  t := textext.rt("\ss\bf Para recordar") shifted (ulcorner p + (10pt,3pt)) ;
+  fill boundingbox t enlarged 3pt withcolor darkred ;
+  draw t withcolor white ;
+\stopuseMPgraphic
+
+\defineoverlay[nota][\useMPgraphic{nota}]
+
+\defineframed
+  [nota]
+  [frame=off, background=nota, width=broad, align=normal, offset=10pt]
+
+\starttext
+\nota{La cuota del sistema francés es constante: con un capital $C$,
+una tasa $i$ por período y $n$ períodos, vale
+\startformula
+  c = C\,\frac{i}{1-(1+i)^{-n}}.
+\stopformula
+Al principio, casi toda la cuota es interés.}
+\stoptext</code></pre>
+
+<figure><img src="figura-2.png" alt="Un párrafo con la fórmula de la cuota del sistema francés dentro de un recuadro gris de bordes levemente torcidos, con una etiqueta roja que dice Para recordar sobre el borde superior" loading="lazy"></figure>
+
+<p>Cada vez que usamos <code>\nota</code>, TeX compone el párrafo y mide la caja; después, MetaPost dibuja un cuadrilátero con esas medidas, con las esquinas corridas al azar hasta 4 pt (<code>randomized 4pt</code>), y el dibujo queda detrás del texto. Como el dibujo se rehace para cada caja, la misma nota sirve para un párrafo de dos líneas o para media página, y cada una sale con las esquinas un poco distintas.</p>
+
+<p>La comunicación también va en sentido inverso. <code>textext</code> le pide a TeX que componga un texto, con las fuentes del documento, y se lo devuelve a MetaPost como un dibujo más, con su caja (<code>boundingbox t</code>), que se puede pintar, rotar o recortar como cualquier otro trayecto. Así se escriben, por ejemplo, las etiquetas de un gráfico con la misma tipografía que el texto que lo rodea.</p>
+
+<h2>MetaPost le pide ayuda a Lua</h2>
+
+<p>El tercer par es el menos conocido. MetaPost está pensado para describir geometría (puntos, trayectos, intersecciones, ecuaciones lineales que resuelve solo); para iterar una función miles de veces, Lua es mucho más rápido. Desde MetaFun se puede llamar a una función de Lua con <code>lua.mp.nombre(...)</code>, y lo que la función devuelve con <code>mp.path</code>, <code>mp.numeric</code>, <code>mp.pair</code> o similares vuelve a MetaPost como un valor más.</p>
+
+<p>Dibujemos el diagrama de bifurcación de la función logística, \(x_{k+1} = r\,x_k(1-x_k)\). Para cada \(r\) entre 2,8 y 4 iteramos la función 500 veces desde \(x_0 = 0{,}5\), para olvidarnos del valor inicial, y dibujamos los 150 valores siguientes:</p>
+
+<pre><code class="language-context">\startluacode
+function mp.atractor(r)
+  local x = 0.5
+  for i = 1, 500 do x = r * x * (1 - x) end
+  local puntos = { }
+  for i = 1, 150 do
+    x = r * x * (1 - x)
+    puntos[i] = { r, x }
+  end
+  mp.path(puntos)
+end
+\stopluacode
+
+\starttext
+\startMPpage[offset=6pt]
+  numeric u, v ; u := 5cm ; v := 5cm ;
+  path a ;
+  for r = 2.8 step 0.0025 until 4 :
+    a := lua.mp.atractor(r) ;
+    for i = 0 upto length a :
+      drawdot ((xpart point i of a - 2.8) * u, ypart point i of a * v)
+        withpen pencircle scaled .4pt withcolor darkblue ;
+    endfor ;
+  endfor ;
+  draw (0,0) -- (1.2u,0) ;
+  draw (0,0) -- (0,v) ;
+  for r = 3, 3.5, 4 :
+    draw ((r - 2.8) * u, 0) -- ((r - 2.8) * u, -3pt) ;
+  endfor ;
+  label.bot(textext("3"),   (0.2u, -3pt)) ;
+  label.bot(textext("3,5"), (0.7u, -3pt)) ;
+  label.bot(textext("4"),   (1.2u, -3pt)) ;
+  label.lft(textext("0"), (-3pt, 0)) ;
+  label.lft(textext("1"), (-3pt, v)) ;
+  label.bot(textext("$r$"), (1.2u, -16pt)) ;
+  label.lft(textext("$x$"), (-3pt, v/2)) ;
+\stopMPpage
+\stoptext</code></pre>
+
+<figure><img src="figura-3.png" alt="Diagrama de bifurcación de la función logística para r entre 2,8 y 4: una sola rama hasta r igual a 3, que se divide en dos, luego en cuatro cerca de 3,45, y se vuelve caótica alrededor de 3,57, con ventanas blancas como la de período tres cerca de 3,83" loading="lazy"></figure>
+
+<p>Notemos cómo se reparten las tareas: Lua itera la función y arma un trayecto con los puntos \((r, x_k)\), MetaPost recorre el trayecto, escala cada punto y lo dibuja, y TeX compone las etiquetas de los ejes. Son unos 480 valores de \(r\) y más de 70 000 puntos, y en mi computadora el documento compila en alrededor de un segundo. En la figura se ven la rama única hasta \(r = 3\), las duplicaciones de período y, pasado \(r \approx 3{,}57\), el caos, interrumpido por ventanas como la de período tres, cerca de \(r = 3{,}83\).</p>
+
+<p>En LMTX, buena parte de las macros nuevas de MetaFun están escritas de esta manera, con la interfaz en MetaPost y el trabajo pesado en Lua: <code>lmt_axis</code>, <code>lmt_function</code>, <code>lmt_contour</code>, <code>lmt_mesh</code>, los gráficos de barras y de torta, y varias más, documentadas en el manual <em>LuaMetaFun</em>.</p>
+
+<h2>Más allá de ConTeXt</h2>
+
+<p>Este ecosistema no queda encerrado en ConTeXt. El cargador de fuentes OpenType de LuaLaTeX, <code>luaotfload</code> (el que usa <code>fontspec</code> cuando se compila con LuaLaTeX), es una adaptación del de ConTeXt, y sus mantenedores lo sincronizan periódicamente con el código de ConTeXt. El paquete <code>luamplib</code> permite usar MPLib desde LaTeX y desde plain TeX, incluido el formato MetaFun (<code>\mplibsetformat{metafun}</code>), aunque no todo lo que depende de ConTeXt funciona ahí. Y los programas auxiliares de ConTeXt, empezando por el propio comando <code>context</code>, son scripts de Lua que se ejecutan con <code>mtxrun</code>.</p>
+
+<p>Alrededor del código está la comunidad: la lista de correo ntg-context, el wiki ConTeXt Garden, el encuentro anual de usuarios (el <em>ConTeXt meeting</em>) y una documentación enorme, escrita en buena parte por el mismo Hagen, en la que cada manual está compuesto con ConTeXt y suele servir también como ejemplo de lo que explica.</p>
