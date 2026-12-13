@@ -1,0 +1,109 @@
+---
+title: "Dieciséis categorías"
+description: "Para TeX, cada carácter tiene una categoría que decide qué hace: la barra empieza un comando, el porcentaje empieza un comentario, la llave abre un grupo. Qué son las categorías, cuándo se fijan y por qué eso explica que verb no funcione dentro de una nota al pie."
+pubDate: 2025-12-16
+tags: ["TeX", "LaTeX"]
+---
+<p>Hay un error de LaTeX que casi todos encontramos alguna vez. Queremos mencionar un comando en una nota al pie y escribimos:</p>
+
+<pre><code class="language-latex">Texto\footnote{Se escribe \verb|\x|.}</code></pre>
+
+<p>Fuera de la nota, <code>\verb|\x|</code> imprime <code>\x</code> sin problemas. Dentro de la nota, TeX responde:</p>
+
+<pre><code class="language-tex">! Undefined control sequence.
+&lt;argument&gt; ... \ignorespaces Se escribe \verb |\x
+                                                  |.\@finalstrut \strutbox</code></pre>
+
+<p>Es decir, TeX intentó ejecutar <code>\x</code> como un comando, justo lo que <code>\verb</code> tenía que evitar. Para entender por qué, hay que ver cómo decide TeX qué significa cada carácter.</p>
+
+<h2>Cada carácter, una categoría</h2>
+
+<p>En la <a href="../tarta-de-manzana-o-de-pera/">entrada sobre macros</a> vimos que la boca de TeX convierte los caracteres del archivo en <em>tokens</em>. Para eso, cada carácter tiene asignado un número de categoría (<em>category code</em>, o <em>catcode</em>), del 0 al 15, y lo que hace cada carácter depende de esa categoría. Estas son las dieciséis, con los caracteres que las tienen en LaTeX:</p>
+
+<table>
+<thead><tr><th>Categoría</th><th>Significado</th><th>Caracteres</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>carácter de escape: empieza un comando</td><td><code>\</code></td></tr>
+<tr><td>1</td><td>abre un grupo</td><td><code>{</code></td></tr>
+<tr><td>2</td><td>cierra un grupo</td><td><code>}</code></td></tr>
+<tr><td>3</td><td>abre y cierra el modo matemático</td><td><code>$</code></td></tr>
+<tr><td>4</td><td>separa columnas en una alineación</td><td><code>&amp;</code></td></tr>
+<tr><td>5</td><td>fin de línea</td><td>el salto de línea</td></tr>
+<tr><td>6</td><td>parámetro de una macro</td><td><code>#</code></td></tr>
+<tr><td>7</td><td>superíndice</td><td><code>^</code></td></tr>
+<tr><td>8</td><td>subíndice</td><td><code>_</code></td></tr>
+<tr><td>9</td><td>se ignora</td><td>ninguno de los habituales</td></tr>
+<tr><td>10</td><td>espacio</td><td>el espacio y el tabulador</td></tr>
+<tr><td>11</td><td>letra</td><td>de la <code>a</code> a la <code>z</code>, de la <code>A</code> a la <code>Z</code> y, en LuaLaTeX y XeLaTeX, las letras de Unicode</td></tr>
+<tr><td>12</td><td>otro carácter</td><td>dígitos, signos de puntuación, <code>@</code>…</td></tr>
+<tr><td>13</td><td>carácter activo: se comporta como una macro</td><td><code>~</code></td></tr>
+<tr><td>14</td><td>comentario: se ignora el resto de la línea</td><td><code>%</code></td></tr>
+<tr><td>15</td><td>carácter inválido</td><td>el carácter <code>DEL</code></td></tr>
+</tbody>
+</table>
+
+<p>La categoría de un carácter se consulta y se cambia con <code>\catcode</code>. El acento grave seguido de un carácter es la manera de escribir el código de ese carácter, y la barra delante protege a los que tienen una categoría especial:</p>
+
+<pre><code class="language-latex">\typeout{\the\catcode`\%}   % 14
+\typeout{\the\catcode`\a}   % 11
+\typeout{\the\catcode`\@}   % 12</code></pre>
+
+<h2>Letras y otros caracteres</h2>
+
+<p>La diferencia entre las categorías 11 y 12 parece menor, pero decide cómo se forman los nombres de los comandos. Después de un carácter de escape, TeX junta todas las letras (categoría 11) que siguen, y ahí termina el nombre. Por eso <code>\section2</code> es el comando <code>\section</code> seguido de un <code>2</code>, y por eso los paquetes pueden tener comandos internos con <code>@</code> en el nombre, como <code>\@iiiparbox</code>, que un documento no puede llamar por accidente: en el documento, la <code>@</code> es de categoría 12 y no forma parte de un nombre. <code>\makeatletter</code> no hace nada más que cambiar eso; su definición en <code>latex.ltx</code> es esta:</p>
+
+<pre><code class="language-tex">\DeclareRobustCommand\makeatletter{\catcode`\@11\relax}
+\DeclareRobustCommand\makeatother{\catcode`\@12\relax}</code></pre>
+
+<p>expl3 hace lo mismo a mayor escala. Dentro de <code>\ExplSyntaxOn</code>, el guion bajo y los dos puntos pasan a ser letras (por eso los nombres como <code>\tl_set:Nn</code> son un solo comando), los espacios pasan a la categoría 9 y se ignoran (así el código se puede indentar sin que aparezcan espacios en el documento), y el <code>~</code> pasa a ser un espacio, para cuando hace falta uno.</p>
+
+<p>En LuaLaTeX y en XeLaTeX, las letras acentuadas también son de categoría 11, así que <code>\def\año{2025}</code> define un comando que se llama <code>\año</code>. En pdfLaTeX, que lee el archivo byte por byte, la «ñ» son dos bytes que no son letras, y la misma línea define el comando <code>\a</code> con un parámetro delimitado por la «ñ»: <code>\meaning\a</code> responde <code>macro:ño-&gt;2025</code>. Funciona, pero de casualidad, y de paso arruina <code>\a</code>, que LaTeX usa para los acentos dentro de <code>tabbing</code>.</p>
+
+<h2>Caracteres activos</h2>
+
+<p>Un carácter de categoría 13 se comporta como una macro de un solo carácter, sin barra. El ejemplo de siempre es <code>~</code>, que LaTeX define como un espacio que no permite cortar la línea. Pero cualquier carácter puede volverse activo, y los paquetes lo aprovechan. Con <code>babel</code> en español, al empezar el documento, <code>&lt;</code>, <code>&gt;</code> y <code>"</code> pasan a ser activos, para escribir comillas latinas con <code>&lt;&lt;</code> y <code>&gt;&gt;</code> y para atajos como <code>"u</code>:</p>
+
+<pre><code class="language-latex">\typeout{\the\catcode`\&lt;}   % 13
+\typeout{\meaning&lt;}          % macro:-&gt;\active@prefix &lt;\active@char&lt;</code></pre>
+
+<p>Este es el origen del problema de las <a href="../flechas-tikz-babel-espanol/">flechas de TikZ con babel en español</a>: TikZ espera un <code>&gt;</code> de categoría 12 para dibujar la punta de la flecha y se encuentra con un carácter activo.</p>
+
+<h2>Las categorías se fijan al leer</h2>
+
+<p>Ahora bien, ¿cuándo se aplica la categoría? En el momento en que la boca de TeX lee el carácter y lo convierte en token. A partir de ahí, el token guarda su categoría, y cambiar <code>\catcode</code> después no lo afecta. Por ejemplo:</p>
+
+<pre><code class="language-latex">\newcommand\prueba[1]{\catcode`\&amp;=12 #1}
+\prueba{a &amp; b}</code></pre>
+
+<pre><code class="language-tex">! Misplaced alignment tab character &amp;.</code></pre>
+
+<p>Cuando <code>\prueba</code> cambia la categoría de <code>&amp;</code>, el argumento ya fue leído: el <code>&amp;</code> de <code>a &amp; b</code> es un token de categoría 4, que solo tiene sentido dentro de una tabla.</p>
+
+<p>Esto es lo que le pasa a <code>\verb</code>. Para imprimir su contenido tal cual, <code>\verb</code> cambia la categoría de todos los caracteres especiales a 12 y recién después lee el texto. Fuera de un argumento, funciona: cuando lee <code>\x</code>, la barra ya es un carácter común. Pero el argumento de <code>\footnote</code> se lee entero antes de que <code>\verb</code> haga nada, y en esa lectura <code>\x</code> ya se convirtió en un comando. Cuando <code>\verb</code> cambia las categorías, ya no hay caracteres que cambiar, solo tokens. Si el contenido son letras comunes, como en <code>\footnote{\verb|abc|}</code>, el resultado coincide de casualidad, y por eso el error parece aparecer y desaparecer. En el argumento de <code>\textbf</code> o de <code>\section</code>, LaTeX lo detecta y avisa directamente:</p>
+
+<pre><code class="language-tex">! LaTeX Error: \verb illegal in argument.</code></pre>
+
+<p>Hay varias salidas. Si se trata de imprimir un comando, alcanza con <code>\texttt{\textbackslash section}</code>, o con <code>\texttt{\detokenize{\section}}</code>, que convierte los tokens otra vez en caracteres de categoría 12 (aunque deja un espacio después del nombre del comando: imprime <code>\section</code> seguido de un espacio). El paquete <code>fancyvrb</code> permite guardar un texto verbatim fuera del argumento, con <code>\SaveVerb</code>, y usarlo adentro, con <code>\UseVerb</code>. Y el paquete <code>cprotect</code> resuelve el problema de raíz: <code>\cprotect\footnote{\verb|\section|}</code> escribe el argumento en un archivo auxiliar antes de leerlo, para que TeX lo lea después con las categorías que correspondan.</p>
+
+<h2>Leer otra vez</h2>
+
+<p>e-TeX agregó una manera de volver a leer tokens con las categorías actuales: <code>\scantokens</code>. Convierte sus tokens en texto, como si lo escribiera en un archivo, y lo vuelve a leer. Con eso podemos arreglar el ejemplo de <code>\prueba</code>:</p>
+
+<pre><code class="language-latex">\newcommand\conamp[1]{%
+  \begingroup\catcode`\&amp;=12\relax\scantokens{#1}\endgroup}
+
+Antes. \conamp{Pérez &amp; Gómez} Después.</code></pre>
+
+<p>Ahora el <code>&amp;</code> se imprime. LuaTeX va un poco más allá y permite guardar juegos completos de categorías en <em>tablas</em>, con <code>\savecatcodetable</code>, y cambiar de una a otra con <code>\catcodetable</code>. LaTeX define algunas al cargar, y desde Lua se puede elegir con cuál se lee lo que se le devuelve a TeX. Con la tabla en la que todos los caracteres son de categoría 12, esto imprime el texto tal cual, con barra y llaves:</p>
+
+<pre><code class="language-latex">\makeatletter
+\directlua{tex.print(\the\catcodetable@string, "\\textbf{hola}")}
+\makeatother</code></pre>
+
+<h2>Cambiar la barra</h2>
+
+<p>Para terminar, nada impide cambiar el carácter de escape. Si le damos a <code>!</code> la categoría 0, pasa a empezar comandos igual que la barra:</p>
+
+<pre><code class="language-latex">{\catcode`\!=0 !typeout{funciona}}</code></pre>
+
+<p>El grupo hace que el cambio desaparezca al cerrar la llave, que es lo recomendable si queremos que el resto del documento siga teniendo signos de exclamación. Los paquetes que leen código ajeno (para listarlo, para colorearlo o para escribirlo en un archivo) empiezan siempre por cambiar las categorías, y buena parte de lo que parece magia en el código de esos paquetes es eso.</p>
