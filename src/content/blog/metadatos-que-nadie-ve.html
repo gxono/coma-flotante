@@ -1,0 +1,122 @@
+---
+title: "Metadatos que nadie ve"
+description: "El apéndice de respuestas, escrito en Typst: cada respuesta deja un elemento metadata con una etiqueta, una función de numeración guarda el inciso en un estado y el apéndice se arma con query, counter.at y measure."
+pubDate: 2026-12-11
+tags: ["Typst"]
+---
+<p>En las dos entradas anteriores vimos el mismo mecanismo escrito dos veces: <a href="../escribir-aqui-imprimir-alla/">en LaTeX</a>, como lo usa el libro de Cálculo para Ciencias Económicas, y <a href="../un-bufer-por-respuesta/">en ConTeXt</a>, con búferes y Lua. La idea es escribir la respuesta de cada ejercicio junto a su enunciado y que todas aparezcan al final, en un apéndice, agrupadas por capítulo y por sección. En <a href="../resolucion-si/">otra entrada</a> vimos cómo la plantilla de Typst de la cátedra de Estadística muestra u oculta las resoluciones en el mismo lugar donde están escritas. En esta vamos a llevarlas al final.</p>
+
+<p>Typst no tiene macros ni búferes, así que las piezas son otras: un elemento invisible que guarda la respuesta, un estado que recuerda en qué inciso estamos y una consulta que, al final del documento, encuentra todas las respuestas. Lo que queremos escribir es esto:</p>
+
+<pre><code class="language-typst">#import "respuestas.typ": *
+#set text(lang: "es", size: 10pt)
+#show: respuestas-config
+
+= Cálculo diferencial
+== Elasticidad
+La elasticidad mide la sensibilidad relativa de la cantidad demandada
+ante un cambio en el precio.
+
+*Ejercicios*
++ Halle la elasticidad de la demanda $eta$ para las siguientes leyes
+  de demanda y su correspondiente precio.
+  + $p = 500 - 2q$ y $p = 100$.
+    #respuesta[$eta = -1/4$]
+  + $q = 600 - p$ y $q = 200$.
+    #respuesta[$eta = -2$]
+// ...
+
+#pagebreak()
+#heading(numbering: none)[Respuestas]
+#mostrar-respuestas()</code></pre>
+
+<p>con el mismo resultado que en las otras dos versiones:</p>
+
+<figure><img src="figura-1.png" alt="Dos recortes del PDF compilado con Typst. A la izquierda, la página 1: 1 Cálculo diferencial; 1.1 Elasticidad, con un ejercicio con incisos a y b y un ejercicio 2, y 1.2 Optimización, con un ejercicio; ninguna respuesta aparece en la página. A la derecha, el apéndice: el título Respuestas, Capítulo 1 centrado, Ejercicios 1.1 (p. 1) con las respuestas 1.a, 1.b y 2, y Ejercicios 1.2 (p. 1) con la respuesta 1, con los rótulos en negrita alineados en una columna." loading="lazy"></figure>
+
+<h2>Un elemento que no se ve</h2>
+
+<p>Typst tiene un elemento hecho a medida para esto. <code>metadata</code> recibe un valor cualquiera, lo guarda en el documento y no muestra nada. Si le ponemos una etiqueta, después se lo puede buscar con <code>query</code>. Así, la función <code>respuesta</code> no hace más que dejar uno de esos elementos en el lugar del ejercicio:</p>
+
+<pre><code class="language-typst">#let respuesta(cuerpo) = context {
+  [#metadata((inciso: inciso.get(), cuerpo: cuerpo)) &lt;respuesta&gt;]
+}</code></pre>
+
+<p>El valor es un diccionario con dos datos: el inciso al que corresponde la respuesta (enseguida vemos de dónde sale) y el cuerpo. El cuerpo es contenido, el mismo tipo de valor que <code>[...]</code> en cualquier otro lugar. Como vimos en <a href="../tarta-de-manzana-otra-vez/">Tarta de manzana, otra vez</a>, Typst evalúa el código del cuerpo al leerlo, pero el árbol de contenido que resulta todavía no tiene forma: se compone donde se lo coloque, con las reglas <code>set</code> y <code>show</code> que rijan allí. Si antes de <code>#mostrar-respuestas()</code> escribimos <code>#set text(fill: blue)</code>, las respuestas salen en azul, aunque al escribirlas no lo estuvieran.</p>
+
+<p>El capítulo, la sección y la página no hace falta guardarlos. Cada elemento que <code>query</code> encuentra trae su ubicación en el documento, y con ella se puede preguntar todo lo demás después.</p>
+
+<h2>¿En qué inciso estamos?</h2>
+
+<p>El inciso es el dato difícil. En LaTeX bastaba con leer <code>\arabic{enumi}</code>, y en ConTeXt, el contador <code>itemgroup:itemize</code>. Las listas numeradas de Typst, en cambio, calculan sus números al componerse y no los dejan en ningún contador que podamos consultar desde afuera.</p>
+
+<p>Ahora bien, hay un lugar donde esos números sí aparecen: la función de numeración. Si en lugar de un patrón como <code>"1."</code> le damos a <code>enum</code> una función, Typst la llama con los números del ítem para obtener su rótulo, y con <code>full: true</code> le pasa los de todos los niveles (para el inciso b del ejercicio 1, <code>1</code> y <code>2</code>). La función devuelve contenido, y nada impide que ese contenido, además del rótulo, lleve una actualización de estado:</p>
+
+<pre><code class="language-typst">#let inciso = state("inciso", ())
+
+#let respuestas-config(cuerpo) = {
+  set heading(numbering: "1.1")
+  set enum(full: true, numbering: (..n) =&gt; {
+    inciso.update(n.pos())
+    numbering(("1.", "a.", "i.").at(n.pos().len() - 1), n.pos().last())
+  })
+  show enum: it =&gt; {
+    it
+    inciso.update(v =&gt; v.slice(0, -1))
+  }
+  cuerpo
+}</code></pre>
+
+<p>La actualización es un elemento invisible, como <code>metadata</code>, y queda en el documento justo donde va el rótulo, antes del texto del ítem. Cualquier respuesta escrita dentro de ese ítem lee el estado después de la actualización, y con <code>inciso.get()</code> obtiene <code>(1, 2)</code>. El rótulo que se ve, en cambio, es solo el del último nivel (<code>b.</code>), porque <code>full: true</code> cambia los números que recibe la función, pero lo que se muestra lo decidimos nosotros.</p>
+
+<p>La regla <code>show</code> resuelve un caso que de otro modo saldría mal. Un estado de Typst no tiene alcance: una vez actualizado, vale hasta la próxima actualización. Si después de la sublista del ejercicio 1 escribimos una respuesta que todavía pertenece al ejercicio 1, sin esa regla el estado seguiría en <code>(1, 2)</code> y el rótulo diría <code>1.b.</code>. La regla compone la lista tal como es y, al terminar, quita el último nivel del estado, que vuelve a <code>(1,)</code>. Es lo que en LaTeX hacía el grupo del entorno y en ConTeXt, <code>\currentitemlevel</code>.</p>
+
+<h2>El apéndice</h2>
+
+<p><code>mostrar-respuestas</code> busca todos los elementos con la etiqueta, en el orden en que aparecen en el documento, y recorre la lista como lo hacían las otras dos versiones:</p>
+
+<pre><code class="language-typst">#let rotulo(..n) = numbering("1.a.i.", ..n)
+
+#let mostrar-respuestas() = context {
+  let lista = query(&lt;respuesta&gt;)
+  if lista.len() == 0 { return }
+  let ancho = calc.max(..lista.map(r =&gt;
+    measure(strong(rotulo(..r.value.inciso))).width))
+  let anterior = none
+  for r in lista {
+    let numeros = counter(heading).at(r.location())
+    let seccion = numeros.slice(0, 2)
+    if anterior == none or anterior.first() != seccion.first() {
+      align(center, text(1.2em, weight: "bold")[Capítulo #seccion.first()])
+    }
+    if seccion != anterior {
+      let pagina = counter(page).at(r.location()).first()
+      block(above: 1.4em, below: 0.8em, link(r.location(),
+        strong[Ejercicios #numbering("1.1", ..seccion) (p. #pagina)]))
+    }
+    block(spacing: 0.8em, grid(
+      columns: (ancho + 0.5em, 1fr),
+      strong(rotulo(..r.value.inciso)), r.value.cuerpo,
+    ))
+    anterior = seccion
+  }
+}</code></pre>
+
+<p>Las dos pasadas siguen ahí, aunque la primera ocupa una sola expresión: <code>measure</code> compone cada rótulo sin colocarlo y devuelve su tamaño, y <code>calc.max</code> se queda con el ancho mayor. Como el tamaño de un texto depende de los estilos activos, <code>measure</code> necesita contexto, y por eso toda la función está envuelta en <code>context</code>.</p>
+
+<p>Con la ubicación de cada respuesta, <code>counter(heading).at(...)</code> da los números de los títulos en ese punto (<code>(1, 2)</code> para una respuesta de la sección 1.2) y <code>counter(page).at(...)</code>, el número de página. Comparar las secciones como arreglos completos evita el problema que en LaTeX resolvían las comparaciones encadenadas: <code>(1, 1)</code> y <code>(2, 1)</code> son distintos aunque coincidan en la sección. Y como la ubicación es un destino válido para <code>link</code>, cada encabezado del apéndice lleva de vuelta a sus ejercicios.</p>
+
+<p>Queda una pregunta: ¿cómo puede <code>query</code> encontrar respuestas, si cuando Typst llega al apéndice todavía no terminó de componer el documento? La respuesta está en <a href="../cinco-intentos/">Cinco intentos</a>. Typst compone el documento varias veces, y en cada vuelta las consultas ven lo que dejó la anterior. En la primera, <code>query</code> no encuentra nada y el apéndice sale vacío. Al terminar, Typst repite la consulta sobre el documento recién compuesto, encuentra las respuestas y, como el resultado cambió, compone otra vez. En la segunda vuelta el apéndice ya tiene todas las respuestas, con las páginas en las que quedaron, y como la consulta repetida da lo mismo, Typst se detiene. Lo mismo vale para el estado del inciso.</p>
+
+<h2>La marca de resuelto</h2>
+
+<p>Para la marca que en el libro dice <code>[RESUELTO]</code>, usamos <code>sys.inputs</code>, igual que en la plantilla de la cátedra:</p>
+
+<pre><code class="language-typst">#let resueltos = sys.inputs.at("resueltos", default: "no") == "si"
+
+#let respuesta(cuerpo) = context {
+  [#metadata((inciso: inciso.get(), cuerpo: cuerpo)) &lt;respuesta&gt;]
+  if resueltos { text(red, weight: "bold")[ [resuelto]] }
+}</code></pre>
+
+<p>Con <code>typst compile --input resueltos=si libro.typ</code>, cada inciso respondido termina con un <code>[resuelto]</code> en rojo, y sin la opción el documento queda como en la figura.</p>

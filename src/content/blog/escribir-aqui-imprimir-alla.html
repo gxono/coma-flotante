@@ -1,0 +1,177 @@
+---
+title: "Escribir aquí, imprimir allá"
+description: "Cómo el libro de Cálculo para Ciencias Económicas lleva la respuesta de cada ejercicio junto a su enunciado y las imprime todas en un apéndice: el cuerpo del entorno guardado en una macro, los datos de cada respuesta en una tabla de Lua y un apéndice que Lua escribe en dos pasadas."
+pubDate: 2026-06-26
+tags: ["LaTeX", "Lua", "TeX"]
+---
+<p>Un libro de ejercicios suele tener las respuestas al final, agrupadas por capítulo y por sección, para que quien estudia pueda resolver primero y mirar después. Al escribir el libro, en cambio, conviene que cada respuesta esté al lado de su enunciado: si cambiamos un dato del ejercicio, la respuesta que hay que corregir está ahí mismo, y no en un apéndice a cien páginas de distancia. El libro de la cátedra, <em>Cálculo para Ciencias Económicas</em>, tiene hoy 755 respuestas, así que la diferencia se nota. En esta entrada vamos a ver cómo está hecho el mecanismo que permite escribirlas en un lugar e imprimirlas en otro.</p>
+
+<p>En el código del libro, un ejercicio se escribe así:</p>
+
+<pre><code class="language-latex">\begin{ejercicios}
+  \begin{enumerate}
+    \item Halle la elasticidad de la demanda $\eta$ para las siguientes
+      leyes de demanda y su correspondiente precio.
+      \begin{enumerate}
+        \item $p = 500 - 2q$ y $p = 100$.
+          \begin{respuesta}
+            $\eta = -\frac{1}{4}$
+          \end{respuesta}
+        \item $q = 600 - p$ y $q = 200$.
+          \begin{respuesta}
+            $\eta = -2$
+          \end{respuesta}
+      \end{enumerate}
+    % ...
+  \end{enumerate}
+\end{ejercicios}</code></pre>
+
+<p>Donde está escrita, la respuesta no deja nada en la página. Al final del libro, el apéndice tiene una sola instrucción:</p>
+
+<pre><code class="language-latex">\begin{apendice}{Respuestas de los ejercicios}
+  \RenderizarRespuestas
+\end{apendice}</code></pre>
+
+<p>y allí aparecen todas, con el capítulo, el número del grupo de ejercicios, la página donde está ese grupo y el inciso al que corresponde cada una:</p>
+
+<figure><img src="figura-1.png" alt="Dos recortes de un libro compilado con la clase del libro. A la izquierda, la página 1: la sección 1.1, Elasticidad, con los Ejercicios 1.1 (un ejercicio con incisos a y b y un ejercicio 2 sobre una heladería) y la sección 1.2, Optimización, con los Ejercicios 1.2; ninguna respuesta aparece en la página. A la derecha, el apéndice: el título CAPÍTULO 1 centrado, luego Ejercicios 1.1 (p. 1) con las respuestas 1.a, 1.b y 2, y Ejercicios 1.2 (p. 1) con la respuesta 1. Los rótulos de los incisos están alineados en una columna y las respuestas en otra." loading="lazy"></figure>
+
+<p>El trabajo se reparte entre tres partes: el entorno <code>respuesta</code>, que guarda el texto; una tabla de Lua, que anota de dónde viene cada respuesta, y una función de Lua que, al llegar al apéndice, escribe el código TeX que las compone.</p>
+
+<h2>Leer el cuerpo y guardarlo</h2>
+
+<p>El entorno se define en una línea:</p>
+
+<pre><code class="language-latex">\NewDocumentEnvironment{respuesta}{+b}{\anexorespuesta{#1}}{}</code></pre>
+
+<p>Como vimos en la entrada sobre <a href="../un-parcial-dos-pdf/">las evaluaciones de Cálculo</a>, el argumento <code>+b</code> hace que <code>\NewDocumentEnvironment</code> lea todo el cuerpo del entorno, hasta el <code>\end{respuesta}</code>, y lo entregue como <code>#1</code>. Allí el cuerpo se descartaba o se componía en el lugar. Acá se guarda para más adelante. Lo primero que hace <code>\anexorespuesta</code> es eso:</p>
+
+<pre><code class="language-latex">\long\def\anexorespuesta#1{%
+  \stepcounter{anexoresp}%
+  \expandafter\xdef\csname resp@\theanexoresp\endcsname{\unexpanded{#1}}%
+  % ...
+}</code></pre>
+
+<p>Cada respuesta recibe un número, y su texto queda en una macro global que se llama <code>\resp@1</code>, <code>\resp@2</code>, y así sucesivamente. Como el nombre lleva un número, la macro se arma con <code>\csname</code>, y el <code>\expandafter</code> hace que <code>\csname</code> forme el nombre antes de que <code>\xdef</code> lo lea. <code>\xdef</code> es <code>\def</code> con dos diferencias: la definición es global, de modo que sobrevive al grupo del entorno, y el contenido se expande antes de guardarse. Lo segundo es útil para <code>\theanexoresp</code>, pero no para la respuesta, que podría tener macros que no conviene expandir en ese momento. Por eso el cuerpo va envuelto en <code>\unexpanded</code>, que lo deja pasar tal como está. (Sobre <code>\edef</code>, <code>\xdef</code> y compañía hay más en <a href="../tarta-de-manzana-o-de-pera/">otra entrada</a>).</p>
+
+<p>Notemos que el texto de la respuesta se queda del lado de TeX, como una lista de <em>tokens</em> que ya tienen sus categorías asignadas. A Lua solo le llega el número.</p>
+
+<h2>De dónde viene cada respuesta</h2>
+
+<p>Para armar el apéndice hay que saber, de cada respuesta, el capítulo, la sección y la subsección donde está, el inciso que responde y la página. <code>\anexorespuesta</code> junta todo eso en una llamada a una función de Lua:</p>
+
+<pre><code class="language-latex">\directlua{
+  Respuestas.agregar(
+    \int_use:N\l_capitulo_int,
+    \int_use:N\l_seccion_int,
+    \bool_if:NTF\l_ejercicios_colocar_ejercicios_seccion_bool
+      {0}{\int_use:N\l_subseccion_int},
+    "\luaescapestring{
+      \int_compare:nNnT{\l_entornos_listas_numeradas_nivel_actual_int}>{0}
+        {\bool_if:nTF{\l_entornos_inside_enumerate_bool}
+          {\arabic{enumi}.}{\arabic{task}.}}}",
+    "\luaescapestring{
+      \int_compare:nNnT{\l_entornos_listas_numeradas_nivel_actual_int}>{1}
+        {\entornos_en_tasks_nivel_ii:TF{\alph{task}.}{\alph{enumii}.}}}",
+    "\luaescapestring{
+      \int_compare:nNnT{\l_entornos_listas_numeradas_nivel_actual_int}>{2}
+        {\entornos_en_tasks_nivel_iii:TF{\roman{task}.}{\roman{enumiii}.}}}",
+    "\luaescapestring{\thepage}",
+    \theanexoresp
+  )
+}%</code></pre>
+
+<p>Parece mucho, pero hay que tener en cuenta que el argumento de <code>\directlua</code> se expande por completo antes de que Lua lo vea. Los enteros de expl3 se convierten en números, los condicionales se resuelven y lo que llega a Lua es algo como</p>
+
+<pre><code class="language-lua">Respuestas.agregar(1, 1, 0, "1.", "b.", "", "1", 2)</code></pre>
+
+<p>Los tres números del principio son contadores propios de la clase, que avanzan con cada capítulo, sección y subsección. El tercero vale 0 si los ejercicios se agrupan por sección: algunos capítulos tienen una sola lista de ejercicios al final de la sección, en lugar de una por subsección, y lo indican con <code>\begin{ejercicios}[seccion]</code>.</p>
+
+<p>Los incisos dan más trabajo, porque el libro usa dos tipos de listas. Además de <code>enumerate</code>, hay 80 listas del paquete <code>tasks</code>, que acomoda los incisos cortos en columnas, y cada una lleva su propio contador (<code>enumi</code> en un caso, <code>task</code> en el otro). La clase lleva la cuenta del nivel de anidamiento con un entero que se incrementa al abrir cualquiera de las dos listas, y dos booleanos dicen de qué tipo es la lista abierta. Como en el caso de las evaluaciones, son asignaciones locales que se deshacen solas cuando la lista se cierra. Con esos datos, cada nivel elige el contador que corresponde y el formato (número, letra o número romano). Los tres textos van envueltos en <code>\luaescapestring</code>, que escapa comillas y barras invertidas para que el resultado sea una cadena válida de Lua.</p>
+
+<p>Del lado de Lua, <code>agregar</code> no hace más que guardar una fila en una tabla:</p>
+
+<pre><code class="language-lua">local entries   = {}
+local n_entries = 0
+
+function Respuestas.agregar(cap, sec, sub, enumi, enumii, enumiii, pagina, idx)
+    n_entries = n_entries + 1
+    entries[n_entries] = {
+        cap = cap, sec = sec, sub = sub,
+        enumi = enumi, enumii = enumii, enumiii = enumiii,
+        pagina = pagina, idx = idx,
+    }
+end</code></pre>
+
+<p>El campo <code>idx</code> es el número de la macro donde quedó el texto, y es lo único que une las dos mitades.</p>
+
+<h2>El apéndice, en dos pasadas</h2>
+
+<p><code>\RenderizarRespuestas</code> llama a <code>Respuestas.renderizar()</code>, que recorre la tabla y escribe código TeX con <code>tex.sprint</code>. Lo que se imprime así no se ejecuta en el momento: TeX lo lee cuando termina el bloque de Lua, en el mismo orden en que se escribió, como si estuviera en el archivo. La función, entonces, escribe un pequeño programa de TeX, y es ese programa el que compone el apéndice.</p>
+
+<p>Ese programa tiene dos partes. Los rótulos de los incisos van en una columna, y para que todas las respuestas empiecen a la misma altura hace falta conocer el ancho del rótulo más largo. Lua no tiene forma de saber cuánto mide <code>1.a.</code> en negrita, pero TeX puede medirlo, así que la primera pasada le pide a TeX que mida cada rótulo:</p>
+
+<pre><code class="language-lua">tex.sprint("\\RespResetMaxIncisoWd")
+for _, e in ipairs(entries) do
+    local inciso = e.enumi .. e.enumii .. e.enumiii
+    if inciso ~= "" then
+        tex.sprint("\\RespMedirInciso{" .. inciso .. "}")
+    end
+end</code></pre>
+
+<p><code>\RespMedirInciso</code> compone el rótulo en una caja, sin ponerla en la página, y guarda su ancho si es el mayor hasta el momento:</p>
+
+<pre><code class="language-latex">\def\RespMedirInciso#1{%
+  \setbox\RespIncisoBox=\hbox{\bfseries\sffamily #1}%
+  \ifdim\wd\RespIncisoBox>\RespMaxIncisoWd
+    \RespMaxIncisoWd=\wd\RespIncisoBox
+  \fi
+}</code></pre>
+
+<p>La segunda pasada recorre la tabla otra vez y compara cada fila con la anterior. Si cambió el capítulo, escribe el encabezado del capítulo; si cambió la sección o la subsección, el del grupo de ejercicios, con la página de la primera respuesta del grupo. Después escribe la entrada:</p>
+
+<pre><code class="language-lua">for _, e in ipairs(entries) do
+    local cap_changed = (e.cap ~= prev_cap)
+    local sec_changed = cap_changed or (e.sec ~= prev_sec)
+    local sub_changed = sec_changed or (e.sub ~= prev_sub)
+
+    if cap_changed then
+        tex.sprint("\\RespCapituloHeader{" .. e.cap .. "}")
+    end
+    if sub_changed then
+        local ref = e.cap .. "." .. e.sec
+        if e.sub ~= 0 then ref = ref .. "." .. e.sub end
+        tex.sprint("\\RespSeccionHeader{" .. ref .. "}{" .. e.pagina .. "}")
+    end
+    tex.sprint("\\RespEntry{" .. e.enumi .. e.enumii .. e.enumiii
+        .. "}{" .. e.idx .. "}")
+
+    prev_cap, prev_sec, prev_sub = e.cap, e.sec, e.sub
+end</code></pre>
+
+<p>Las comparaciones van encadenadas porque los números se repiten: la sección 1 del capítulo 2 tiene el mismo número de sección que la del capítulo 1, y sin el <code>or</code> el cambio pasaría inadvertido.</p>
+
+<p><code>\RespEntry</code> es la que recupera el texto. Pone el rótulo en una caja del ancho que se midió antes y, a su derecha, una caja vertical con el resto de la línea, donde se expande la macro guardada:</p>
+
+<pre><code class="language-latex">\def\RespEntry#1#2{%
+  \setbox\RespItemBox=\hbox to\RespMaxIncisoWd{\firamedium #1\hss}%
+  \RespContenidoWd=\linewidth
+  \advance\RespContenidoWd by -\RespMaxIncisoWd
+  \advance\RespContenidoWd by -\RespIncisoPosSkip
+  \setbox\RespContenidoBox=\vtop{%
+    \hsize\RespContenidoWd\relax
+    \csname resp@#2\endcsname}%
+  % ... las dos cajas, una al lado de la otra ...
+}</code></pre>
+
+<p>La caja de la respuesta es un <code>\vtop</code>, cuya línea de base es la de su primera línea (con <code>\vbox</code> sería la de la última). Así, el rótulo queda alineado con el primer renglón de la respuesta, aunque la respuesta ocupe varios. Recién en este momento, al expandirse <code>\resp@2</code>, el texto de la respuesta se compone por primera vez.</p>
+
+<p>Como el apéndice está al final, cuando TeX llega a <code>\RenderizarRespuestas</code> la tabla ya tiene todas las respuestas, y el apéndice sale en la misma compilación en que se leyeron, sin archivos auxiliares de por medio.</p>
+
+<h2>Ida y vuelta</h2>
+
+<p>Quedan dos detalles para quienes escriben el libro. El primero son los enlaces: el título de cada grupo de ejercicios (<em>Ejercicios 9.1</em>) es un enlace a sus respuestas en el apéndice, y el encabezado del apéndice es un enlace de vuelta a los ejercicios. Los dos lados usan el mismo número de grupo para armar los nombres de los destinos, <code>toc-eje:9.1</code> y <code>toc-eje-res:9.1</code>, y <code>hyperref</code> hace el resto.</p>
+
+<p>El segundo es una marca. Con <code>\MostrarResueltos</code> en el preámbulo, cada respuesta deja un <code>[RESUELTO]</code> en rojo junto a su inciso, y con una mirada se ve qué ejercicios de un capítulo todavía no tienen respuesta. Para imprimir, basta con quitar esa línea.</p>
+
+<p>Al principio, todo esto estaba escrito en expl3: las respuestas se guardaban en una secuencia, cada una con sus ocho datos, y el apéndice se armaba recorriendo esa secuencia con una colección de enteros y listas de <em>tokens</em> para el elemento actual y el anterior. Un comentario de esa versión ya decía «quizá podría implementarlo con Lua, como en ConTeXt», y en junio de este año pasó a Lua: unas cien líneas de TeX y otras cien de Lua reemplazaron a casi trescientas de expl3. Cómo se vería el mismo mecanismo en ConTeXt lo dejamos para la próxima entrada.</p>

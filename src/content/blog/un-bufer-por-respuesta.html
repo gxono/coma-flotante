@@ -1,0 +1,164 @@
+---
+title: "Un búfer por respuesta"
+description: "El mecanismo del apéndice de respuestas, escrito en ConTeXt: cada respuesta se lee como un búfer, Lua anota su capítulo, su sección y su inciso, una referencia da la página y el apéndice se arma desde Lua con el espacio de nombres context."
+pubDate: 2026-07-14
+tags: ["ConTeXt", "Lua", "TeX"]
+---
+<p>En <a href="../escribir-aqui-imprimir-alla/">la entrada anterior</a> vimos cómo el libro de Cálculo para Ciencias Económicas, que está escrito en LaTeX, lleva cada respuesta junto a su ejercicio y las imprime todas en un apéndice. La versión actual usa Lua, y un comentario de la versión anterior lo anticipaba: «quizá podría implementarlo con Lua, como en ConTeXt». En esta entrada vamos a escribir el mismo mecanismo en ConTeXt, con búferes y una tabla de Lua, y a ver qué cambia.</p>
+
+<p>Antes de empezar, una aclaración. ConTeXt tiene un mecanismo propio para mover texto de un lugar a otro, los bloques (<code>\defineblock</code>, <code>\hideblocks</code>, <code>\keepblocks</code>, <code>\useblocks</code>), que sirve para cosas parecidas. Acá vamos a escribir uno a mano, porque queremos el mismo apéndice que en el libro, con los encabezados por capítulo y por grupo de ejercicios, y porque así se ve con claridad qué hace TeX y qué hace Lua.</p>
+
+<p>Lo que buscamos es poder escribir:</p>
+
+<pre><code class="language-context">\usemodule[respuestas]
+\mainlanguage[es]
+\setuphead[section][number=yes]
+
+\starttext
+\startchapter[title={Cálculo diferencial}]
+\startsection[title={Elasticidad}]
+\subject{Ejercicios}
+\startitemize[n]
+  \item Halle la elasticidad de la demanda $\eta$ para las siguientes
+    leyes de demanda y su correspondiente precio.
+    \startitemize[a]
+      \item $p = 500 - 2q$ y $p = 100$.
+        \startrespuesta
+          $\eta = -\frac{1}{4}$
+        \stoprespuesta
+      \item $q = 600 - p$ y $q = 200$.
+        \startrespuesta
+          $\eta = -2$
+        \stoprespuesta
+    \stopitemize
+  % ...
+\stopitemize
+\stopsection
+\stopchapter
+
+\startchapter[title={Respuestas}]
+\mostrarrespuestas
+\stopchapter
+\stoptext</code></pre>
+
+<p>y obtener lo mismo que en LaTeX: las respuestas no aparecen junto a los ejercicios, y en el apéndice salen agrupadas, con el número de página de cada grupo.</p>
+
+<figure><img src="figura-1.png" alt="Dos recortes del PDF compilado con ConTeXt. A la izquierda, la página 1: capítulo 1, Cálculo diferencial; sección 1.1, Elasticidad, con un ejercicio con incisos a y b y un ejercicio 2, y sección 1.2, Optimización, con un ejercicio; ninguna respuesta aparece en la página. A la derecha, el apéndice: el título Capítulo 1 centrado, luego Ejercicios 1.1 (p. 1) con las respuestas 1.a, 1.b y 2, y Ejercicios 1.2 (p. 1) con la respuesta 1, con los rótulos en negrita alineados en una columna." loading="lazy"></figure>
+
+<p>El módulo tiene dos archivos: <code>t-respuestas.mkxl</code>, con las macros, y <code>respuestas.lua</code>, con la tabla y las dos funciones que la usan.</p>
+
+<h2>El búfer y su <code>\stop</code></h2>
+
+<p>Un búfer de ConTeXt es un trozo del archivo fuente guardado como texto. <code>\definebuffer[respuesta]</code> define el par <code>\startrespuesta</code> … <code>\stoprespuesta</code>: todo lo que queda entre los dos se lee sin interpretar y se guarda en una cadena de Lua, y <code>\getrespuesta</code> lo compone donde se lo pida. En LaTeX, el entorno <code>respuesta</code> leía el cuerpo como argumento y lo guardaba en una macro. El búfer hace las dos cosas a la vez, y lo que guarda es texto, todavía sin convertir en <em>tokens</em>.</p>
+
+<p>Falta el momento de avisarle a Lua que llegó una respuesta. Cuando ConTeXt termina de leer un búfer definido de esta manera, ejecuta la macro que tiene el nombre de su <code>\stop</code>, si es que existe. <code>\stoprespuesta</code> funciona como delimitador del búfer, y además puede tener una definición propia, que se ejecuta después de leerlo. Ese es el gancho que necesitamos:</p>
+
+<pre><code class="language-context">\startluacode
+    Respuestas = dofile("respuestas.lua")
+\stopluacode
+
+\definebuffer[respuesta]
+
+\protected\def\stoprespuesta
+  {\ctxlua{Respuestas.agregar("\thedefinedbuffer{respuesta}", \currentitemlevel)}%
+   \doifmode{resueltos}{\inright{\color[red]{\bf resuelto}}}}</code></pre>
+
+<p>Los búferes definidos con <code>\definebuffer</code> se guardan con un nombre interno (<code>def-1</code>, <code>def-2</code>…), que <code>\thedefinedbuffer</code> devuelve, y <code>\currentitemlevel</code> es la profundidad de la lista en la que estamos. Esos dos datos son todo lo que <code>agregar</code> necesita recibir de TeX. El resto lo averigua por su cuenta.</p>
+
+<p>La segunda línea es el equivalente del <code>[RESUELTO]</code> del libro. Si compilamos con <code>context --mode=resueltos libro.tex</code>, cada respuesta deja una marca roja en el margen derecho, a la altura de su inciso; sin el modo, no deja nada.</p>
+
+<h2>Lo que Lua sabe solo</h2>
+
+<p>En LaTeX, <code>\anexorespuesta</code> armaba en TeX todos los datos de la respuesta (capítulo, sección, inciso, página) y se los pasaba a Lua ya expandidos. En ConTeXt, casi toda esa información vive en tablas de Lua, y la función puede ir a buscarla:</p>
+
+<pre><code class="language-lua">local respuestas = { }
+local lista      = { }
+
+function respuestas.agregar(buffer, niveles)
+    local n       = #lista + 1
+    local seccion = structures.sections.numbers()
+    local numeros = { }
+    for nivel = 1, niveles do
+        numeros[nivel] = structures.counters.value("itemgroup:itemize", nivel)
+    end
+    buffers.assign("respuesta:" .. n, buffers.getcontent(buffer))
+    lista[n] = {
+        capitulo = seccion[2] or 0,
+        seccion  = seccion[3] or 0,
+        rotulo   = rotulo(numeros),
+    }
+    context.reference({ "respuesta:" .. n }, "")
+end</code></pre>
+
+<p>Vamos por partes. <code>structures.sections.numbers()</code> devuelve los números de la estructura en este punto del documento, un nivel por posición. En la jerarquía de ConTeXt el nivel 1 es <code>part</code>, el 2 es <code>chapter</code> y el 3 es <code>section</code>, así que el capítulo y la sección están en las posiciones 2 y 3.</p>
+
+<p>Los incisos se cuentan con un contador que tiene un valor por nivel de anidamiento. Para <code>\startitemize</code> se llama <code>itemgroup:itemize</code>, y <code>structures.counters.value</code> da el valor en cada nivel. Con <code>\currentitemlevel</code> en 2, el bucle obtiene, por ejemplo, <code>{1, 2}</code>, y la función <code>rotulo</code> (que no mostramos, porque solo convierte el segundo número en letra y el tercero en número romano) lo transforma en <code>1.b.</code>. Como <code>\currentitemlevel</code> vuelve a su valor anterior al cerrar una lista, una respuesta escrita después de la sublista, todavía dentro del primer ítem, recibe el rótulo <code>1.</code>, que es el correcto.</p>
+
+<p>El búfer <code>def-1</code> se reutiliza: la próxima respuesta lo va a sobrescribir. Por eso <code>agregar</code> copia su contenido a un búfer con nombre propio, <code>respuesta:1</code>, <code>respuesta:2</code>…, que cumplen el papel de las macros <code>\resp@1</code>, <code>\resp@2</code>… de la versión en LaTeX.</p>
+
+<h2>La página, por referencia</h2>
+
+<p>Queda la página. La última línea de <code>agregar</code> deja una referencia en el lugar de la respuesta. <code>context.reference({ "respuesta:1" }, "")</code> es lo mismo que escribir <code>\reference[respuesta:1]{}</code> en el documento: el espacio de nombres <code>context</code> convierte cualquier llamada en la macro del mismo nombre, con las tablas como argumentos entre corchetes y las cadenas entre llaves.</p>
+
+<p>Una referencia guarda, entre otras cosas, la página en la que quedó, y esa página se conoce recién cuando la página sale del constructor de páginas. ConTeXt la anota en el archivo <code>.tuc</code>, y en la compilación siguiente <code>\at{p.}[respuesta:1]</code> escribe «p. 1». El programa <code>context</code> se encarga de compilar otra vez mientras el <code>.tuc</code> cambie, de modo que, desde cero, el documento sale en dos pasadas sin que tengamos que pedirlas. Como la página es la que tenía la referencia al salir del constructor de páginas, el número es el correcto aunque el ejercicio quede al principio de una página nueva.</p>
+
+<h2>El apéndice, desde Lua</h2>
+
+<p><code>\mostrarrespuestas</code> llama a la segunda función, que hace las mismas dos pasadas que en LaTeX. Primero, TeX mide los rótulos para encontrar el más ancho; después, se escriben los encabezados cuando cambia el capítulo o la sección, y cada entrada:</p>
+
+<pre><code class="language-lua">function respuestas.mostrar()
+    if #lista == 0 then
+        return
+    end
+    for _, r in ipairs(lista) do
+        context.RespuestaMedir(r.rotulo)
+    end
+    local capitulo, seccion
+    for n, r in ipairs(lista) do
+        if r.capitulo ~= capitulo then
+            context.RespuestaCapitulo(r.capitulo)
+            seccion = nil
+        end
+        if r.seccion ~= seccion then
+            context.RespuestaSeccion(r.capitulo .. "." .. r.seccion, "respuesta:" .. n)
+        end
+        context.RespuestaEntrada(r.rotulo, "respuesta:" .. n)
+        capitulo, seccion = r.capitulo, r.seccion
+    end
+end</code></pre>
+
+<p>Donde LaTeX tenía <code>tex.sprint("\\RespEntry{" .. ... .. "}")</code>, acá basta <code>context.RespuestaEntrada(r.rotulo, "respuesta:" .. n)</code>, y nos ahorramos las barras dobles y las llaves armadas a mano. Al cambiar de capítulo, la función olvida la sección anterior, que es la forma de no confundir la sección 1 de un capítulo con la del siguiente.</p>
+
+<p>Las tres macros de TeX son cortas:</p>
+
+<pre><code class="language-context">\newdimension\RespuestaAncho
+
+\protected\def\RespuestaMedir#1%
+  {\setbox\scratchbox\hbox{\bf #1}%
+   \ifdim\wd\scratchbox>\RespuestaAncho
+     \global\RespuestaAncho\wd\scratchbox
+   \fi}
+
+\protected\def\RespuestaSeccion#1#2%
+  {\blank[medium]
+   \noindentation{\bf Ejercicios #1 (\at{p.}[#2])}\par
+   \blank[small]}
+
+\protected\def\RespuestaEntrada#1#2%
+  {\startitemize[packed][width=\dimexpr\RespuestaAncho+.5em\relax]
+     \sym{\bf #1}\getbuffer[#2]
+   \stopitemize}</code></pre>
+
+<p>(<code>\RespuestaCapitulo</code> es un título centrado entre dos espacios y no tiene nada de particular). Para la entrada no hacen falta cajas: una lista de un solo ítem, con <code>\sym</code> para poner el rótulo y un ancho fijo para la columna de los rótulos, ya alinea la respuesta como queremos. El ancho es el que midió la primera pasada, más medio cuadratín de separación.</p>
+
+<h2>Texto que se lee al final</h2>
+
+<p>Hay una diferencia con la versión de LaTeX que vale la pena notar. Allí la respuesta se guardaba como <em>tokens</em>, con las categorías que tenían los caracteres en el momento de leerla, y por eso no podía contener <code>\verb</code> ni nada que necesite cambiar categorías (lo vimos con <a href="../un-parcial-dos-pdf/">las soluciones de las evaluaciones</a>). Un búfer, en cambio, guarda texto, y ese texto se lee por primera vez cuando <code>\getbuffer</code> lo pide, en el apéndice. Así que una respuesta puede tener código:</p>
+
+<pre><code class="language-context">\startrespuesta
+  $2$. En Lua: \type{math.abs(-0.10 / 0.05)}.
+\stoprespuesta</code></pre>
+
+<p>y <code>\type</code> funciona como en cualquier otro lugar. La contracara es que todo se interpreta con las reglas que rijan en el apéndice, categorías incluidas. Un <code>%</code> sigue siendo un comentario, y si antes del apéndice cambia la categoría de algún carácter, la respuesta se lee con la nueva.</p>
+
+<p>En la próxima entrada de esta serie, el mismo apéndice en Typst, donde no hay búferes ni macros, y las respuestas van a viajar como metadatos.</p>
