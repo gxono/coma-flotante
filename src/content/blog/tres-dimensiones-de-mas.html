@@ -1,0 +1,57 @@
+---
+title: "Tres dimensiones de más"
+description: "Bloques en perspectiva y burbujas con cinco variables: dos gráficos llamativos que esconden lo que quieren mostrar. Con la superficie, la población y el crecimiento de las provincias según el Censo 2022, qué se pierde y cómo dibujarlo en el plano."
+pubDate: 2024-05-07
+tags: ["Estadística", "Visualización"]
+---
+<p>De vez en cuando circula por las redes un gráfico de bloques en perspectiva: cada país o provincia es un prisma, y el tamaño del prisma combina dos variables. Son vistosos, y la primera impresión es que muestran mucha información de un solo golpe. Armemos uno con los resultados definitivos del Censo 2022: la base de cada bloque es proporcional a la superficie de la provincia, y la altura, a su población.</p>
+
+<figure><img src="figura-1.png" alt="Veinticuatro bloques en perspectiva isométrica, uno por provincia, con la base proporcional a la superficie y la altura proporcional a la población; el bloque de Buenos Aires es mucho más alto que el resto y tapa a otros bloques" loading="lazy"></figure>
+
+<p>El gráfico tiene algo de mapa y algo de maqueta, y se entiende que llame la atención. Ahora bien, tratemos de leerlo.</p>
+
+<h2 id="que-mira-el-ojo">Qué mira el ojo</h2>
+
+<p>La primera dificultad es saber qué comparar. El subtítulo dice que la base es la superficie y la altura es la población, pero el ojo no ve bases y alturas por separado: ve bloques más grandes o más chicos, es decir, volúmenes. Y el volumen de cada bloque es la superficie multiplicada por la población, una cantidad que no significa nada. Tucumán, por ejemplo, tiene 1,73 millones de habitantes, cinco veces más que Santa Cruz, que tiene 337.226. En el gráfico, sin embargo, Santa Cruz es una placa ancha y Tucumán un cubito, y cuesta convencerse de que el cubito representa más gente.</p>
+
+<p>La segunda dificultad es que las bases se ven como rombos, y las alturas se dibujan en otra dirección que los lados de la base. Comparar el área de dos rombos ya es difícil, y comparar la altura de dos bloques que no están uno al lado del otro también, porque no hay un eje común contra el cual medirlas. El gráfico no tiene ninguna escala: aunque quisiéramos medir, no podríamos.</p>
+
+<p>La tercera es la más concreta. Los bloques de adelante tapan a los de atrás. Detrás de Buenos Aires hay dos provincias que no se ven en absoluto, La Pampa y Corrientes, y las etiquetas de Santiago del Estero y de Santa Cruz quedan cortadas. Cualquier otro ángulo de cámara tapa otras. Que algunos datos queden invisibles por una decisión de diseño es un problema que no se arregla cambiando los colores.</p>
+
+<p>Hay un detalle más, esta vez en los datos. En el cuadro del INDEC, la superficie de Tierra del Fuego es de 910.324 km², porque incluye el sector antártico. Con ese número, Tierra del Fuego tendría la base más grande del gráfico, más grande que la de Buenos Aires. En la figura usamos la superficie de la Isla Grande, 21.571 km², que es la que el mismo cuadro informa en una nota al pie. Es la clase de decisión que conviene declarar, y que en un gráfico vistoso pasa todavía más inadvertida.</p>
+
+<h2 id="dos-variables-un-plano">Dos variables, un plano</h2>
+
+<p>Si lo que queremos mostrar es la relación entre dos variables, el gráfico adecuado es el de dispersión: una variable en cada eje y un punto por provincia.</p>
+
+<figure><img src="figura-2.png" alt="Gráfico de dispersión de la población según la superficie de cada provincia, en escalas logarítmicas, con líneas punteadas diagonales que unen los puntos con densidades de 1, 10, 100, 1.000 y 10.000 habitantes por kilómetro cuadrado" loading="lazy"></figure>
+
+<p>Los dos ejes son logarítmicos, porque la superficie va de 206 km² (la Ciudad de Buenos Aires) a más de 300.000 (Buenos Aires), y la población, de 185.732 a 17,5 millones. Esa elección tiene una ventaja adicional: en escala logarítmica, todos los puntos con la misma densidad caen sobre una recta diagonal, porque \(\log(\text{población}) = \log(\text{densidad}) + \log(\text{superficie})\). Las líneas punteadas son esas rectas, y con ellas el gráfico muestra una tercera variable sin agregar nada más que unas líneas grises.</p>
+
+<p>Ahora sí se puede leer. Tucumán y Santa Cruz, que en los bloques parecían invertidas, quedan donde corresponde: Tucumán arriba a la izquierda, con poca superficie y mucha población, y Santa Cruz abajo a la derecha, casi sobre la línea de 1 habitante por km². Las provincias patagónicas forman un grupo entre las líneas de 1 y 10, las del norte se reparten entre 4 y 77 habitantes por km², y la Ciudad de Buenos Aires está sola, por encima de los 10.000. La Pampa y Corrientes, que en los bloques no se veían, tienen su punto como todas las demás.</p>
+
+<p>Si la pregunta es directamente cuál es la provincia más densamente poblada, conviene hacer la división y mostrar el resultado ordenado.</p>
+
+<figure><img src="figura-3.png" alt="Gráfico de puntos con la densidad de población de cada provincia en escala logarítmica, ordenadas de la Ciudad de Buenos Aires, con 15.161 habitantes por kilómetro cuadrado, a Santa Cruz, con 1,4" loading="lazy"></figure>
+
+<p>Es menos espectacular que los bloques, pero responde la pregunta en el tiempo que lleva leer la primera línea.</p>
+
+<h2 id="cinco-variables-y-una-burbuja">Cinco variables y una burbuja</h2>
+
+<p>Los bloques no son la única forma de cargar un gráfico con más de lo que puede llevar. Otra muy común es el gráfico de burbujas, que parte de uno de dispersión y le agrega variables en el tamaño, el color y el borde de los puntos.</p>
+
+<figure><img src="figura-4.png" alt="Gráfico de burbujas con la densidad en el eje horizontal, el crecimiento de la población entre 2010 y 2022 en el vertical, el tamaño de la burbuja según la población, el color según la región, un anillo negro en las provincias de más de dos millones de habitantes y rótulos de cuadrante en gris muy claro" loading="lazy"></figure>
+
+<p>Contemos lo que hay que decodificar antes de entender algo. La posición horizontal es la densidad, en escala logarítmica; la vertical, el crecimiento de la población entre los censos de 2010 y 2022; el área de la burbuja, la población; el color, la región, que hay que buscar en la leyenda; el anillo negro, si la provincia tiene más de dos millones de habitantes, algo que solo dice el subtítulo; y las dos líneas grises, los valores del total del país, que solo dice la nota. Los rótulos de los cuadrantes ayudarían, pero están en un gris tan claro que se pierden. Son cinco variables y dos referencias para veinticuatro puntos, y ninguno tiene nombre.</p>
+
+<p>El tamaño de las burbujas tiene además un problema propio, el mismo que discutimos a propósito del <a href="../el-factor-de-mentira/">factor de mentira</a>: comparamos áreas mucho peor que longitudes, y una burbuja con el doble de población no parece el doble de grande. Y las burbujas grandes tapan a las chicas, igual que los bloques.</p>
+
+<p>No es que el gráfico no diga nada. Con tiempo, se ve que las provincias que más crecieron son las de baja densidad y que la Ciudad de Buenos Aires está en el otro extremo. Pero para llegar ahí hay que hacer el trabajo que debería haber hecho el gráfico. Este tipo de gráfico sirve para explorar, cuando uno mismo está buscando patrones en los datos y conoce cada variable; para mostrar un resultado a otros, conviene separar las preguntas y responder una por gráfico.</p>
+
+<figure><img src="figura-5.png" alt="Gráfico de puntos con el crecimiento de la población entre 2010 y 2022 por provincia, ordenado de Tierra del Fuego, con 46 %, a Chaco, con 7 %, con una línea vertical en el total del país, 14,4 %" loading="lazy"></figure>
+
+<p>Este gráfico responde una sola pregunta, cuánto creció cada provincia, y el título dice la respuesta. La región sigue estando, en el color, porque es una variable categórica y no compite con la posición. Se ve que las cuatro provincias que más crecieron son patagónicas o cuyanas, con Tierra del Fuego muy por delante, con un 46 %, y que las cinco que menos crecieron son Chaco, la Ciudad de Buenos Aires, Santa Fe, Buenos Aires y La Pampa, todas por debajo del 14,4 % del total del país.</p>
+
+<h2 id="cuando-si">Cuándo sí</h2>
+
+<p>Nada de esto quiere decir que la tercera dimensión esté prohibida. Funciona bien cuando la tercera dimensión es física: el relieve de una montaña, la forma de un edificio, la superficie de una función de dos variables en un libro de cálculo. Y tiene su lugar cuando el objetivo es llamar la atención más que permitir leer valores, como en una portada o en una ilustración. El problema aparece cuando se usa para representar cantidades que el lector tiene que comparar, porque la perspectiva deforma justamente lo que habría que medir.</p>

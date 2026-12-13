@@ -1,0 +1,63 @@
+---
+title: "La caída que no era"
+description: "Un indicador baja y aparece el gráfico con la flecha roja. Antes de sacar conclusiones conviene hacerle siete preguntas a la serie: estacionalidad, calendario, ruido, excepciones, comparación, método y datos provisorios. Con peajes y desocupación de la Argentina."
+pubDate: 2025-10-08
+tags: ["Estadística", "Visualización"]
+---
+<p>Un indicador baja de un mes a otro, alguien arma un gráfico con los dos últimos valores y una flecha hacia abajo, y empieza la discusión sobre las causas. A veces la caída es real y merece la discusión. Otras veces es un efecto de cómo se mide, de cuándo se mide o de con qué se compara. Antes de buscar explicaciones conviene hacerle a la serie algunas preguntas. Proponemos siete, con datos argentinos.</p>
+
+<h2 id="pasa-todos-los-anos">¿Pasa todos los años?</h2>
+
+<p>El INDEC publica todos los meses un índice del tránsito por las cabinas de peaje, como parte del Indicador Sintético de Servicios Públicos. En junio de 2025 el índice cayó un 5,1 % respecto de mayo. Dicho así, suena a un derrumbe.</p>
+
+<figure><img src="figura-1.png" alt="Dos paneles con el índice de tránsito por peajes. A la izquierda, una línea por año de 2022 a 2025, mes a mes: en todos los años junio está por debajo de mayo. A la derecha, la serie original de 2022 a 2025 con fuertes subas y bajas, y la serie desestacionalizada, mucho más estable; en junio de 2025 la original cae un 5,1 % respecto de mayo" loading="lazy"></figure>
+
+<p>El panel de la izquierda dibuja cada año como una línea, con los meses en el eje horizontal. Así se ve que junio quedó por debajo de mayo en los cuatro años: un 2,1 % en 2022, un 1,3 % en 2023 y un 4,6 % en 2024. Las razones pueden discutirse, pero el patrón se repite todos los años. Una forma sencilla de sacarse de encima ese patrón es comparar con el mismo mes del año anterior: junio de 2025 quedó un 0,8 % por debajo de junio de 2024.</p>
+
+<p>La otra forma es la serie desestacionalizada, que el INDEC calcula quitándole a la original el patrón que se repite cada año. Es la línea azul del panel de la derecha. En junio de 2025 baja un 1,3 % respecto de mayo. Hay una caída, pero es la cuarta parte de lo que decía la serie original.</p>
+
+<h2 id="los-mismos-dias">¿Tienen los dos meses los mismos días?</h2>
+
+<p>En la misma figura, febrero aparece siempre por debajo de enero, y en 2025 la diferencia fue del 8,7 %. Una parte de esa diferencia es aritmética: febrero tiene 28 días y enero 31, así que aun con el mismo tránsito diario el total del mes es casi un 10 % menor. A eso se suman los feriados que cambian de mes según el año, como Carnaval o Semana Santa, que puede caer en marzo o en abril. Cuando un indicador suma lo que pasa en el mes, comparar meses con distinta cantidad de días hábiles o de feriados es comparar cosas distintas. Las series desestacionalizadas suelen corregir también estos efectos de calendario; las originales, no.</p>
+
+<h2 id="es-ruido">¿Es más grande que el ruido de siempre?</h2>
+
+<p>La EPH mide la desocupación en 31 aglomerados urbanos, y publica la tasa de cada uno. La muestra de cada aglomerado es una parte chica de la muestra total, así que las tasas de los aglomerados chicos tienen mucho más error de muestreo que la del total.</p>
+
+<figure><img src="figura-2.png" alt="Tasa de desocupación trimestral de 2016 a 2025 para el total de aglomerados y para el aglomerado Formosa. La de Formosa oscila entre 1,2 % y 5,7 % con subas y bajas bruscas de un trimestre a otro; la del total está siempre por encima y tiene el pico de 13,1 % en 2020" loading="lazy"></figure>
+
+<p>En Formosa, entre 2016 y 2025 la tasa cambió en promedio 0,8 puntos de un trimestre al siguiente, casi lo mismo que el total de aglomerados. Pero la tasa de Formosa ronda el 3,5 % y la del total el 8,4 %: en Formosa, el cambio típico es un cuarto de la tasa, y en el total, un décimo. Entre mediados de 2021 y mediados de 2022 la serie de Formosa hizo 5,2 %, 2,9 %, 4,6 % y 2,7 %. Si alguien hubiera anunciado una caída de la desocupación a fines de 2021, unos meses después habría tenido que anunciar una suba de casi la misma magnitud.</p>
+
+<p>Antes de interpretar una caída, entonces, hay que compararla con lo que la serie se mueve habitualmente. Si la serie viene acompañada de una estimación del error de muestreo, como la que el INDEC publica para la EPH, mejor todavía: dos valores cuyos intervalos de confianza se superponen mucho no permiten afirmar que hubo un cambio.</p>
+
+<h2 id="paso-algo-excepcional">¿Pasó algo excepcional antes?</h2>
+
+<p>La línea gris de la misma figura muestra el pico del segundo trimestre de 2020, con un 13,1 % de desocupación. En los trimestres siguientes la tasa bajó rápidamente. Esa baja es una vuelta desde un valor excepcional, y leerla como una mejora del mercado de trabajo sin mirar lo que había antes del pico es contar la mitad de la historia.</p>
+
+<p>Lo mismo pasa con las variaciones interanuales: cualquier indicador comparado con el mismo mes de 2020 dio subas enormes en 2021. Cuando la comparación es contra un período anómalo, el gráfico tiene que mostrar ese período, o por lo menos marcarlo.</p>
+
+<h2 id="le-paso-a-todos">¿Le pasó también a los demás?</h2>
+
+<p>En el primer trimestre de 2025 la desocupación de Formosa subió de 1,7 % a 3,8 %. Antes de buscar causas locales, conviene mirar la referencia: en el mismo trimestre la del total de aglomerados subió de 6,4 % a 7,9 %. Y si miramos hacia atrás, la tasa del total del primer trimestre quedó por encima de la del cuarto trimestre anterior en todos los años de la figura, de modo que una parte de esa suba es otra vez estacionalidad. Lo que es propio de Formosa es lo que queda después de restar lo que le pasó a todos, y en una serie tan ruidosa eso es difícil de separar.</p>
+
+<p>Esta pregunta vale para cualquier comparación: las ventas de un comercio contra las del rubro, la matrícula de una carrera contra la de la universidad, el resultado de una provincia contra el del país. Un gráfico que muestra la serie sola no permite hacerla; uno que agrega la referencia en gris, sí.</p>
+
+<h2 id="se-midio-igual">¿Se midió igual?</h2>
+
+<p>Hasta 2003 la EPH era puntual: se relevaba dos veces por año, en mayo y en octubre. En 2003 pasó a ser continua, con la muestra repartida a lo largo de todas las semanas del año, resultados trimestrales y un cuestionario rediseñado para captar mejor algunas formas de ocupación. Durante el primer semestre de 2003 las dos encuestas convivieron.</p>
+
+<figure><img src="figura-3.png" alt="Tasa de desocupación de 1995 a 2006: la EPH puntual en azul, con dos datos por año hasta mayo de 2003, y la EPH continua en naranja, con datos trimestrales desde 2003. En mayo de 2003 la puntual da 15,6 % y la continua del segundo trimestre da 17,8 %" loading="lazy"></figure>
+
+<p>Para el mismo período, la EPH puntual dio 15,6 % y la continua 17,8 %. Si alguien uniera las dos series con una sola línea, vería una suba de más de dos puntos en 2003 que se debe al cambio de encuesta. Lo mismo, en otra escala, con el hueco de 2015 y 2016 que mostramos en <a href="../la-curva-que-nadie-midio/">otra entrada</a>.</p>
+
+<p>Los cambios de método son frecuentes: cambian los cuestionarios, las muestras, los años base de los índices, las definiciones. Un gráfico honesto corta la línea en el cambio, o usa colores distintos para cada tramo, y lo explica en una nota.</p>
+
+<h2 id="esta-completo">¿Está completo el último dato?</h2>
+
+<p>Muchas estadísticas se publican primero como provisorias y se corrigen después, cuando llegan los registros que faltaban. Con las series desestacionalizadas pasa algo más: como el patrón estacional se estima con toda la serie, cada vez que se agrega un mes se recalculan también los valores anteriores, y los últimos son los que más cambian. El último punto de una serie, que es justamente el que motiva la flecha roja, es también el menos firme.</p>
+
+<p>Esto tiene una consecuencia práctica para quien hace el gráfico: los valores provisorios pueden marcarse con un punto hueco o una línea punteada, y la fecha de descarga de los datos puede ir en la nota. Si unos meses después la caída desaparece en una revisión, por lo menos el gráfico había avisado.</p>
+
+<h2 id="lo-que-puede-hacer-el-grafico">Lo que puede hacer el gráfico</h2>
+
+<p>Varias de estas preguntas se pueden responder dentro del gráfico mismo, sin que el lector tenga que ir a buscar nada. Los años anteriores dibujados en gris muestran la estacionalidad. Una serie de referencia muestra si le pasó a todos. Un tramo de varios años muestra cuánto se mueve la serie habitualmente y si hubo algún pico excepcional. Un corte en la línea muestra el cambio de método, y un punto hueco avisa que el último dato es provisorio. Con los dos últimos valores y una flecha, en cambio, el lector no tiene cómo hacerse ninguna de estas preguntas.</p>

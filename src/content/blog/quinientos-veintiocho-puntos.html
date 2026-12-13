@@ -1,0 +1,44 @@
+---
+title: "Quinientos veintiocho puntos en lugar de veinticuatro barras"
+description: "Un gráfico de barras con el promedio de cada provincia resume en un número a grupos muy distintos entre sí. Con la población de los departamentos del Censo 2022, lo que muestra la barra y lo que muestran los puntos, uno por departamento."
+pubDate: 2023-04-18
+tags: ["Estadística", "Visualización"]
+---
+<p>Los resultados provisionales del Censo 2022 traen la población de cada uno de los 529 departamentos, partidos y comunas del país. Supongamos que queremos saber en qué provincias los departamentos son chicos, es decir, en qué provincias hay muchos departamentos con poca gente. La primera idea, y la más habitual, es calcular cuántos habitantes tiene un departamento en promedio en cada provincia y dibujar una barra por provincia.</p>
+
+<figure><img src="figura-1.png" alt="Gráfico de barras horizontales con el promedio de habitantes por departamento en cada provincia, de la Ciudad de Buenos Aires, con 208.041, a La Pampa, con 16.637" loading="lazy"></figure>
+
+<p>El gráfico se lee rápido. La Ciudad de Buenos Aires, Santa Fe y Córdoba tienen los departamentos más grandes, y La Pampa, La Rioja y Catamarca, los más chicos. En el medio, Formosa y Salta quedan casi empatadas, con 67.338 y 62.638 habitantes por departamento.</p>
+
+<p>Ahora bien, cada una de esas barras es un cociente: la población de la provincia dividida por la cantidad de departamentos. Santa Fe tiene 3,56 millones de habitantes repartidos en 19 departamentos, y de ahí salen los 187.185 del gráfico. Pero el 38 % de esa población vive en un solo departamento, Rosario, y el departamento más chico de Santa Fe, Garay, tiene 24.931 habitantes. El promedio no describe a Rosario ni a Garay, y tampoco a casi ningún departamento intermedio. La barra muestra un número correcto que no se corresponde con ningún departamento real.</p>
+
+<h2 id="un-punto-por-departamento">Un punto por departamento</h2>
+
+<p>La alternativa es dibujar todos los datos. En el siguiente gráfico, cada punto es un departamento y cada fila es una provincia. La posición horizontal del punto es su población. La vertical, dentro de la fila, no significa nada: los puntos están desplazados un poco al azar hacia arriba o hacia abajo para que no se tapen entre sí. Este tipo de gráfico se suele llamar <i>strip plot</i>, o gráfico de puntos dispersos.</p>
+
+<figure><img src="figura-2.png" alt="Un punto por departamento, agrupados en filas por provincia, en escala logarítmica de 100 a más de un millón de habitantes; los departamentos de menos de 10.000 habitantes están en naranja y cada fila tiene una raya negra en la mediana" loading="lazy"></figure>
+
+<p>Antes de leerlo, repasemos las decisiones de diseño, porque cada una tiene un motivo.</p>
+
+<ul>
+<li><b>La escala es logarítmica.</b> Los departamentos van desde 130 habitantes hasta 1,84 millones. En una escala lineal, La Matanza ocuparía el extremo derecho y todos los departamentos de menos de 50.000 habitantes, que son más de la mitad, quedarían amontonados contra el cero. En escala logarítmica, la distancia entre 1.000 y 10.000 es la misma que entre 10.000 y 100.000, y cada zona del eje tiene lugar para mostrar algo.</li>
+<li><b>La raya negra es la mediana, no el promedio.</b> La mediana es el departamento del medio: la mitad de los departamentos de la provincia tiene menos habitantes y la otra mitad tiene más. A diferencia del promedio, no se mueve si Rosario duplica su población. Las provincias están ordenadas por la mediana.</li>
+<li><b>El color se usa para una sola cosa.</b> En gris están todos los departamentos y en naranja, los de menos de 10.000 habitantes, que son los que motivaron la pregunta. Una franja de fondo marca la misma zona del eje.</li>
+<li><b>La cuenta está escrita.</b> A la derecha de cada fila dice cuántos departamentos chicos tiene la provincia sobre el total. Contar puntos naranjas en una fila es posible, pero no es trabajo para el lector.</li>
+</ul>
+
+<p>Con todo eso a la vista, el empate entre Formosa y Salta desaparece. Formosa tiene nueve departamentos y ninguno baja de los 15.000 habitantes. Salta tiene 23, y diez de ellos están por debajo de los 10.000 habitantes: La Poma, por ejemplo, tiene 1.799. El promedio de Salta queda arriba por la capital, con 627.107 habitantes, que sola reúne el 44 % de la población de la provincia. Algo parecido pasa con La Rioja: 12 de sus 18 departamentos tienen menos de 10.000 habitantes, y el promedio de 21.367 está inflado por la capital, con 212.225.</p>
+
+<p>Buenos Aires merece un párrafo aparte. Su promedio es de 130.141 habitantes por partido, pero la mediana es de 38.614, menos de un tercio. La diferencia viene de los partidos del conurbano: La Matanza tiene 1,84 millones de habitantes y La Plata, 772.618, mientras que Tordillo tiene 2.672. En el gráfico de barras, Buenos Aires aparece cuarta; en el de puntos, su mediana queda por debajo de las de Mendoza, Entre Ríos o Misiones.</p>
+
+<p>Hay además un punto que ninguna barra mostraría: el de Tierra del Fuego que está solo en el extremo izquierdo, con 130 habitantes. Es el departamento Antártida Argentina, es decir, las personas censadas en las bases antárticas. En el promedio de la provincia se diluye junto con Río Grande y Ushuaia, y en el gráfico de puntos aparece como lo que es, un caso muy distinto del resto.</p>
+
+<h2 id="al-azar-o-en-enjambre">Al azar o en enjambre</h2>
+
+<p>El desplazamiento al azar tiene un problema menor: como es al azar, a veces dos puntos caen uno encima del otro, y a veces se forman grupos que parecen decir algo y no dicen nada. Cuando hay pocos puntos por fila no importa demasiado, pero en Buenos Aires, con 135 partidos, la fila se llena de manchas. Una alternativa es el <i>enjambre</i> (<i>beeswarm</i>): los puntos se colocan uno por uno, de izquierda a derecha, y cada uno se corre hacia arriba o hacia abajo lo mínimo necesario para no pisar a los que ya están.</p>
+
+<figure><img src="figura-3.png" alt="Los 135 partidos de Buenos Aires dibujados dos veces: arriba con desplazamiento vertical al azar y abajo en forma de enjambre, donde la altura de la pila muestra dónde se concentran los partidos" loading="lazy"></figure>
+
+<p>En el enjambre, la altura de la pila sí dice algo: donde hay más partidos, la pila es más alta, y el contorno funciona como un histograma dibujado con los propios datos. Se ve que más de la mitad de los partidos bonaerenses (76 de 135) tiene entre 10.000 y 70.000 habitantes, y que por encima de esa cifra los partidos se reparten en una franja larga y baja, donde están los del conurbano, hasta llegar a La Matanza, sola en el extremo derecho. El precio es el espacio: un enjambre de 135 puntos entra cómodo en una fila, pero uno de 5.000 no entra en ninguna, y ahí conviene volver al histograma o a una curva de densidad.</p>
+
+<p>Esto no quiere decir que el gráfico de barras esté mal. Si lo que queremos mostrar es un número por provincia, como la cantidad de departamentos de menos de 10.000 habitantes, la barra es la forma más directa de hacerlo. El problema aparece cuando la barra muestra un promedio de cosas muy distintas entre sí, porque en ese caso el lector ve un solo valor y no tiene forma de saber cuánto se alejan de él los datos.</p>

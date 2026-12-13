@@ -1,0 +1,44 @@
+---
+title: "Diecisiete líneas grises"
+description: "Veinte series en un mismo gráfico de líneas forman un plato de fideos. Con la fecundidad de América Latina entre 1960 y 2023, dos formas de ordenarlo: destacar unas pocas líneas sobre un fondo gris o separarlas en paneles pequeños."
+pubDate: 2025-07-15
+tags: ["Estadística", "Visualización"]
+---
+<p>La tasa global de fecundidad es la cantidad de hijos que tendría, en promedio, una mujer a lo largo de su vida si en cada edad tuviera los hijos que tienen hoy las mujeres de esa edad. Si vale 2,1, cada generación se reemplaza a sí misma; por eso a ese valor se lo llama <i>nivel de reemplazo</i>. El Banco Mundial publica la tasa de todos los países desde 1960, a partir de las estimaciones de la División de Población de las Naciones Unidas, y en esta entrada vamos a usar las de los veinte países de América Latina para un problema de diseño muy común: qué hacer cuando hay que mostrar muchas series en un mismo gráfico.</p>
+
+<h2 id="un-plato-de-fideos">Un plato de fideos</h2>
+
+<p>La primera versión es la que sale por defecto en casi cualquier programa: una línea por país, cada una de un color, y una leyenda al costado.</p>
+
+<figure><img src="figura-1.png" alt="Gráfico de líneas con veinte países de colores distintos y una leyenda a la derecha; las líneas se cruzan y se superponen entre 1960 y 2023" loading="lazy"></figure>
+
+<p>El gráfico muestra la tendencia general, que es muy clara: casi todos los países empezaron con seis o siete hijos por mujer y terminaron con menos de dos y medio. Pero cualquier pregunta sobre un país en particular se vuelve un ejercicio de paciencia. Para seguir la línea de la Argentina hay que encontrar su color en la leyenda, volver al gráfico, distinguir entre dos azules parecidos y seguirla entre los cruces con las demás. Con veinte series no alcanzan los colores que el ojo distingue con comodidad, que son unos seis u ocho, y la leyenda obliga a ir y venir entre dos lugares. A este tipo de gráfico se lo suele llamar, con razón, <i>gráfico de espagueti</i>.</p>
+
+<h2 id="pocas-lineas-de-color">Pocas líneas de color</h2>
+
+<p>La primera solución es decidir qué series importan para lo que queremos contar y pintar solo esas. Las demás quedan en gris, finas, como contexto.</p>
+
+<figure><img src="figura-2.png" alt="Las mismas veinte series, diecisiete en gris claro y tres destacadas con color y grosor: Argentina en azul, Guatemala en naranja y Chile en verde, con el nombre y el valor de 2023 escritos al final de cada línea y una línea punteada en el nivel de reemplazo" loading="lazy"></figure>
+
+<p>Las tres series de color se ven sin esfuerzo, y la percepción del color hace el trabajo antes de que el lector empiece a leer: lo que tiene color es lo importante, lo gris es el fondo. Los nombres están escritos al final de cada línea, con el valor de 2023, de modo que no hace falta una leyenda. La línea punteada del nivel de reemplazo da una referencia que en la primera versión no estaba.</p>
+
+<p>Ahora sí se ve lo que tiene de particular la Argentina. En 1960, cuando el resto de la región estaba entre seis y siete hijos por mujer, la Argentina tenía 3,1, y solo Uruguay tenía menos. Pero en los treinta años siguientes, mientras los demás países caían, la Argentina se quedó prácticamente quieta: en 1990 seguía en 3,0, y para entonces ya la habían alcanzado varios. Bajó del nivel de reemplazo recién en 2018, y después cayó muy rápido: de 2,4 en 2014 a 1,6 en 2020. Chile, que también empezó bajo, siguió bajando y tiene hoy la tasa más baja de la región, 1,2. Guatemala, que en 1960 tenía 7, es uno de los países que todavía no llegaron al nivel de reemplazo.</p>
+
+<p>Las diecisiete líneas grises no están de adorno. Sin ellas no sabríamos que la Argentina de 1960 era una excepción, ni que la de 2023 está entre las más bajas. El gris permite mostrarlas sin que compitan con las tres de color. El costo de esta solución es que alguien tiene que elegir las series destacadas, y esa elección es parte del mensaje: con otras tres, el gráfico contaría otra historia con los mismos datos.</p>
+
+<h2 id="veinte-graficos-chicos">Veinte gráficos chicos</h2>
+
+<p>La segunda solución no elige: le da a cada país su propio gráfico. Se la conoce como <i>múltiplos pequeños</i> (<i>small multiples</i>), un nombre que popularizó Edward Tufte.</p>
+
+<figure><img src="figura-3.png" alt="Veinte paneles pequeños, uno por país, con la serie del país en azul, la de América Latina y el Caribe en gris y la línea del nivel de reemplazo; los paneles están ordenados por el año en que cada país bajó de 2,1, de Cuba en 1978 a Venezuela en 2022, y siete países todavía no bajaron" loading="lazy"></figure>
+
+<p>Hay cuatro decisiones que hacen que esto funcione.</p>
+
+<ul>
+<li><b>Todos los paneles tienen la misma escala.</b> Es la regla más importante. Si cada panel ajustara su eje vertical a sus propios datos, una caída de 7 a 2 y otra de 3 a 1,5 ocuparían el mismo alto y se verían iguales. Con la misma escala, una pendiente pronunciada significa lo mismo en todos los paneles, y las comparaciones entre paneles son legítimas.</li>
+<li><b>Hay una referencia común.</b> La línea gris de cada panel es la tasa de América Latina y el Caribe en conjunto. Cada país se lee contra ella: Cuba y Chile van siempre por debajo; Haití, Bolivia y Guatemala, siempre por encima. La Argentina va por debajo hasta 2002, cuando la región la alcanza; queda por encima hasta 2019 y después vuelve a quedar por debajo.</li>
+<li><b>El orden dice algo.</b> En lugar del orden alfabético, los paneles siguen el año en que cada país bajó del nivel de reemplazo, que está escrito en la esquina de cada panel. Así se leen como una secuencia, de Cuba en 1978 a Venezuela en 2022, seguidos por los siete países que todavía no bajaron.</li>
+<li><b>Los ejes aparecen solo en los bordes.</b> Como la escala es la misma, no hace falta repetir los números en cada panel, y se gana espacio para los datos.</li>
+</ul>
+
+<p>Con este gráfico se pierde algo que el anterior tenía: no se puede comparar directamente la línea de un país con la de otro, porque están en paneles distintos. Por eso conviene elegir según el caso. La primera solución sirve cuando hay una historia sobre unos pocos países; la segunda, cuando cada país importa por igual y lo que se quiere es que el lector recorra todos. En las dos, el gráfico por defecto de la primera figura, con una leyenda y veinte colores, es lo que queremos evitar.</p>

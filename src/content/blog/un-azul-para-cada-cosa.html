@@ -1,0 +1,61 @@
+---
+title: "Un azul para cada cosa"
+description: "Cuando una figura tiene varios paneles, el lector supone que el mismo color significa lo mismo en todos. Además: la torta frente al gráfico de waffle, y por qué los hexágonos le ganan a los cuadrados cuando hay demasiados puntos. Con exportaciones argentinas y microdatos de la EPH."
+pubDate: 2025-12-16
+tags: ["Estadística", "Visualización"]
+---
+<p>El color es una de las primeras cosas que el ojo registra en un gráfico, y el lector le asigna significado enseguida, sin consultar la leyenda. Eso es una ventaja cuando el color se usa con cuidado y un problema cuando no. En esta entrada vamos a ver tres situaciones con exportaciones argentinas y con microdatos de la Encuesta Permanente de Hogares: una figura con dos paneles que comparten la paleta, una torta que podría ser otra cosa y una nube de puntos que no entra en el gráfico.</p>
+
+<h2 id="mismo-color-otra-cosa">El mismo color, otra cosa</h2>
+
+<p>El INDEC clasifica las exportaciones de dos maneras: por rubro (productos primarios, manufacturas de origen agropecuario, manufacturas de origen industrial, y combustibles y energía) y por país de destino. La figura muestra las dos, de 1993 a 2024, una al lado de la otra.</p>
+
+<figure><img src="figura-1.png" alt="Dos gráficos de áreas apiladas con las exportaciones argentinas de 1993 a 2024, a la izquierda por rubro y a la derecha por destino, con los mismos cuatro colores en los dos: azul, naranja, verde y gris. El azul es productos primarios a la izquierda y Brasil a la derecha; el naranja es manufacturas agropecuarias a la izquierda y China a la derecha" loading="lazy"></figure>
+
+<p>Cada panel, por separado, es correcto. El problema aparece cuando se los mira juntos. Los dos usan la misma paleta en el mismo orden, así que el azul es productos primarios a la izquierda y Brasil a la derecha, y el naranja es manufacturas agropecuarias de un lado y China del otro. Quien mira la figura sin leer las leyendas con atención, que es lo que hace casi todo el mundo, tiende a unir los colores: el azul de un panel con el azul del otro. Y la figura se presta para una conclusión que no dice, por ejemplo que Brasil compra sobre todo productos primarios o que lo que va a China son manufacturas agropecuarias. Las dos clasificaciones son independientes, y la figura no tiene información para cruzarlas.</p>
+
+<p>Las leyendas debajo de cada panel no alcanzan para evitarlo. Para leerlas hay que ir y volver entre el color del área, el cuadradito de la leyenda y el nombre, y hacerlo ocho veces. La asociación entre los dos paneles, en cambio, es inmediata.</p>
+
+<h2 id="una-paleta-por-variable">Una paleta por variable</h2>
+
+<p>La regla es simple de enunciar: dentro de una misma figura, un color tiene que significar lo mismo en todos los paneles. Si dos paneles muestran la misma variable, por ejemplo las mismas provincias en dos años distintos, cada provincia lleva el mismo color en los dos. Si muestran variables distintas, cada variable lleva su propia familia de colores.</p>
+
+<figure><img src="figura-2.png" alt="Los mismos dos gráficos de áreas apiladas, ahora con tonos de azul para los rubros y tonos de naranja y gris para los destinos, con los títulos de cada panel en el color de su paleta y los nombres de cada área escritos al final de la serie" loading="lazy"></figure>
+
+<p>En esta versión los rubros van en tonos de azul y los destinos en tonos de naranja, con el resto del mundo en gris. El título de cada panel repite el color de su paleta, y los nombres están escritos junto a cada área, a la altura del último año, así que la leyenda desaparece. Ya no hay ningún color que se repita entre los paneles, y el lector no tiene de dónde sacar un cruce que no existe.</p>
+
+<p>Alternar tonos claros y oscuros dentro de cada familia ayuda a separar áreas vecinas. Con cuatro categorías alcanza; con ocho o diez, los tonos de una sola familia empiezan a confundirse y conviene agrupar, como hicimos acá con los destinos: todo lo que no es Brasil, China o Estados Unidos va en «resto del mundo», que en 2024 fue un 67 % del total.</p>
+
+<h2 id="torta-y-waffle">La torta y el waffle</h2>
+
+<p>Para mostrar cómo se reparte un total en un momento dado, la opción habitual es la torta. En 2024 los productos primarios fueron el 23 % de las exportaciones, las manufacturas agropecuarias el 37 %, las industriales el 28 % y los combustibles el 12 %.</p>
+
+<figure><img src="figura-3.png" alt="Las exportaciones de 2024 por rubro en una torta y en un gráfico de waffle de diez por diez cuadrados, donde cada cuadrado es el 1 %: 23 cuadrados de productos primarios, 37 de manufacturas agropecuarias, 28 de manufacturas industriales y 12 de combustibles y energía" loading="lazy"></figure>
+
+<p>En la torta, el dato está en el ángulo de cada porción, y los ángulos se comparan mal, sobre todo cuando las porciones no son vecinas o cuando tienen tamaños parecidos. ¿Cuánto más grande es la porción de manufacturas industriales que la de productos primarios? En los datos, 28 contra 23; en la torta, hay que confiar en el ojo.</p>
+
+<p>El gráfico de waffle reparte el total en cien cuadrados iguales, y cada categoría ocupa tantos cuadrados como puntos porcentuales tiene. La comparación pasa a ser un conteo: las manufacturas industriales tienen casi tres columnas, los productos primarios algo más de dos. Las columnas completas, además, se leen como decenas, así que se puede estimar cada parte sin contar cuadrado por cuadrado.</p>
+
+<p>El waffle tiene sus límites. Obliga a redondear a enteros, y hay que ajustar el redondeo para que los cuadrados sumen cien; sirve para pocas categorías; y, como la torta, muestra un solo momento. Para ver cómo cambia la composición a lo largo del tiempo, las áreas apiladas de la figura anterior, o una línea por categoría, funcionan mejor.</p>
+
+<h2 id="cuando-los-puntos-no-entran">Cuando los puntos no entran</h2>
+
+<p>El último caso es de otra naturaleza. En el segundo trimestre de 2025, la EPH relevó a 16.249 personas ocupadas que declararon el ingreso de su ocupación principal. Queremos ver cómo se relaciona ese ingreso con la edad, y lo natural es un diagrama de dispersión: un punto por encuestado.</p>
+
+<figure><img src="figura-4.png" alt="Tres paneles con la edad en el eje horizontal y el ingreso de la ocupación principal en escala logarítmica en el eje vertical. El primero es un diagrama de dispersión con miles de puntos superpuestos y franjas horizontales; el segundo agrupa los datos en cuadrados coloreados según la cantidad de ocupados; el tercero hace lo mismo con hexágonos" loading="lazy"></figure>
+
+<p>Con tantos puntos, la zona central del primer panel es una mancha uniforme: no se distingue si en un lugar hay diez puntos superpuestos o cien. Se ven, además, franjas horizontales, que no tienen que ver con la relación entre edad e ingreso: aparecen porque mucha gente declara montos redondos, como 500 mil o un millón de pesos. Y hay otro problema, menos visible: en la EPH cada encuestado representa a una cantidad distinta de personas, según su factor de expansión, y el diagrama de dispersión dibuja a todos igual.</p>
+
+<p>La alternativa es dividir el plano en celdas, sumar en cada una el factor de expansión de los encuestados que caen ahí y colorear la celda según el total. El panel del medio lo hace con cuadrados y el de la derecha con hexágonos. Los dos muestran lo que el diagrama de dispersión escondía: la mayor concentración de ocupados está entre los 30 y los 50 años, con ingresos de entre 500 mil y un millón de pesos por mes.</p>
+
+<h2 id="por-que-hexagonos">Por qué hexágonos</h2>
+
+<p>Solo hay tres polígonos regulares con los que se puede cubrir el plano sin dejar huecos: el triángulo, el cuadrado y el hexágono. Entre ellos, el hexágono es el más parecido a un círculo, y eso tiene consecuencias.</p>
+
+<figure><img src="figura-5.png" alt="Tres esquemas: una cuadrícula de cuadrados donde un cuadrado central tiene cuatro vecinos a distancia 1 y cuatro vecinos en diagonal a distancia 1,41; una red de hexágonos donde el hexágono central tiene seis vecinos, todos a distancia 1; y una red de círculos que deja huecos entre ellos" loading="lazy"></figure>
+
+<p>En una cuadrícula, cada celda tiene cuatro vecinos que comparten un lado, a distancia 1, y cuatro que solo comparten un vértice, a distancia \(\sqrt{2} \approx 1{,}41\). Las celdas en diagonal quedan más lejos que las de arriba y de los costados, y la cuadrícula marca dos direcciones privilegiadas, la horizontal y la vertical. En el panel de cuadrados de la figura anterior se nota: las franjas de los montos redondos coinciden con filas de la cuadrícula y quedan reforzadas.</p>
+
+<p>En una red de hexágonos, cada celda tiene seis vecinos y todos están a la misma distancia. Ninguna dirección se destaca sobre las otras, y la forma de la nube de datos se lee con menos interferencia de la grilla. Además, un punto cualquiera de un hexágono está, en promedio, más cerca del centro de su celda que un punto de un cuadrado de la misma área, así que agrupar en hexágonos desplaza menos a cada dato.</p>
+
+<p>¿Y por qué no círculos, que serían todavía más parecidos a un círculo? Porque los círculos no cubren el plano. Aun en la disposición más apretada posible queda sin cubrir un poco más del 9 % del plano, y si se los acomoda en una cuadrícula, cerca del 21 %. Los datos que caen en esos huecos no tendrían celda.</p>

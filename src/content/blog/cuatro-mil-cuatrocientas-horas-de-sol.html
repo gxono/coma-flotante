@@ -1,0 +1,39 @@
+---
+title: "Cuatro mil cuatrocientas horas de sol"
+description: "Un mapa de calor muestra bien un patrón en dos dimensiones, pero no deja comparar totales. Con las horas de luz de quince ciudades argentinas, día por día, qué agregan dos gráficos pequeños en los márgenes."
+pubDate: 2023-08-29
+tags: ["Estadística", "Visualización"]
+---
+<p>Un mapa de calor (<i>heatmap</i>) es una tabla en la que cada celda se pinta de un color según su valor. Es una buena forma de mostrar una variable que depende de otras dos, y en esta entrada vamos a usarlo para algo que cualquiera puede verificar mirando por la ventana: cuántas horas de luz tiene cada día del año en distintas ciudades del país.</p>
+
+<p>Las horas de luz no hace falta medirlas. Con la latitud y la longitud de cada ciudad, la posición del sol en cada minuto del año se calcula con las fórmulas que publica la NOAA, la agencia estadounidense de océanos y atmósfera. Contamos como «de día» los minutos en los que el borde superior del sol está por encima del horizonte, teniendo en cuenta que la atmósfera desvía la luz y nos deja ver el sol un poco antes de que salga y un poco después de que se ponga. Hicimos la cuenta para quince ciudades, de La Quiaca a Ushuaia, y para los 365 días de 2023.</p>
+
+<figure><img src="figura-1.png" alt="Mapa de calor con quince ciudades en filas, de La Quiaca a Ushuaia, y los días del año en columnas; el color va del azul oscuro, con pocas horas de luz, al amarillo claro, con muchas" loading="lazy"></figure>
+
+<p>El patrón se ve enseguida. Todas las ciudades tienen días largos en verano y cortos en invierno, y la diferencia entre el verano y el invierno crece hacia el sur: en La Quiaca, el día más largo tiene 13 horas y media y el más corto, 10 horas y 46 minutos; en Ushuaia, 17 horas y 19 minutos contra 7 horas y 12 minutos. Las filas siguen el orden de norte a sur, y ese orden es parte de lo que muestra el gráfico: si las ordenáramos de otra manera, el degradado de arriba hacia abajo se rompería.</p>
+
+<h2 id="lo-que-el-color-no-dice">Lo que el color no dice</h2>
+
+<p>Ahora bien, hay preguntas que el mapa de calor no permite contestar. Por ejemplo, ¿qué ciudad recibe más horas de luz en todo el año? Para responderla con el gráfico habría que sumar mentalmente 365 tonos de color en cada fila y comparar las sumas, y el ojo no hace eso. Lo que hace es quedarse con las zonas más llamativas: el amarillo claro de Ushuaia en diciembre o el azul casi negro de junio. Según cuál de las dos impresiones gane, Ushuaia parece tener más luz que La Quiaca o menos.</p>
+
+<p>Una solución tentadora sería ordenar las filas por el total anual, pero acabamos de ver que el orden de norte a sur es importante. La otra es agregar al costado del mapa un segundo gráfico, chico, alineado con las filas, que muestre el total de cada una. Es lo que se llama un <i>gráfico marginal</i>, por analogía con las sumas que se escriben en los márgenes de una tabla. Y si sirve para las filas, también sirve para las columnas.</p>
+
+<figure><img src="figura-2.png" alt="El mismo mapa de calor con dos gráficos agregados: arriba, la diferencia diaria de horas de luz entre Ushuaia y La Quiaca, positiva en verano y negativa en invierno; a la derecha, barras con el total anual de horas de luz de cada ciudad, todas entre 4.418 y 4.432" loading="lazy"></figure>
+
+<p>El margen derecho responde la pregunta, y la respuesta sorprende: las quince ciudades reciben prácticamente la misma cantidad de luz en el año. La Quiaca tiene 4.418 horas y Ushuaia, 4.432. Lo que Ushuaia gana en verano lo pierde en invierno, casi exactamente. Las barras empiezan en cero, como corresponde a una barra, y por eso se ven todas iguales; las diferencias están escritas en las etiquetas.</p>
+
+<p>Notemos además que todas superan las 4.380 horas, que es la mitad de las horas del año. Es el efecto de la atmósfera y del tamaño del disco del sol: cada día ganamos unos minutos de luz porque vemos el sol antes de que su centro llegue al horizonte. Ese margen es el que hace que, hacia el sur, el total crezca un poco: allí el sol sale y se pone con una trayectoria más rasante, casi paralela al horizonte, y tarda más en recorrer esos últimos grados.</p>
+
+<p>El margen superior muestra otra cosa: para cada día, cuántas horas de luz tiene Ushuaia de más (en azul) o de menos (en naranja) respecto de La Quiaca. Esta vez el margen muestra una métrica de apoyo en lugar de un total, elegida porque responde otra pregunta que el mapa deja abierta: en qué fechas la diferencia entre el norte y el sur cambia de signo. Cerca del 22 de marzo y del 22 de septiembre, las dos ciudades tienen el mismo día de luz. Esas fechas no coinciden exactamente con los equinoccios, que en 2023 fueron el 20 de marzo y el 23 de septiembre, otra vez por la refracción. Y en los equinoccios el día dura un poco más de doce horas en todas partes: unas 12 horas y 8 minutos.</p>
+
+<p>Los dos márgenes comparten el eje con el mapa, son mucho más chicos que él y usan colores neutros o de una sola familia. Con eso alcanza para que el lector los lea como información complementaria y no como un gráfico que compite con el principal.</p>
+
+<h2 id="a-que-hora">A qué hora</h2>
+
+<p>El mismo tipo de mapa sirve también para mirar a qué hora hay luz. En el siguiente gráfico, cada panel es un lugar, el eje horizontal es el día del año, el vertical es la hora del reloj, y el color es la altura del sol sobre el horizonte. Agregamos un cuarto lugar, la base antártica Belgrano II, a casi 78 grados de latitud sur.</p>
+
+<figure><img src="figura-3.png" alt="Cuatro mapas de calor de la altura del sol según el día del año y la hora oficial, para La Quiaca, Buenos Aires, Ushuaia y la base Belgrano II; en la base hay meses sin sol y meses con sol las 24 horas" loading="lazy"></figure>
+
+<p>La línea punteada marca el mediodía solar, el momento en que el sol está más alto. En Buenos Aires está cerca de las 12:55; en La Quiaca, cerca de las 13:20, y en Ushuaia, cerca de las 13:35. Todo el país usa la hora de Greenwich menos tres, que corresponde a la longitud de 45 grados oeste, en pleno océano Atlántico, mientras que casi todo el territorio está más al oeste. Por eso el mediodía del reloj llega antes que el del sol, y en Ushuaia el 21 de junio amanece a las 9:59, mientras que el 21 de diciembre el sol se pone a las 22:10.</p>
+
+<p>En la base Belgrano II, el gráfico cambia de forma. Entre fines de abril y mediados de agosto, el sol no sale nunca, y la franja azul que se ve al mediodía es el crepúsculo: el sol pasa por debajo del horizonte sin llegar a asomarse. Entre fines de octubre y mediados de febrero, en cambio, no se pone nunca. En el año, la base suma 4.403 horas de sol, menos que Ushuaia. La diferencia se debe a la órbita de la Tierra, que no es exactamente circular: la Tierra pasa más rápido por la parte de la órbita en la que es verano en el hemisferio sur, y en el año el sol está 178 días al sur del ecuador celeste y 187 al norte. Cerca del polo, donde cada día de verano tiene 24 horas de luz, esos días de menos se notan en el total.</p>

@@ -1,0 +1,47 @@
+---
+title: "Ninguna, poca, algo, mucha (y no sabe)"
+description: "Cómo dibujar las respuestas a una escala ordenada, como las de confianza o de acuerdo. Con los datos de confianza en instituciones del Latinobarómetro 2023 para la Argentina: barras apiladas, barras divergentes y qué hacer con el «no sabe»."
+pubDate: 2024-03-12
+tags: ["Estadística", "Visualización"]
+---
+<p>Muchas encuestas preguntan por grados: cuánto acuerdo, cuánta satisfacción, cuánta confianza. Las respuestas forman una escala ordenada, del tipo que se suele llamar <i>escala de Likert</i>, y casi siempre vienen acompañadas de dos categorías que no están en la escala: «no sabe» y «no responde». En esta entrada vamos a ver cómo dibujarlas con un ejemplo concreto.</p>
+
+<p>El Latinobarómetro es una encuesta de opinión pública que se hace desde 1995 en casi todos los países de América Latina. En la edición de 2023 se entrevistó a 1.200 personas en la Argentina, y una de las baterías de preguntas pide indicar cuánta confianza se tiene en una lista de instituciones: mucha, algo, poca o ninguna. Hay en realidad dos baterías. La primera pregunta directamente por la confianza en las Fuerzas Armadas, el Congreso, el Poder Judicial y otras siete instituciones. La segunda pregunta cuánta confianza se tiene en que los bomberos, los bancos, la radio y otras seis instituciones «operan para mejorar nuestra calidad de vida». Los porcentajes de las 18 instituciones están en <a href="confianza-latinobarometro-2023.csv">confianza-latinobarometro-2023.csv</a>, tomados del informe de distribuciones que publica el propio Latinobarómetro.</p>
+
+<h2 id="la-version-de-siempre">La versión de siempre</h2>
+
+<p>La forma más habitual de mostrar estos datos es una barra por institución, dividida en tramos que suman el 100 %, con los tramos en el orden de la escala y las instituciones en el orden del cuestionario.</p>
+
+<figure><img src="figura-1.png" alt="Barras apiladas al 100 % para 18 instituciones, con tramos de mucha, algo, poca y ninguna confianza, seguidos por no sabe y no responde en tonos rojizos oscuros" loading="lazy"></figure>
+
+<p>El gráfico tiene varias cosas bien hechas. La barra al 100 % es adecuada para una escala ordenada, porque los tramos aparecen en el mismo orden que las opciones, y los colores van del azul (confianza) al naranja (desconfianza), de manera que la intensidad del color acompaña la intensidad de la respuesta. Con eso alcanza para ver de un vistazo que los bomberos están en otra categoría y que en los partidos políticos casi no hay azul.</p>
+
+<p>Los problemas aparecen cuando intentamos leer algo más.</p>
+
+<ul>
+<li><b>El «no sabe» parece una opinión.</b> Está al final de la escala, después de «ninguna», y con un color que continúa la serie de los naranjas. El lector lo interpreta como un grado de desconfianza todavía más extremo que «ninguna». Pero quien responde «no sabe» no tiene una opinión formada sobre la institución, a veces porque no la conoce bien, y eso es algo distinto de desconfiar de ella. En la pregunta por la institución electoral, el 5,6 % respondió «no sabe», y en la de las empresas internacionales, el 7,9 %.</li>
+<li><b>Solo los extremos tienen una base común.</b> «Mucha» empieza siempre en el 0 % y «no responde» termina siempre en el 100 %, pero los tramos del medio flotan. Para comparar cuánta gente tiene algo o mucha confianza en el Congreso y en la Policía, hay que encontrar dónde termina el celeste en cada barra y comparar dos posiciones que no están alineadas.</li>
+<li><b>El orden no ayuda.</b> El orden del cuestionario es el que usó el encuestador, no el que necesita el lector. Además, las dos baterías de preguntas aparecen mezcladas, como si fueran una sola, cuando preguntan cosas distintas.</li>
+</ul>
+
+<h2 id="una-linea-en-el-medio">Una línea en el medio</h2>
+
+<p>La alternativa más usada para este tipo de datos es la barra divergente. Se traza una línea vertical, y las respuestas favorables se dibujan hacia la derecha de la línea, mientras que las desfavorables se dibujan hacia la izquierda. Como esta escala tiene cuatro opciones y ninguna en el medio, la línea va entre «algo» y «poca».</p>
+
+<figure><img src="figura-2.png" alt="Barras divergentes en dos paneles, uno por batería de preguntas, con la confianza hacia la derecha y la desconfianza hacia la izquierda de una línea central, ordenadas de mayor a menor confianza neta, y una columna aparte en gris con el porcentaje de no sabe o no responde" loading="lazy"></figure>
+
+<p>Repasemos qué cambió. La línea central es ahora una base común para la comparación que más interesa, la de cuánta gente confía y cuánta no: la longitud de cada barra hacia la derecha es el porcentaje de «mucha» más «algo», y su longitud hacia la izquierda, el de «poca» más «ninguna». Los dos números están escritos en los extremos. Los tonos fuertes («mucha» y «ninguna») quedan en la parte de afuera, lejos de la línea, de modo que la barra se oscurece a medida que la respuesta se hace más extrema.</p>
+
+<p>El «no sabe» y el «no responde» están juntos en una columna aparte, en gris, con su propia escala. Así dejan de parecer un grado de la escala, y al mismo tiempo no desaparecen: se ve que las instituciones que más gente no sabe juzgar son las empresas internacionales, las nacionales y la institución electoral. Notemos que, como esas respuestas ya no están en la barra, cada barra suma un poco menos de 100. Es un precio razonable, y por eso conviene decirlo en el gráfico o en el texto.</p>
+
+<p>Las dos baterías están en paneles separados, cada uno con su pregunta como título, y dentro de cada panel las instituciones están ordenadas por la diferencia entre confianza y desconfianza. El título del gráfico dice lo que se ve en él. Y cada panel termina con una fila de resumen, la mediana de cada categoría entre las instituciones del panel. Con leer el título y las dos filas de la mediana ya se tiene lo principal: en la primera batería, la mediana de las respuestas de «mucha» o «algo» es del 24 % y la de «poca» o «ninguna», del 73 %; en la segunda, del 40 % y del 55 %. Las instituciones políticas reciben bastante menos confianza que las demás, aunque, como las preguntas no son iguales, la comparación entre los dos paneles hay que tomarla con cuidado.</p>
+
+<h2 id="la-respuesta-del-medio">La respuesta del medio</h2>
+
+<p>Muchas escalas tienen cinco opciones en lugar de cuatro, con una respuesta del medio del tipo «ni de acuerdo ni en desacuerdo». En ese caso hay dos formas habituales de ubicar la respuesta neutral en una barra divergente, que se muestran en la figura con dos preguntas inventadas.</p>
+
+<figure><img src="figura-3.png" alt="Dos preguntas inventadas dibujadas dos veces: arriba, con la respuesta neutral partida en dos mitades a cada lado de la línea central; abajo, con la neutral fuera de la barra en una columna aparte" loading="lazy"></figure>
+
+<p>La primera es partir el tramo neutral por la mitad y centrarlo sobre la línea. Cada barra sigue sumando 100 y se ve enseguida que en la pregunta A hay muchas respuestas neutrales, pero los tramos de acuerdo y de desacuerdo quedan desplazados y ya no empiezan en la línea, así que su longitud es más difícil de comparar. La segunda es sacar el neutral de la barra, igual que hicimos con el «no sabe». Las barras de acuerdo y desacuerdo vuelven a empezar en la línea, y se ve con claridad que en las dos preguntas hay más acuerdo que desacuerdo; a cambio, el neutral queda en una columna aparte y hay que mirarla para saber que en la pregunta A una de cada tres personas no se inclinó para ningún lado.</p>
+
+<p>No hay una opción correcta para todos los casos. Si la cantidad de respuestas neutrales es parte de lo que se quiere contar, conviene la primera; si lo que importa es el balance entre acuerdo y desacuerdo, la segunda. El «no sabe», en cambio, siempre va aparte, porque indica que la persona no tiene una opinión y no ocupa ningún lugar en la escala.</p>
