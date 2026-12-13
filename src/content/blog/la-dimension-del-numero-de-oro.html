@@ -1,0 +1,90 @@
+---
+title: "La dimensión del número de oro"
+description: "Cuando un fractal está hecho de copias de distinto tamaño, la dimensión sale de la ecuación de Moran. Con una mitad y un cuarto aparece el número de oro, y los pedazos se cuentan con la sucesión de Fibonacci."
+pubDate: 2016-04-19
+tags: ["Fractales", "Geometría", "Julia"]
+---
+<p>El conjunto de Cantor es el primer ejemplo que aparece en cualquier curso sobre fractales. Se empieza con el intervalo \([0, 1]\), se le saca el tercio del medio, a cada uno de los dos intervalos que quedan se le saca también su tercio del medio, y así para siempre. Lo que sobrevive tiene dimensión \(\log 2 / \log 3 \approx 0{,}6309\), y el argumento para calcularla es muy corto: el conjunto está formado por dos copias de sí mismo, cada una tres veces más chica. Si la dimensión es \(D\), una copia reducida a la escala \(r\) tiene una «medida \(D\)-dimensional» igual a \(r^D\) veces la del original (un segmento reducido a la mitad mide la mitad; un cuadrado, la cuarta parte; un cubo, la octava parte), y entonces</p>
+
+\[ 2 \cdot \left(\tfrac{1}{3}\right)^D = 1 \quad \Longrightarrow \quad D = \frac{\log 2}{\log 3}. \]
+
+<p>Ahora bien, ¿qué pasa si las copias no son todas del mismo tamaño?</p>
+
+<h2 id="copias-de-distinto-tamano">Copias de distinto tamaño</h2>
+
+<p>El mismo argumento funciona sin cambios. Si un conjunto \(K\) está formado por copias de sí mismo reducidas a las escalas \(r_1, r_2, \dots, r_m\), la medida \(D\)-dimensional de \(K\) es la suma de las medidas de las copias, y eso da la <i>ecuación de Moran</i>:</p>
+
+\[ r_1^D + r_2^D + \cdots + r_m^D = 1. \]
+
+<p>Patrick Moran la demostró en 1946, con una condición importante: las copias no se pueden superponer (más adelante vamos a ver qué pasa cuando se superponen). El lado izquierdo es una función decreciente de \(D\), que vale \(m\) en \(D = 0\) y tiende a 0 cuando \(D\) crece, así que la ecuación tiene una única solución. En general no se puede despejar, pero se calcula fácilmente por bisección:</p>
+
+<pre><code class="language-julia"># Dimensión de semejanza: resuelve sum(r .^ s) = 1 por bisección
+function moran(r; tol = 1e-12)
+    a, b = 0.0, 10.0
+    while b - a &gt; tol
+        s = (a + b) / 2
+        sum(r .^ s) &gt; 1 ? (a = s) : (b = s)
+    end
+    (a + b) / 2
+end
+
+moran([1/3, 1/3])           # 0.6309297535713654
+log(2) / log(3)             # 0.6309297535714574</code></pre>
+
+<h2 id="la-mitad-y-un-cuarto">La mitad y un cuarto</h2>
+
+<p>Probemos con una variante del conjunto de Cantor. En lugar de quedarnos con el primer y el último tercio, nos quedamos con la mitad izquierda y con el último cuarto: el intervalo \([0, 1]\) se cambia por \([0, \tfrac12] \cup [\tfrac34, 1]\), cada uno de esos intervalos se cambia por su mitad izquierda y su último cuarto, y así sucesivamente. Las razones son \(\tfrac12\) y \(\tfrac14\), y la ecuación de Moran queda</p>
+
+\[ \left(\tfrac{1}{2}\right)^D + \left(\tfrac{1}{4}\right)^D = 1. \]
+
+<p>Esta sí se puede despejar. Si llamamos \(x = 2^{-D}\), el segundo término es \(x^2\), y la ecuación es \(x^2 + x - 1 = 0\). Su solución positiva es \(x = (\sqrt5 - 1)/2 = 1/\varphi\), donde \(\varphi = (1 + \sqrt 5)/2\) es el número de oro. Entonces \(2^D = \varphi\), y</p>
+
+\[ D = \frac{\log \varphi}{\log 2} \approx 0{,}6942. \]
+
+<pre><code class="language-julia">moran([1/2, 1/4])                     # 0.6942419136308331
+φ = (1 + sqrt(5)) / 2
+log(φ) / log(2)                       # 0.6942419136306174</code></pre>
+
+<h2 id="fibonacci-cuenta-los-pedazos">Fibonacci cuenta los pedazos</h2>
+
+<p>El número de oro no aparece por casualidad. Para medir la dimensión «a mano» podemos contar cuántos pedazos de largo \(2^{-n}\) hacen falta para cubrir el conjunto. Para eso partimos cada intervalo de la construcción hasta que mida \(2^{-n}\) o menos, y contamos cuántos quedan.</p>
+
+<pre><code class="language-julia"># Parte los intervalos hasta que miden 2^-n o menos y devuelve (inicio, largo)
+function piezas(n)
+    hojas = Tuple{Float64,Float64}[]
+    pila = [(0.0, 1.0)]
+    while !isempty(pila)
+        a, ℓ = pop!(pila)
+        if ℓ ≤ 2.0^-n
+            push!(hojas, (a, ℓ))
+        else
+            push!(pila, (a, ℓ / 2), (a + 3ℓ / 4, ℓ / 4))
+        end
+    end
+    hojas
+end
+
+[length(piezas(n)) for n in 1:12]
+# [2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377]</code></pre>
+
+<p>¡Es la sucesión de Fibonacci! La razón es sencilla. Cada pedazo que mide \(2^{-n}\) viene de un pedazo de largo \(2^{-n+1}\), del que es la mitad, o de uno de largo \(2^{-n+2}\), del que es el cuarto. Contando así, la cantidad de pedazos en el paso \(n\) es la suma de las cantidades en los pasos \(n - 1\) y \(n - 2\).</p>
+
+<figure><img src="figura-1.png" alt="Construcción del conjunto en diez pasos: en cada fila, los pedazos que miden 2 a la menos n o menos; las cantidades son 1, 2, 3, 5, 8, 13, 21, 34, 55 y 89" loading="lazy"></figure>
+
+<p>Como los números de Fibonacci crecen como \(\varphi^n\), con pedazos de largo \(\delta = 2^{-n}\) hacen falta unos \(N(\delta) \approx \varphi^n\) pedazos, y la dimensión de conteo de cajas es</p>
+
+\[ \lim_{n \to \infty} \frac{\log N(\delta)}{\log (1/\delta)} = \lim_{n \to \infty} \frac{n \log \varphi}{n \log 2} = \frac{\log \varphi}{\log 2}. \]
+
+<p>Lo mismo pasa con más copias. Con tres razones \(\tfrac12\), \(\tfrac14\) y \(\tfrac18\), cada número es la suma de los tres anteriores (la sucesión de tribonacci), y la ecuación de Moran se convierte en \(x + x^2 + x^3 = 1\). La dimensión es \(\log \tau / \log 2 \approx 0{,}8791\), donde \(\tau \approx 1{,}8393\) es la constante de tribonacci.</p>
+
+<figure><img src="figura-2.png" alt="Gráfico de la suma de las razones elevadas a la s, para el conjunto de Cantor, el del número de oro y el de tribonacci; cada curva cruza el valor 1 en la dimensión del conjunto: 0,631, 0,694 y 0,879" loading="lazy"></figure>
+
+<h2 id="cuando-las-copias-se-pisan">Cuando las copias se pisan</h2>
+
+<p>Volvamos a la condición de Moran. Tomemos tres copias de \([0, 1]\) reducidas a la mitad: \([0, \tfrac12]\), \([\tfrac14, \tfrac34]\) y \([\tfrac12, 1]\). La ecuación da</p>
+
+<pre><code class="language-julia">moran([1/2, 1/2, 1/2])      # 1.5849625007209056</code></pre>
+
+<p>es decir, \(\log 3 / \log 2\), un número mayor que 1. Pero un subconjunto de la recta no puede tener dimensión mayor que 1. Lo que pasa es que las tres copias juntas cubren \([0, 1]\) entero, así que el conjunto que se repite a sí mismo con esas tres copias es simplemente el intervalo \([0, 1]\), de dimensión 1. La ecuación cuenta tres copias como si fueran distintas, cuando en realidad se pisan.</p>
+
+<p>Por eso a la solución de la ecuación de Moran se la llama <i>dimensión de semejanza</i>, y coincide con la dimensión del conjunto solo si las copias no se superponen demasiado. La condición precisa se llama <i>condición del abierto</i>: tiene que existir un abierto \(U\) tal que las copias reducidas de \(U\) queden dentro de \(U\) y no se corten entre sí. En nuestros ejemplos, \(U = (0, 1)\) sirve para Cantor, para el número de oro y para tribonacci, pero no para las tres mitades. Qué pasa cuando las copias se superponen un poco, sin cubrir todo, es un problema bastante más difícil... y bastante más abierto.</p>

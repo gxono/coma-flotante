@@ -1,0 +1,93 @@
+---
+title: "Un monstruo de 1872"
+description: "La función de Weierstrass es continua y no es derivable en ningún punto. Su gráfico tiene dimensión 2 + log a / log b, un resultado que se conocía para la dimensión de cajas desde 1984 y que para la de Hausdorff se terminó de demostrar recién ahora. Lo estimamos en Julia, junto con la curva de Takagi."
+pubDate: 2018-08-23
+tags: ["Fractales", "Cálculo", "Julia"]
+---
+<p>El 18 de julio de 1872, Karl Weierstrass presentó ante la Academia de Ciencias de Berlín una función que es continua en toda la recta y que no tiene derivada en ningún punto:</p>
+
+\[ W(x) = \sum_{n=0}^{\infty} a^n \cos(b^n \pi x), \]
+
+<p>con \(0 &lt; a &lt; 1\), \(b\) un entero impar y \(ab &gt; 1 + \tfrac32\pi\). La suma converge uniformemente porque \(a &lt; 1\), así que \(W\) es continua; pero cada término oscila \(b\) veces más rápido que el anterior y, como \(ab &gt; 1\), las pendientes de los términos crecen sin control. Hasta entonces, muchos matemáticos daban por sentado que una función continua tenía que ser derivable salvo en algunos puntos aislados, y el ejemplo no fue bien recibido por todos. Veinte años después, Charles Hermite todavía le escribía a Stieltjes que se apartaba «con espanto y horror de esta plaga lamentable de las funciones continuas que no tienen derivada».</p>
+
+<p>Las condiciones de Weierstrass eran más exigentes de lo necesario. En 1916, G. H. Hardy demostró que alcanza con \(ab \ge 1\). En esta entrada vamos a usar la versión que se estudia hoy, con \(\cos(2\pi b^n x)\), que tiene período 1:</p>
+
+\[ W(x) = \sum_{n=0}^{\infty} a^n \cos(2\pi b^n x), \qquad \frac1b &lt; a &lt; 1. \]
+
+<h2 id="la-misma-forma-pero-estirada">La misma forma, pero estirada</h2>
+
+<p>Si separamos el primer término de la suma, el resto es otra vez la función de Weierstrass, evaluada en \(bx\) y multiplicada por \(a\):</p>
+
+\[ W(x) = \cos(2\pi x) + a\,W(bx). \]
+
+<p>Es decir, salvo por un coseno suave, el gráfico de \(W\) sobre \([0, \tfrac1b]\) es el gráfico entero comprimido \(b\) veces a lo ancho y \(1/a\) veces a lo alto. Como \(a &gt; 1/b\), lo alto se achica menos que lo ancho, y cada ampliación muestra oscilaciones relativamente más grandes que la anterior. El gráfico no es autosemejante, porque las escalas horizontal y vertical son distintas; se dice que es <i>autoafín</i>.</p>
+
+<figure><img src="figura-1.png" alt="Gráfico de la función de Weierstrass con a igual a 0,7 y b igual a 2 en el intervalo de 0 a 1, y debajo el tramo de 0 a un octavo ampliado, con el mismo aspecto dentado" loading="lazy"></figure>
+
+<p>Con eso podemos calcular la dimensión del gráfico, con el mismo razonamiento que usamos para <a href="../la-dimension-de-un-paseo-al-azar/">el movimiento browniano fraccionario</a>. En un intervalo de ancho \(\delta = b^{-n}\), los términos con índice mayor que \(n\) suben y bajan, en total, algo del orden de \(a^n\). Si escribimos \(a^n = \delta^\alpha\), el exponente es \(\alpha = -\log a / \log b\), un número entre 0 y 1. Para cubrir el gráfico con cuadrados de lado \(\delta\) hacen falta \(1/\delta\) columnas de unos \(\delta^{\alpha - 1}\) cuadrados cada una, y la dimensión es</p>
+
+\[ D = 2 - \alpha = 2 + \frac{\log a}{\log b}. \]
+
+<p>El exponente \(\alpha\) cumple el mismo papel que \(H\) en el movimiento browniano fraccionario, con una diferencia: aquí no hay nada al azar.</p>
+
+<h2 id="ciento-cuarenta-y-seis-anos">Ciento cuarenta y seis años</h2>
+
+<p>Para la dimensión de cajas, el razonamiento anterior se puede convertir en una demostración sin demasiado esfuerzo; James Kaplan, John Mallet-Paret y James Yorke lo publicaron en 1984. La dimensión de Hausdorff es mucho más difícil, porque permite cubrir el gráfico con conjuntos de tamaños distintos y no alcanza con contar oscilaciones. Que también vale \(2 + \log a / \log b\) fue una conjetura durante décadas. En 2014, Krzysztof Barański, Balázs Bárány y Julia Romanowska la demostraron para una parte de los valores de \(a\), y Weixiao Shen la completó para todo entero \(b \ge 2\) y todo \(a\) entre \(1/b\) y 1. Su artículo circuló como preprint en 2015 y se publicó este año en <i>Mathematische Zeitschrift</i>, ciento cuarenta y seis años después de la presentación de Weierstrass.</p>
+
+<h2 id="contar-cajas-sobre-una-grilla">Contar cajas sobre una grilla</h2>
+
+<p>Para estimar la dimensión, evaluamos \(W\) en \(2^{20} + 1\) puntos equiespaciados de \([0, 1]\). La suma se corta cuando los términos ya no se ven, porque \(a^n\) es despreciable o porque \(b^n\) es tan grande que el coseno se evalúa con mucho error de redondeo. Después, para cada \(\delta = 2^{-j}\), partimos \([0, 1]\) en columnas de ancho \(\delta\) y contamos en cada columna cuántos cuadrados de lado \(\delta\) hacen falta para cubrir lo que el gráfico sube y baja en ella.</p>
+
+<pre><code class="language-julia">using Statistics
+pendiente(x, y) = cov(x, y) / var(x)
+
+# Suma parcial de la función de Weierstrass; lo que se descarta ya no se ve
+function weierstrass(x, a, b)
+    s, an, bn = 0.0, 1.0, 1.0
+    while an &gt; 1e-12 &amp;&amp; bn &lt; 1e15
+        s += an * cospi(2 * bn * x)
+        an *= a; bn *= b
+    end
+    s
+end
+
+# Cuadrados de lado δ = 2^-j que tocan el gráfico: en cada columna, la oscilación sobre δ, más uno
+function cajas(y, j)
+    n = length(y) - 1                  # y tiene n + 1 valores en una grilla de [0, 1]
+    paso = n ÷ 2^j; δ = 2.0^-j
+    sum(1:paso:n) do i
+        tramo = @view y[i:i+paso]
+        ceil((maximum(tramo) - minimum(tramo)) / δ) + 1
+    end
+end
+
+x = range(0, 1, length = 2^20 + 1)
+js = 4:12
+for (a, b) in ((0.5, 3), (0.6, 2), (0.7, 2), (0.8, 2))
+    y = weierstrass.(x, a, b)
+    D = pendiente(js .* log(2), log.([cajas(y, j) for j in js]))
+    println("a = $a, b = $b: D ≈ ", round(D, digits = 3), " (teórica ", round(2 + log(a) / log(b), digits = 3), ")")
+end
+# a = 0.5, b = 3: D ≈ 1.349 (teórica 1.369)
+# a = 0.6, b = 2: D ≈ 1.259 (teórica 1.263)
+# a = 0.7, b = 2: D ≈ 1.473 (teórica 1.485)
+# a = 0.8, b = 2: D ≈ 1.654 (teórica 1.678)</code></pre>
+
+<p>Las estimaciones son buenas, aunque se quedan un poco cortas, y tanto más cortas cuanto más áspero es el gráfico. La razón es que la grilla tiene una resolución finita: entre dos puntos consecutivos, separados por \(2^{-20}\), la función sube y baja, y esas oscilaciones no entran en la cuenta. Cuanto más grande es \(a\), más pesan los términos que oscilan más rápido que la grilla, y más subestima la regresión. La figura muestra lo mismo para dieciséis combinaciones de \(a\) y \(b\).</p>
+
+<figure><img src="figura-2.png" alt="Dimensión estimada contra dimensión según la fórmula, para b igual a 2 y 3 y ocho valores de a: los puntos siguen la diagonal y se quedan por debajo cuando la dimensión pasa de 1,5; la curva de Takagi aparece con 1,050" loading="lazy"></figure>
+
+<h2 id="takagi">Takagi, en el borde</h2>
+
+<p>¿Qué pasa en el caso límite \(a = 1/b\)? En 1903, Teiji Takagi publicó un ejemplo de función continua sin derivada en ningún punto mucho más elemental que el de Weierstrass. Si \(\varphi(x)\) es la distancia de \(x\) al entero más cercano (una onda triangular),</p>
+
+\[ T(x) = \sum_{n=0}^{\infty} \frac{\varphi(2^n x)}{2^n}. \]
+
+<p>Tiene la misma estructura que la de Weierstrass con \(a = \tfrac12\) y \(b = 2\), es decir, \(ab = 1\), y la fórmula daría \(D = 2 + \log \tfrac12 / \log 2 = 1\). La curva de Takagi tiene, efectivamente, dimensión 1. En un intervalo de ancho \(\delta\), la función sube y baja algo del orden de \(\delta \log(1/\delta)\), apenas más que una función con derivada, y el logaritmo no alcanza para cambiar la dimensión.</p>
+
+<pre><code class="language-julia">tri(x) = abs(x - round(x))
+takagi(x) = sum(tri(2.0^n * x) / 2^n for n in 0:40)
+y = takagi.(x)
+pendiente(js .* log(2), log.([cajas(y, j) for j in js]))     # 1.0498…</code></pre>
+
+<p>La regresión da 1,05: el logaritmo se nota en las escalas que podemos ver, aunque desaparece en el límite. Pero dimensión 1 no quiere decir que la curva sea como un segmento. Una función con gráfico de largo finito es de variación acotada, y Lebesgue demostró que esas funciones son derivables en casi todo punto. Como \(T\) no es derivable en ninguno, su gráfico tiene largo infinito... encerrado en un rectángulo de ancho 1 y alto \(\tfrac23\).</p>

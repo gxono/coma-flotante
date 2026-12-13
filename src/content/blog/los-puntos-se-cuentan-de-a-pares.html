@@ -1,0 +1,100 @@
+---
+title: "Los puntos se cuentan de a pares"
+description: "La dimensión de correlación de Grassberger y Procaccia, calculada en Julia para el atractor de Hénon a partir de una sola serie de tiempo. Por qué satura en 1,2 y por qué el ruido no satura nunca."
+pubDate: 2017-03-14
+tags: ["Fractales", "Sistemas dinámicos", "Julia"]
+---
+<p>En 1976, el astrónomo Michel Hénon propuso un sistema dinámico de juguete, mucho más simple que las ecuaciones de Lorenz pero con el mismo tipo de comportamiento caótico. Es un mapa del plano en el plano:</p>
+
+\[ x_{k+1} = 1 - a\,x_k^2 + y_k, \qquad y_{k+1} = b\,x_k, \]
+
+<p>con \(a = 1{,}4\) y \(b = 0{,}3\). Si empezamos en casi cualquier punto cercano al origen y aplicamos el mapa muchas veces, los puntos terminan dibujando una curva con forma de boomerang. Vista de cerca, esa curva resulta ser un haz de curvas paralelas, cada una de las cuales es, a su vez, un haz de curvas más finas. Es un <i>atractor extraño</i>: un conjunto fractal hacia el que se dirigen las órbitas y sobre el que se mueven de forma caótica.</p>
+
+<figure><img src="figura-1.png" alt="El atractor de Hénon, con forma de boomerang, y un recuadro ampliado donde cada línea se ve formada por varias líneas paralelas más finas" loading="lazy"></figure>
+
+<p>¿Cuál es su dimensión? Podríamos contar cajas, pero en 1983 Peter Grassberger e Itamar Procaccia propusieron una alternativa más cómoda, que en lugar de cajas cuenta pares de puntos.</p>
+
+<h2 id="la-suma-de-correlacion">La suma de correlación</h2>
+
+<p>Dados \(n\) puntos del atractor, la <i>suma de correlación</i> \(C(r)\) es la proporción de pares de puntos que están a distancia menor que \(r\). Si los puntos se reparten sobre un objeto de dimensión \(D_2\), la cantidad de vecinos que tiene cada punto dentro de un radio \(r\) es proporcional a \(r^{D_2}\): sobre una curva, el doble de radio da el doble de vecinos; sobre una superficie, el cuádruple. Entonces</p>
+
+\[ C(r) \propto r^{D_2}, \qquad \log C(r) = \text{constante} + D_2 \log r, \]
+
+<p>y \(D_2\), que se llama <i>dimensión de correlación</i>, es la pendiente de la recta en escala logarítmica. No es exactamente la misma que la dimensión de cajas, porque cuenta más veces las zonas del atractor que las órbitas visitan más seguido (sobre esto vamos a volver en otra entrada), pero en general está muy cerca. Para el atractor de Hénon, Grassberger y Procaccia obtuvieron \(D_2 \approx 1{,}21\), mientras que la dimensión de cajas está alrededor de 1,26.</p>
+
+<p>La ventaja del método es que solo necesita distancias. No hay que armar una grilla, y funciona igual en dos dimensiones que en diez.</p>
+
+<h2 id="una-sola-columna">Una sola columna</h2>
+
+<p>En la práctica, casi nunca se observa el estado completo de un sistema. Lo que se tiene es una serie de tiempo: una temperatura, un precio, la coordenada \(x\) de un mapa. El teorema de Takens (1981) dice que, bajo condiciones bastante generales, la geometría del atractor se puede reconstruir a partir de esa sola serie, armando vectores con valores consecutivos,</p>
+
+\[ (x_k, x_{k+1}, \dots, x_{k+m-1}), \]
+
+<p>siempre que la <i>dimensión de inmersión</i> \(m\) sea suficientemente grande. En el caso de Hénon esto es casi evidente: como \(y_k = b\,x_{k-1}\), el par \((x_{k-1}, x_k)\) contiene la misma información que \((x_k, y_k)\).</p>
+
+<p>Hagamos el experimento con 5000 valores de \(x\). Para la distancia usamos la del máximo (la mayor de las diferencias entre coordenadas), que es más rápida de calcular y da la misma dimensión.</p>
+
+<pre><code class="language-julia">using Statistics, Random
+pendiente(x, y) = cov(x, y) / var(x)
+
+# Serie x del mapa de Hénon, descartando las primeras mil iteraciones
+function henon(n; a = 1.4, b = 0.3)
+    x, y = 0.1, 0.1
+    xs = zeros(n)
+    for k in 1:(n + 1000)
+        x, y = 1 - a * x^2 + y, b * x
+        k &gt; 1000 &amp;&amp; (xs[k - 1000] = x)
+    end
+    xs
+end
+
+# Reconstrucción por retardos: cada punto es (x[k], x[k+1], …, x[k+m-1])
+retardos(x, m) = [x[k:k+m-1] for k in 1:length(x)-m+1]
+
+# Suma de correlación: proporción de pares a distancia menor que r
+function correlación(P, rs)
+    n = length(P)
+    cuenta = zeros(Int, length(rs))
+    for i in 1:n-1, j in i+1:n
+        d = maximum(abs.(P[i] .- P[j]))
+        for (k, r) in enumerate(rs)
+            d &lt; r &amp;&amp; (cuenta[k] += 1)
+        end
+    end
+    cuenta ./ (n * (n - 1) / 2)
+end
+
+rs = 10.0 .^ range(-2, -1, length = 10)
+x = henon(5000)
+for m in 1:4
+    C = correlación(retardos(x, m), rs)
+    println("Hénon, m = $m: D₂ ≈ ", round(pendiente(log.(rs), log.(C)), digits = 2))
+end
+# Hénon, m = 1: D₂ ≈ 0.96
+# Hénon, m = 2: D₂ ≈ 1.24
+# Hénon, m = 3: D₂ ≈ 1.22
+# Hénon, m = 4: D₂ ≈ 1.2</code></pre>
+
+<p>Con \(m = 1\), los puntos son números sueltos sobre la recta y la dimensión no puede pasar de 1: el atractor está aplastado. Desde \(m = 2\), la estimación se estabiliza alrededor de 1,2, y agregar más coordenadas no la cambia. Los puntos viven sobre un objeto de dimensión 1,2, aunque los miremos en un espacio de cuatro dimensiones.</p>
+
+<h2 id="el-ruido-no-se-cansa">El ruido no se cansa</h2>
+
+<p>Repitamos lo mismo con 5000 números elegidos al azar entre 0 y 1, sin ninguna dinámica detrás.</p>
+
+<pre><code class="language-julia">ruido = rand(Xoshiro(1983), 5000)
+for m in 1:4
+    C = correlación(retardos(ruido, m), rs)
+    println("ruido, m = $m: D₂ ≈ ", round(pendiente(log.(rs), log.(C)), digits = 2))
+end
+# ruido, m = 1: D₂ ≈ 0.98
+# ruido, m = 2: D₂ ≈ 1.95
+# ruido, m = 3: D₂ ≈ 2.87
+# ruido, m = 4: D₂ ≈ 3.7</code></pre>
+
+<p>Ahora la dimensión estimada crece junto con \(m\): los vectores de números independientes llenan uniformemente el cuadrado, el cubo, el hipercubo... todo el espacio que les demos. Esa es la prueba que propone el método. Si la estimación de \(D_2\) se estabiliza cuando aumenta la dimensión de inmersión, la serie tiene una estructura determinista de pocas dimensiones; si sigue creciendo, se comporta como ruido.</p>
+
+<figure><img src="figura-2.png" alt="Dimensión de correlación estimada según la dimensión de inmersión: para la serie de Hénon se estabiliza en 1,2; para los números al azar crece casi igual que m" loading="lazy"></figure>
+
+<p>Hay un límite, de todos modos. Con \(m = 5\), el código anterior da <code>NaN</code> para el ruido: no encuentra ningún par a distancia menor que 0,01, y el logaritmo de cero no existe. La cuenta es simple: la probabilidad de que dos vectores al azar estén a menos de 0,01 en las cinco coordenadas es \(0{,}02^5 \approx 3 \cdot 10^{-9}\), y con unos 12,5 millones de pares esperamos encontrar 0,04 pares. Para estimar dimensiones grandes hacen falta cantidades de datos que crecen exponencialmente. Jean-Pierre Eckmann y David Ruelle hicieron la cuenta en general, en 1992: con \(n\) puntos, el método no puede dar dimensiones mucho mayores que \(2 \log_{10} n\). Con mil datos, por ejemplo, ninguna estimación debería pasar de 6, y una estimación cercana a ese valor dice más sobre la cantidad de datos que sobre el sistema.</p>
+
+<p>La idea de contar pares tuvo vida propia fuera de la física. El test BDS (por William Brock, Davis Dechert y José Scheinkman), que se usa en econometría para detectar dependencia no lineal en los residuos de un modelo, está construido sobre la misma suma de correlación.</p>

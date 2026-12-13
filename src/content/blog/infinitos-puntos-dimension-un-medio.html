@@ -1,0 +1,84 @@
+---
+title: "Infinitos puntos, dimensión un medio"
+description: "El conjunto {1/n} es numerable, pero contando cajas tiene dimensión 1/2. Por qué pasa, cómo se generaliza a {1/n^p} y por qué la dimensión de Hausdorff no se deja engañar."
+pubDate: 2016-09-07
+tags: ["Fractales", "Julia"]
+---
+<p>En <a href="../la-dimension-del-numero-de-oro/">la entrada sobre la ecuación de Moran</a> calculamos una dimensión contando cuántos pedazos de largo \(\delta\) hacen falta para cubrir un conjunto. Ese método se llama <i>conteo de cajas</i> y es el que se usa casi siempre en la práctica: si \(N(\delta)\) es la cantidad de cajas de lado \(\delta\) que tocan el conjunto, la dimensión de cajas es</p>
+
+\[ D = \lim_{\delta \to 0} \frac{\log N(\delta)}{\log(1/\delta)}, \]
+
+<p>cuando el límite existe. Es fácil de entender y fácil de programar. Sin embargo, tiene algunas propiedades raras, y la más llamativa aparece con un conjunto muy inocente:</p>
+
+\[ A = \{0\} \cup \left\{1, \tfrac12, \tfrac13, \tfrac14, \dots\right\}. \]
+
+<p>Es un conjunto numerable, una lista de puntos sueltos que se amontonan en el cero. Uno esperaría que su dimensión fuera 0, como la de un punto o la de una cantidad finita de puntos. Contemos cajas.</p>
+
+<h2 id="dos-regimenes">Dos regímenes</h2>
+
+<p>La distancia entre \(1/n\) y \(1/(n+1)\) es</p>
+
+\[ \frac1n - \frac{1}{n+1} = \frac{1}{n(n+1)} \approx \frac{1}{n^2}. \]
+
+<p>Mientras esa distancia sea mayor que \(\delta\), cada punto ocupa su propia caja. Eso pasa para \(n\) menor que \(1/\sqrt\delta\), más o menos. A partir de ahí, los puntos están más cerca que el lado de la caja y llenan todo el tramo que va de 0 a \(\sqrt\delta\): ninguna caja de ese tramo queda vacía, y hacen falta \(\sqrt\delta / \delta = 1/\sqrt\delta\) cajas para cubrirlo. En total,</p>
+
+\[ N(\delta) \approx \frac{1}{\sqrt\delta} + \frac{1}{\sqrt\delta} = \frac{2}{\sqrt\delta} = 2\,\delta^{-1/2}, \]
+
+<p>y la dimensión de cajas de \(A\) es \(\tfrac12\).</p>
+
+<figure><img src="figura-1.png" alt="Los puntos 1/n entre 0 y 0,2 y, debajo, las cajas de lado 0,004 que los tocan: cerca del cero todas las cajas están ocupadas; más a la derecha, hay una caja por punto" loading="lazy"></figure>
+
+<p>Para comprobarlo con la computadora no hace falta recorrer los infinitos puntos. Basta con recorrerlos mientras estén separados por más de \(\delta\), contando las cajas que ocupan, y sumar después todas las cajas que van desde el cero hasta el último punto visitado.</p>
+
+<pre><code class="language-julia">using Statistics
+pendiente(x, y) = cov(x, y) / var(x)
+
+# Cajas [kδ, (k+1)δ) que tocan el conjunto {0} ∪ {1/n^p : n ≥ 1}
+function cajas(p, δ)
+    ocupadas = Set{Int}()
+    n = 1.0
+    while n^-p - (n + 1)^-p ≥ δ          # puntos separados: una caja cada uno
+        push!(ocupadas, floor(Int, n^-p / δ))
+        n += 1
+    end
+    # del punto n para abajo no quedan huecos: se ocupan todas las cajas hasta el 0
+    length(ocupadas) + floor(Int, n^-p / δ) + 1
+end
+
+cajas(1, 1e-6)              # 2000</code></pre>
+
+<p>Con \(\delta = 10^{-6}\) hacen falta exactamente \(2000 = 2/\sqrt{10^{-6}}\) cajas.</p>
+
+<h2 id="la-familia-completa">La familia completa</h2>
+
+<p>El mismo razonamiento sirve para los puntos \(1/n^p\), con \(p &gt; 0\). La distancia entre dos puntos consecutivos es aproximadamente \(p/n^{p+1}\), que baja de \(\delta\) cuando \(n\) pasa de \((p/\delta)^{1/(p+1)}\). Hasta ahí hay unos \(\delta^{-1/(p+1)}\) puntos sueltos; desde ahí, el tramo lleno mide \(n^{-p} \approx \delta^{p/(p+1)}\) y necesita \(\delta^{p/(p+1)}/\delta = \delta^{-1/(p+1)}\) cajas. Las dos partes crecen igual, y</p>
+
+\[ D = \frac{1}{1 + p}. \]
+
+<p>Cuanto más rápido se acercan los puntos al cero, más chica es la dimensión. Verifiquemos con una regresión de \(\log N(\delta)\) contra \(-\log \delta\), para \(\delta\) entre \(10^{-4}\) y \(10^{-12}\):</p>
+
+<pre><code class="language-julia">δs = 10.0 .^ range(-4, -12, length = 17)
+for p in (0.5, 1.0, 2.0)
+    N = [cajas(p, δ) for δ in δs]
+    D = pendiente(-log.(δs), log.(N))
+    println("p = $p: D ≈ ", round(D, digits = 4), " (teórico ", round(1 / (1 + p), digits = 4), ")")
+end
+# p = 0.5: D ≈ 0.6667 (teórico 0.6667)
+# p = 1.0: D ≈ 0.5 (teórico 0.5)
+# p = 2.0: D ≈ 0.334 (teórico 0.3333)</code></pre>
+
+<figure><img src="figura-2.png" alt="Cantidad de cajas según el lado de la caja, en escala logarítmica, para p igual a un medio, 1 y 2: tres rectas con pendientes 0,667, 0,500 y 0,334" loading="lazy"></figure>
+
+<h2 id="lo-que-mide-hausdorff">Lo que mide Hausdorff</h2>
+
+<p>La dimensión de Hausdorff se define de otra manera. En lugar de cubrir el conjunto con cajas todas iguales, se permite usar conjuntos de tamaños distintos, todos de diámetro menor que \(\delta\), y se mira la suma \(\sum_i (\operatorname{diam} U_i)^s\) del cubrimiento más económico. Cuando \(\delta \to 0\), ese mínimo tiende a una cantidad \(\mathcal H^s(A)\), la medida de Hausdorff \(s\)-dimensional, que vale infinito para \(s\) chicos y cero para \(s\) grandes. La dimensión de Hausdorff es el valor de \(s\) donde se produce el salto.</p>
+
+<p>Para un conjunto numerable, el salto está en 0. Si \(a_1, a_2, a_3, \dots\) son sus puntos, podemos cubrir el punto \(a_k\) con un intervalo de largo \(\varepsilon\, 2^{-k}\), y entonces, para cualquier \(s &gt; 0\),</p>
+
+\[ \sum_{k=1}^\infty \left(\varepsilon\, 2^{-k}\right)^s = \frac{\varepsilon^s}{2^s - 1} \xrightarrow[\varepsilon \to 0]{} 0. \]
+
+<p>Es decir, \(\mathcal H^s(A) = 0\) para todo \(s &gt; 0\), y la dimensión de Hausdorff de \(A\) es 0. La diferencia con el conteo de cajas está en el tamaño de los intervalos: Hausdorff tapa los puntos cercanos al cero con intervalos cada vez más chicos, mientras que las cajas tienen que ser todas del mismo tamaño y no pueden aprovechar que esos puntos son cada vez más «baratos».</p>
+
+<p>La rareza es todavía más grande con los racionales. La dimensión de cajas de un conjunto es igual a la de su clausura, porque una caja de lado \(\delta\) que toca la clausura toca también al conjunto o a una caja vecina. Los racionales de \([0, 1]\) tienen como clausura todo el intervalo, así que su dimensión de cajas es 1, aunque sean numerables y su dimensión de Hausdorff sea 0. Por eso se dice que la dimensión de cajas no es <i>numerablemente estable</i>: la de Hausdorff cumple \(\dim_H \bigcup_k A_k = \sup_k \dim_H A_k\), y la de cajas no.</p>
+
+<p>Ahora bien, en la práctica casi siempre se cuentan cajas. La dimensión de Hausdorff no se puede calcular con una cantidad finita de datos (no hay manera de elegir «el cubrimiento más económico» con una imagen o una tabla), mientras que el conteo de cajas se programa en diez líneas. Para los conjuntos autosemejantes que cumplen la condición de Moran, como los de la entrada anterior, las dos dimensiones coinciden. Con los conjuntos de puntos que se amontonan, en cambio, el número que da la regresión depende de la velocidad con que se amontonan, como vimos con los puntos \(1/n^p\), y puede estar muy lejos de la dimensión de Hausdorff.</p>

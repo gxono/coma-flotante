@@ -1,0 +1,92 @@
+---
+title: "Círculos con curvatura entera"
+description: "En el empaquetamiento de Apolonio que empieza con curvaturas −1, 2, 2 y 3, todos los círculos tienen curvatura entera. Los contamos en Julia con el teorema de Descartes y estimamos la dimensión fractal, 1,3057, a partir de cuántos hay."
+pubDate: 2017-11-30
+tags: ["Fractales", "Geometría", "Julia"]
+---
+<p>Apolonio de Perga planteó, hace más de dos mil años, el problema de encontrar los círculos tangentes a tres círculos dados. Si los tres círculos dados son tangentes entre sí, hay exactamente dos soluciones. Con eso alcanza para construir un fractal: empezamos con tres círculos tangentes entre sí, dentro de un cuarto que los contiene; en cada hueco curvo que queda entre tres círculos tangentes metemos el único círculo que toca a los tres, y repetimos para siempre. El resultado es el <i>empaquetamiento de Apolonio</i>.</p>
+
+<h2 id="el-teorema-de-descartes">El teorema de Descartes</h2>
+
+<p>Para calcular los tamaños de los círculos conviene usar la <i>curvatura</i>, que es la inversa del radio: \(k = 1/r\). En 1643, en una carta a la princesa Isabel de Bohemia, René Descartes encontró la relación entre las curvaturas de cuatro círculos tangentes dos a dos:</p>
+
+\[ (k_1 + k_2 + k_3 + k_4)^2 = 2\left(k_1^2 + k_2^2 + k_3^2 + k_4^2\right). \]
+
+<p>El círculo que contiene a los demás lleva curvatura negativa. (El resultado se olvidó y se redescubrió varias veces; Frederick Soddy lo publicó en 1936 en forma de poema, en la revista <i>Nature</i>.)</p>
+
+<p>Si conocemos \(k_1\), \(k_2\) y \(k_3\), la ecuación es cuadrática en \(k_4\) y tiene dos soluciones, que son los dos círculos tangentes a los tres dados. Por las relaciones entre las raíces y los coeficientes, esas dos soluciones \(k_4\) y \(k_4'\) cumplen</p>
+
+\[ k_4 + k_4' = 2(k_1 + k_2 + k_3), \qquad \text{es decir,} \qquad k_4' = 2(k_1 + k_2 + k_3) - k_4. \]
+
+<p>Esta segunda forma es la importante. Cada círculo nuevo del empaquetamiento sale de reemplazar uno de los cuatro círculos de una configuración por el otro círculo tangente a los tres restantes, y la fórmula para hacerlo solo usa sumas, restas y multiplicaciones por 2. Si las cuatro curvaturas iniciales son enteras, todas las del empaquetamiento lo son.</p>
+
+<h2 id="menos-uno-dos-dos-tres">−1, 2, 2, 3</h2>
+
+<p>El ejemplo clásico empieza con un círculo de radio 1 (curvatura \(-1\), porque contiene a los demás), dos círculos de radio \(\tfrac12\) y uno de radio \(\tfrac13\). Verifiquemos que cumplen el teorema: \((-1 + 2 + 2 + 3)^2 = 36\) y \(2(1 + 4 + 4 + 9) = 36\). Hay dos círculos de curvatura 3, uno arriba y otro abajo, y a partir de ahí cada hueco se llena con un círculo de curvatura entera.</p>
+
+<figure><img src="figura-1.png" alt="El empaquetamiento de Apolonio dentro de un círculo de radio 1, con dos círculos de curvatura 2, dos de curvatura 3 y muchos más chicos, cada uno con su curvatura escrita: 6, 11, 14, 15, 18, 23, 26, 27 y 30" loading="lazy"></figure>
+
+<p>Para generar todas las curvaturas hasta un valor \(X\) recorremos el árbol de configuraciones. Cada configuración es una cuaterna de curvaturas; de ella salen tres cuaternas nuevas, una por cada lugar que no acabamos de cambiar, y nos quedamos con las que agregan un círculo más chico que los cuatro anteriores. Así cada círculo aparece una sola vez.</p>
+
+<pre><code class="language-julia">using Statistics
+pendiente(x, y) = cov(x, y) / var(x)
+
+# Curvaturas de los círculos del empaquetamiento (−1, 2, 2, 3) que no pasan de X
+function curvaturas(X)
+    ks = [2, 2, 3, 3]
+    # la cuaterna raíz va dos veces: una con el círculo de curvatura 3 de arriba
+    # y otra con el de abajo; en ambas, el último lugar ya está "usado"
+    pila = [((-1, 2, 2, 3), 4), ((-1, 2, 2, 3), 4)]
+    while !isempty(pila)
+        q, último = pop!(pila)
+        for i in 1:4
+            i == último &amp;&amp; continue
+            nuevo = 2 * (sum(q) - q[i]) - q[i]
+            nuevo &gt; maximum(q) &amp;&amp; nuevo ≤ X || continue
+            push!(ks, nuevo)
+            push!(pila, (Base.setindex(q, nuevo, i), i))
+        end
+    end
+    sort!(ks)
+end
+
+curvaturas(30)
+# [2, 2, 3, 3, 6, 6, 6, 6, 11, 11, 11, 11, 14, 14, 14, 14, 15, 15,
+#  18, 18, 18, 18, 23, 23, 23, 23, 26, 26, 26, 26, 27, 27, 27, 27, 30, 30, 30, 30]</code></pre>
+
+<p>Notemos que <code>2 * (sum(q) - q[i]) - q[i]</code> es exactamente \(2(k_1 + k_2 + k_3) - k_4\), con \(k_4\) en el lugar \(i\). Para dibujar la figura hace falta, además, la posición de cada centro; la versión del teorema de Descartes para números complejos, de Lagarias, Mallows y Wilks, dice que la misma fórmula vale si se reemplaza cada curvatura \(k\) por el producto \(k z\), donde \(z\) es el centro.</p>
+
+<p>Hay también regularidades aritméticas. Las curvaturas de este empaquetamiento, divididas por 24, dejan siempre uno de estos ocho restos:</p>
+
+<pre><code class="language-julia">sort(unique(curvaturas(10^6) .% 24))       # [2, 3, 6, 11, 14, 15, 18, 23]</code></pre>
+
+<p>Este hecho, y muchos otros, están en una serie de artículos de Ronald Graham, Jeffrey Lagarias, Colin Mallows, Allan Wilks y Catherine Yan, de principios de los años 2000.</p>
+
+<h2 id="cuantos-circulos-hay">¿Cuántos círculos hay?</h2>
+
+<p>Llamemos \(N(X)\) a la cantidad de círculos con curvatura menor o igual que \(X\), es decir, con radio mayor o igual que \(1/X\). David Boyd demostró en 1982 que \(N(X)\) crece como \(X^\delta\), donde \(\delta\) es la dimensión de Hausdorff del conjunto que queda sin cubrir por los círculos, y Alex Kontorovich y Hee Oh probaron en 2011 la fórmula asintótica precisa, \(N(X) \sim c\,X^\delta\). La razón intuitiva es la misma que en el conteo de cajas: para cubrir el fractal con discos de radio \(1/X\) hacen falta del orden de \(X^\delta\) discos, y la cantidad de círculos de radio mayor que \(1/X\) crece al mismo ritmo.</p>
+
+<p>El valor de \(\delta\) no se conoce en forma cerrada. Curtis McMullen lo calculó en 1998 con seis cifras, \(\delta \approx 1{,}305688\). Veamos qué da la regresión:</p>
+
+<pre><code class="language-julia">Xs = 10 .^ (2:0.5:6)
+N = [length(curvaturas(X)) for X in Xs]
+# [168, 754, 3328, 14950, 67166, 302126, 1359170, 6108696, 27463394]
+
+pendiente(log.(Xs), log.(N))                   # 1.30357…
+pendiente(log.(Xs[5:end]), log.(N[5:end]))     # 1.30579…</code></pre>
+
+<p>Con todas las curvaturas desde 100 hasta un millón, la pendiente es 1,3036. Si descartamos las curvaturas chicas y nos quedamos con el tramo que va de \(10^4\) a \(10^6\), da 1,3058, a menos de una milésima del valor de McMullen. Los primeros círculos son pocos y grandes, y su cantidad oscila bastante alrededor de la ley de potencia; con curvaturas más grandes, las oscilaciones se apagan.</p>
+
+<figure><img src="figura-2.png" alt="Pendiente de log N(X) contra log X calculada entre X y 10X: oscila mucho para X chico y se estabiliza cerca de 1,3057 a partir de X igual a 1000" loading="lazy"></figure>
+
+<h2 id="area-uno-perimetro-infinito">Área uno, perímetro infinito</h2>
+
+<p>La dimensión tiene una consecuencia curiosa. Boyd mostró también que \(\delta\) es el exponente que separa las sumas de potencias de los radios que convergen de las que divergen: \(\sum r_i^s\) es finita si \(s &gt; \delta\) e infinita si \(s &lt; \delta\). Como \(\delta\) está entre 1 y 2, la suma de los cuadrados de los radios converge, y la suma de los radios diverge.</p>
+
+<p>La primera suma es el área total de los círculos dividida por \(\pi\). El conjunto que queda sin cubrir tiene área cero, así que los círculos cubren todo el disco de radio 1, y \(\sum r_i^2 = 1\). La segunda es el perímetro total dividido por \(2\pi\), que es infinito.</p>
+
+<pre><code class="language-julia">k = curvaturas(10^6)
+sum(1 ./ k .^ 2)            # 0.99994…   (área / π)
+sum(1 ./ k)                 # 116.3…     (perímetro / 2π)</code></pre>
+
+<p>Con los círculos de curvatura hasta un millón ya está cubierto el 99,995 % del disco, mientras que el perímetro, que con curvaturas hasta 100 sumaba unos \(2\pi \cdot 6\), ya llega a \(2\pi \cdot 116\) y sigue creciendo, más o menos como \(X^{0{,}3057}\). Si hubiera que pintar los bordes de todos los círculos, la pintura no alcanzaría nunca... aunque el interior se pinta con una cantidad finita.</p>

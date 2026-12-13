@@ -1,0 +1,101 @@
+---
+title: "Una medida con muchas dimensiones"
+description: "La cascada binomial reparte la masa del intervalo [0, 1] de forma muy desigual. Su soporte tiene dimensión 1, pero la masa se concentra en un conjunto de dimensión 0,881. Las dimensiones generalizadas D_q, calculadas y estimadas en Julia con el juego del caos."
+pubDate: 2018-04-11
+tags: ["Fractales", "Julia"]
+---
+<p>Tomemos un kilo de arena repartido de manera uniforme sobre el intervalo \([0, 1]\). Ahora lo redistribuimos así: el 30 % de la arena va a la mitad izquierda y el 70 % a la mitad derecha. Después, dentro de cada mitad, repetimos el reparto: el 30 % de lo que hay a la izquierda y el 70 % a la derecha. Y así sucesivamente. Esta construcción se llama <i>cascada binomial</i> y es uno de los modelos más simples de lo que en física se llama <i>intermitencia</i>, la tendencia de algunas magnitudes (la disipación de energía en un fluido turbulento, la lluvia, los minerales en una roca) a concentrarse en pocos lugares.</p>
+
+<p>Después de \(n\) repartos, el intervalo \([0, 1]\) queda partido en \(2^n\) intervalos de largo \(2^{-n}\). Si escribimos el extremo izquierdo de un intervalo en binario, con \(n\) cifras, la masa que recibe es \(0{,}3^{c}\, 0{,}7^{u}\), donde \(c\) es la cantidad de ceros y \(u\) la cantidad de unos: cada cero dice «fue a la izquierda» y cada uno, «fue a la derecha».</p>
+
+<figure><img src="figura-1.png" alt="Densidad de la cascada binomial con p igual a 0,3 en 2048 intervalos: picos de todos los tamaños, cada vez más altos hacia la derecha, con el pico más alto en el último intervalo" loading="lazy"></figure>
+
+<p>Todos los intervalos reciben algo de arena, así que el <i>soporte</i> de la medida, el conjunto donde hay masa, es todo \([0, 1]\), de dimensión 1. Pero la figura sugiere que esa dimensión no cuenta toda la historia: hay zonas casi vacías y picos muy concentrados, y los picos se repiten a todas las escalas.</p>
+
+<h2 id="donde-esta-la-masa">Dónde está la masa</h2>
+
+<p>Elijamos un punto al azar según la masa, es decir, con más probabilidad donde hay más arena. Sus cifras binarias son una sucesión de ensayos independientes: cada cifra es 0 con probabilidad 0,3 y 1 con probabilidad 0,7. Por la ley de los grandes números, la proporción de ceros entre sus primeras \(n\) cifras tiende a 0,3. Es decir, casi toda la masa está sobre el conjunto de los números cuya proporción de ceros en binario es 0,3.</p>
+
+<p>Ese conjunto es denso en \([0, 1]\), pero es mucho más flaco que el intervalo. Abram Besicovitch, en 1934, y H. G. Eggleston, en 1949, calcularon su dimensión de Hausdorff: es la entropía de la proporción, medida en bits,</p>
+
+\[ H(0{,}3) = -0{,}3 \log_2 0{,}3 - 0{,}7 \log_2 0{,}7 \approx 0{,}881. \]
+
+<p>La explicación intuitiva viene de contar. Entre las \(2^n\) sucesiones de \(n\) cifras, las que tienen un 30 % de ceros son \(\binom{n}{0{,}3n}\), y por la aproximación de Stirling ese número es más o menos \(2^{n H(0{,}3)}\). Cubrir el conjunto con intervalos de largo \(2^{-n}\) requiere entonces unos \(2^{0{,}881 n}\) intervalos, y eso es una dimensión de 0,881.</p>
+
+<p>Tenemos así dos números distintos para la misma medida: el soporte tiene dimensión 1, y el conjunto donde se concentra la masa, dimensión 0,881. Los dos son casos particulares de una familia entera de dimensiones.</p>
+
+<h2 id="las-dimensiones-generalizadas">Las dimensiones generalizadas</h2>
+
+<p>Si \(\mu_i\) es la masa del intervalo \(i\) de largo \(\delta\), las <i>dimensiones generalizadas</i> (o de Rényi) se definen como</p>
+
+\[ D_q = \lim_{\delta \to 0} \frac{1}{q - 1} \frac{\log \sum_i \mu_i^q}{\log \delta}, \]
+
+<p>para cada número real \(q\) (con \(q = 1\) se toma el límite, y queda \(\sum_i \mu_i \log \mu_i\) en lugar de \(\log \sum_i \mu_i^q\) sin el factor \(\tfrac{1}{q-1}\)). El exponente \(q\) funciona como una lupa: con \(q\) grande pesan los intervalos con mucha masa, y con \(q\) negativo, los que tienen muy poca. Algunos valores tienen nombre propio:</p>
+
+<ul>
+<li>\(D_0\) cuenta los intervalos con masa positiva, sin importar cuánta: es la dimensión de cajas del soporte.</li>
+<li>\(D_1\) es la <i>dimensión de información</i>, la del conjunto donde se concentra la masa.</li>
+<li>\(D_2\) es la <i>dimensión de correlación</i>, la misma que estimamos contando pares en <a href="../los-puntos-se-cuentan-de-a-pares/">la entrada sobre el atractor de Hénon</a>: \(\sum_i \mu_i^2\) es la probabilidad de que dos puntos elegidos al azar caigan en el mismo intervalo.</li>
+</ul>
+
+<p>Para la cascada binomial con proporción \(p\) se pueden calcular todas. En el paso \(n\), los intervalos tienen masas \(p^c (1-p)^u\), y por el binomio de Newton</p>
+
+\[ \sum_i \mu_i^q = \sum_{c=0}^{n} \binom{n}{c} p^{qc} (1-p)^{q(n-c)} = \left(p^q + (1-p)^q\right)^n. \]
+
+<p>Con \(\delta = 2^{-n}\), la definición da</p>
+
+\[ D_q = \frac{\log_2 \left(p^q + (1-p)^q\right)}{1 - q}. \]
+
+<p>Con \(p = 0{,}3\) resulta \(D_0 = 1\), \(D_1 \approx 0{,}881\) y \(D_2 = -\log_2 0{,}58 \approx 0{,}786\). Cuando \(q \to \infty\), \(D_q\) tiende a \(-\log_2 0{,}7 \approx 0{,}515\), que corresponde a los puntos donde la masa está más concentrada (los de cifras casi todas iguales a 1); cuando \(q \to -\infty\), tiende a \(-\log_2 0{,}3 \approx 1{,}737\), que corresponde a los puntos donde la masa es más escasa. Una medida con un único valor de \(D_q\) para todo \(q\) se llama <i>monofractal</i>; una como esta, en la que \(D_q\) cambia con \(q\), se llama <i>multifractal</i>.</p>
+
+<h2 id="el-juego-del-caos">El juego del caos</h2>
+
+<p>Para comprobar la fórmula con datos simulados, necesitamos puntos repartidos según la cascada. Hay una forma muy económica de generarlos, que Michael Barnsley llamó <i>juego del caos</i>: empezamos en un punto cualquiera de \([0, 1]\) y, en cada paso, lo reemplazamos por \(x/2\) con probabilidad 0,3 o por \((x + 1)/2\) con probabilidad 0,7. Cada paso agrega una cifra binaria adelante (un 0 o un 1), y empuja las anteriores un lugar hacia atrás, así que las primeras cifras del punto son siempre las últimas que eligió la moneda, con las probabilidades correctas.</p>
+
+<pre><code class="language-julia">using Random, Statistics
+pendiente(x, y) = cov(x, y) / var(x)
+
+# Juego del caos: x ↦ x/2 con probabilidad p, x ↦ (x + 1)/2 con probabilidad 1 − p
+function juego(n, p; rng = Xoshiro(1988))
+    x = rand(rng)
+    xs = zeros(n)
+    for k in 1:n
+        x = (x + (rand(rng) &lt; p ? 0 : 1)) / 2
+        xs[k] = x
+    end
+    xs
+end
+
+# D_q estimada: pendiente de log Σ μᵢ^q contra log δ, dividida por q − 1
+function Dq(xs, q; niveles = 4:14)
+    lz = map(niveles) do n
+        μ = zeros(2^n)
+        for x in xs
+            μ[floor(Int, x * 2^n) + 1] += 1
+        end
+        μ = filter(&gt;(0), μ) ./ length(xs)
+        q == 1 ? sum(μ .* log.(μ)) : log(sum(μ .^ q))
+    end
+    lδ = -niveles .* log(2)
+    q == 1 ? pendiente(lδ, lz) : pendiente(lδ, lz) / (q - 1)
+end
+
+Dq_teórica(q, p) = q == 1 ? -(p * log2(p) + (1 - p) * log2(1 - p)) : log2(p^q + (1 - p)^q) / (1 - q)
+
+xs = juego(10^7, 0.3)
+for q in (-4, -2, 0, 1, 2, 4, 8)
+    println("q = $q: ", round(Dq(xs, q), digits = 3), "  teórica ", round(Dq_teórica(q, 0.3), digits = 3))
+end
+# q = -4: 1.415  teórica 1.399
+# q = -2: 1.254  teórica 1.239
+# q = 0: 1.0  teórica 1.0
+# q = 1: 0.881  teórica 0.881
+# q = 2: 0.786  teórica 0.786
+# q = 4: 0.671  teórica 0.67
+# q = 8: 0.589  teórica 0.588</code></pre>
+
+<figure><img src="figura-2.png" alt="Dimensiones generalizadas en función de q: la curva de la fórmula baja de 1,5 a 0,6 entre q igual a −6 y 6, y las estimaciones caen sobre ella, un poco por encima para q negativo" loading="lazy"></figure>
+
+<p>Para \(q \ge 0\) la estimación coincide con la fórmula hasta la tercera cifra. Para \(q\) negativo se aparta un poco hacia arriba, y la razón está en la lupa: con \(q = -4\) pesan los intervalos de masa mínima, como el \([0, 2^{-14}]\), cuya masa es \(0{,}3^{14} \approx 5 \cdot 10^{-8}\). Con diez millones de puntos, a ese intervalo le toca en promedio la mitad de un punto, así que su masa se estima muy mal, o directamente no aparece. Las dimensiones con \(q\) negativo son las que más datos necesitan.</p>
+
+<p>Las dimensiones \(D_q\) se pueden reorganizar en otra función, el <i>espectro multifractal</i> \(f(\alpha)\), que dice qué dimensión tiene el conjunto de los puntos donde la masa de un intervalo de largo \(\delta\) se comporta como \(\delta^\alpha\). Para la cascada, \(\alpha\) va de 0,515 a 1,737, y el máximo de \(f\) es 1, la dimensión del soporte. Pero eso queda para otra entrada.</p>

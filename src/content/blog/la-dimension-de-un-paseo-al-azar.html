@@ -1,0 +1,82 @@
+---
+title: "La dimensión de un paseo al azar"
+description: "El gráfico del movimiento browniano tiene dimensión 3/2, y el de un movimiento browniano fraccionario, 2 − H. Simulamos en Julia, estimamos el exponente de Hurst con el variograma y contamos los ceros."
+pubDate: 2017-07-26
+tags: ["Fractales", "Estadística", "Julia"]
+---
+<p>Harold Edwin Hurst fue un hidrólogo inglés que pasó buena parte de su vida en Egipto, estudiando el Nilo para decidir qué tan grandes tenían que ser las represas de Asuán. Al analizar los registros de crecidas, que en el caso del Nilo se remontan a varios siglos, se encontró con algo inesperado: los años de crecidas grandes tendían a venir seguidos de más años de crecidas grandes, y los secos, de más años secos. Midió esa persistencia con un exponente que hoy lleva su nombre, \(H\), y que para series sin memoria vale \(\tfrac12\). En el Nilo, y en muchas otras series naturales, le dio cerca de 0,7.</p>
+
+<p>En 1968, Benoit Mandelbrot y John Van Ness definieron un modelo para ese comportamiento, el <i>movimiento browniano fraccionario</i>. En esta entrada lo vamos a simular, vamos a estimar \(H\) a partir de los datos y vamos a ver que \(H\) determina la dimensión fractal del gráfico.</p>
+
+<h2 id="incrementos-con-memoria">Incrementos con memoria</h2>
+
+<p>Un movimiento browniano fraccionario de exponente \(H \in (0, 1)\) es un proceso gaussiano \(B_H(t)\), con \(B_H(0) = 0\), media cero y</p>
+
+\[ \operatorname{E}\left[(B_H(t) - B_H(s))^2\right] = |t - s|^{2H}. \]
+
+<p>De ahí sale la covarianza, \(\operatorname{Cov}(B_H(t), B_H(s)) = \tfrac12\left(t^{2H} + s^{2H} - |t-s|^{2H}\right)\). Con \(H = \tfrac12\) es el browniano común, cuyos incrementos son independientes. Con \(H \neq \tfrac12\), los incrementos están correlacionados. Por ejemplo, la correlación entre dos incrementos consecutivos de igual largo es \(2^{2H-1} - 1\): con \(H = 0{,}7\) vale 0,32 (a una subida le suele seguir otra subida) y con \(H = 0{,}3\) vale \(-0{,}24\) (a una subida le suele seguir una bajada).</p>
+
+<p>Para simular \(B_H\) en \(n\) instantes alcanza con armar la matriz de covarianzas, calcular su factorización de Cholesky \(\Sigma = LL^\top\) y multiplicar \(L\) por un vector de normales independientes. No es el método más rápido (hay métodos basados en la transformada de Fourier que lo son mucho más), pero con 4096 instantes funciona sin problemas.</p>
+
+<pre><code class="language-julia">using LinearAlgebra, Random, Statistics
+pendiente(x, y) = cov(x, y) / var(x)
+
+# Factor de Cholesky de la covarianza del movimiento browniano fraccionario en n pasos de [0, 1]
+function factor(n, H)
+    t = (1:n) ./ n
+    Σ = [(s^(2H) + u^(2H) - abs(s - u)^(2H)) / 2 for s in t, u in t]
+    cholesky(Symmetric(Σ)).L
+end
+camino(L, rng) = [0; L * randn(rng, size(L, 1))]</code></pre>
+
+<figure><img src="figura-1.png" alt="Tres caminos de movimiento browniano fraccionario con H igual a 0,3, 0,5 y 0,7: el primero es muy áspero y el último es mucho más suave" loading="lazy"></figure>
+
+<h2 id="dos-menos-h">Dos menos H</h2>
+
+<p>La figura muestra que el exponente controla la aspereza del camino. Podemos convertir esa impresión en un número. En un intervalo de ancho \(\delta\), el camino sube y baja una cantidad del orden de \(\delta^H\), porque esa es la desviación estándar de sus incrementos. Si cubrimos el gráfico con cuadrados de lado \(\delta\), en cada una de las \(1/\delta\) columnas hacen falta unos \(\delta^H / \delta\) cuadrados, y en total</p>
+
+\[ N(\delta) \approx \frac1\delta \cdot \frac{\delta^H}{\delta} = \delta^{-(2 - H)}. \]
+
+<p>La dimensión del gráfico es \(D = 2 - H\): 1,5 para el browniano común, y más cerca de 2 cuanto más chico es \(H\). Este cálculo es solo una heurística, pero el resultado es un teorema: con probabilidad 1, tanto la dimensión de cajas como la de Hausdorff del gráfico valen \(2 - H\).</p>
+
+<p>Esto nos da también una forma de estimar \(H\). El <i>variograma</i>, el promedio de los cuadrados de los incrementos a distancia \(k\), es proporcional a \(k^{2H}\), así que la pendiente de su logaritmo contra \(\log k\) es \(2H\).</p>
+
+<pre><code class="language-julia">variograma(B, k) = mean((B[k+1:end] .- B[1:end-k]) .^ 2)
+
+rng = Xoshiro(1951)
+ks = [1, 2, 4, 8, 16, 32, 64]
+for H in (0.3, 0.5, 0.7)
+    L = factor(4096, H)
+    caminos = [camino(L, rng) for _ in 1:200]
+    v = [mean(variograma(B, k) for B in caminos) for k in ks]
+    Ĥ = pendiente(log.(ks), log.(v)) / 2
+    println("H = $H: Ĥ = ", round(Ĥ, digits = 3), ", dimensión del gráfico ≈ ", round(2 - Ĥ, digits = 3))
+end
+# H = 0.3: Ĥ = 0.299, dimensión del gráfico ≈ 1.701
+# H = 0.5: Ĥ = 0.501, dimensión del gráfico ≈ 1.499
+# H = 0.7: Ĥ = 0.7, dimensión del gráfico ≈ 1.3</code></pre>
+
+<figure><img src="figura-2.png" alt="Variograma según la separación en escala logarítmica para los tres valores de H: tres rectas con pendientes 0,597, 1,002 y 1,399" loading="lazy"></figure>
+
+<p>Con 200 caminos de 4096 pasos, las estimaciones caen prácticamente sobre los valores verdaderos. Notemos que el variograma solo usa incrementos, así que el mismo procedimiento sirve para una serie real, en la que no sabemos si hay un movimiento browniano fraccionario detrás. Lo que sí hay que tener presente es que, si la serie no es autosemejante, la pendiente cambia según el rango de \(k\) que se elija, y entonces no hay un único \(H\) para estimar.</p>
+
+<h2 id="los-ceros">Los ceros</h2>
+
+<p>Hay otro fractal escondido en el paseo: el conjunto de instantes en que el camino vale cero. Como \(B_H(0) = 0\) y el camino es muy irregular, cerca de cada cero hay infinitos ceros más, amontonados como los puntos de un conjunto de Cantor. Su dimensión es \(1 - H\); para el browniano común, \(\tfrac12\).</p>
+
+<p>Para el browniano común podemos comprobarlo con un paseo al azar de muchos pasos, que se simula con una suma acumulada de normales. Partimos el tiempo en bloques de \(k\) pasos, contamos cuántos bloques contienen un cambio de signo y miramos cómo cambia esa cantidad con \(k\).</p>
+
+<pre><code class="language-julia"># Cuántos bloques de k pasos contienen un cero (un cambio de signo)
+function bloques_con_ceros(B, k)
+    count(1:k:length(B)-k) do i
+        minimum(@view B[i:i+k]) ≤ 0 ≤ maximum(@view B[i:i+k])
+    end
+end
+
+rng = Xoshiro(1951)
+ks = 2 .^ (4:12)
+caminos = [cumsum([0; randn(rng, 2^20)]) for _ in 1:100]
+z = [mean(bloques_con_ceros(B, k) for B in caminos) for k in ks]
+pendiente(-log.(ks), log.(z))       # 0.4724…</code></pre>
+
+<p>La estimación da 0,47, un poco por debajo de \(\tfrac12\). Si en lugar de una sola regresión calculamos la pendiente entre cada par de valores consecutivos de \(k\), se ve que crece de 0,42 a 0,51 a medida que los bloques se agrandan: con bloques chicos, el paseo discreto todavía no se parece lo suficiente a un browniano. El paseo solo registra un cero cuando cambia de signo entre un paso y el siguiente; un browniano que pasara por esos mismos valores tendría, además, ceros escondidos entre los pasos, y por eso con bloques chicos se cuentan menos bloques con ceros de los que corresponderían.</p>
