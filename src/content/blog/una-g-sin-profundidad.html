@@ -1,0 +1,92 @@
+---
+title: "Una g sin profundidad"
+description: "Typst también compone con rectángulos, pero los mide de otra manera: por defecto, una letra va de la línea base a la altura de las mayúsculas, y no hay pegamento que se estire. Cómo mide Typst, cómo reparte el espacio y cómo se mueven las cosas, comparado con las cajas de TeX."
+pubDate: 2026-08-11
+tags: ["Typst", "TeX", "LaTeX"]
+---
+<p>En una serie anterior vimos que TeX compone con <a href="../ancho-alto-y-profundidad/">cajas y pegamento</a>, que esas cajas <a href="../la-e-que-se-cae/">se pueden mover</a> y que, con LuaTeX, se pueden <a href="../las-cajas-por-dentro/">recorrer por dentro</a>. Como casi todo lo que escribo lo escribo en Typst, en esta serie vamos a hacer el mismo recorrido con Typst, siempre comparando con TeX. Empezamos por lo más básico: cómo mide Typst una letra y cómo reparte el espacio entre las cosas.</p>
+
+<p>Para que la comparación sea justa, en lugar de Libertinus Serif, que es la fuente por defecto de Typst, vamos a usar New Computer Modern, que viene incluida con Typst y desciende de Latin Modern, la fuente por defecto de LaTeX. Como vamos a ver, sus letras miden lo mismo a lo ancho.</p>
+
+<h2>De un archivo a una página</h2>
+
+<p>TeX compone a medida que lee. Los tokens que salen de la expansión de macros se convierten en nodos, los nodos se juntan en cajas y, cada vez que se completa una página, TeX la escribe en el PDF y la olvida. Typst trabaja por etapas, y cada una está en su propio módulo del código fuente. Primero evalúa el archivo entero y obtiene un valor de tipo <code>content</code>: un árbol de elementos (títulos, párrafos, negritas, figuras) con sus campos. Después aplica las reglas <code>show</code> a ese árbol, un paso que en el código se llama <em>realización</em>. Recién entonces compone (<em>layout</em>) y, al final, exporta el resultado a PDF, PNG, SVG o, de forma experimental, HTML.</p>
+
+<p>El resultado de componer es un <em>frame</em>, que podemos llamar marco. Un marco tiene un tamaño (ancho y alto), una línea base opcional, medida desde arriba, y una lista de elementos, cada uno ubicado en un punto: tramos de texto ya convertidos en glifos, formas, imágenes, enlaces y otros marcos. Comparado con una caja de TeX, hay dos diferencias. La primera es que el marco tiene alto, pero no profundidad: si tiene línea base, lo que queda por debajo se deduce restando. La segunda es que adentro no hay pegamento. En TeX, una línea terminada sigue teniendo nodos de pegamento que recuerdan cuánto se estiraron; en un marco de Typst, el espacio entre dos palabras ya es solo una distancia entre glifos.</p>
+
+<h2>Ancho y alto</h2>
+
+<p>Para medir algo, Typst tiene la función <code>measure</code>, que devuelve el ancho y el alto del marco que resultaría de componer un contenido. Como el resultado depende del estilo (la fuente, el tamaño), hay que llamarla dentro de un bloque <code>context</code>:</p>
+
+<pre><code class="language-typst">#set text(font: "New Computer Modern", size: 10pt)
+#context measure[g]   // ancho 5pt, alto 6.83pt</code></pre>
+
+<p>Pongamos estas medidas al lado de las que obtuvimos con LaTeX en la <a href="../ancho-alto-y-profundidad/">primera entrada de la otra serie</a>, con Latin Modern a 10 puntos:</p>
+
+<table>
+<thead><tr><th></th><th>TeX: ancho / alto / profundidad</th><th>Typst: ancho / alto</th></tr></thead>
+<tbody>
+<tr><td>g</td><td>5 pt / 4,53 pt / 2,06 pt</td><td>5 pt / 6,83 pt</td></tr>
+<tr><td>A</td><td>7,5 pt / 7,16 pt / 0 pt</td><td>7,5 pt / 6,83 pt</td></tr>
+<tr><td>Ag</td><td>12,5 pt / 7,16 pt / 2,06 pt</td><td>12,5 pt / 6,83 pt</td></tr>
+<tr><td>palabra palabra</td><td>68,97 pt / 6,94 pt / 1,94 pt</td><td>68,97 pt / 6,83 pt</td></tr>
+</tbody>
+</table>
+
+<p>Los anchos coinciden hasta el centésimo de punto, incluido el espacio entre palabras (3,33 pt en las dos). Los altos, en cambio, no se parecen en nada: para Typst, todas las letras miden 6,83 pt de alto y ninguna baja de la línea base.</p>
+
+<p>Esto se debe a dos propiedades del texto, <code>top-edge</code> y <code>bottom-edge</code>, que indican dónde empieza y dónde termina el rectángulo que ocupa una letra a la hora de componer. Por defecto, <code>top-edge</code> es <code>"cap-height"</code>, la altura de las mayúsculas según la fuente, y <code>bottom-edge</code> es <code>"baseline"</code>, la línea base. Con <code>"bounds"</code> en las dos, cada letra mide lo que mide su dibujo, como en TeX:</p>
+
+<pre><code class="language-typst">#context measure(text(top-edge: "bounds", bottom-edge: "bounds")[g])
+// ancho 5pt, alto 6.59pt</code></pre>
+
+<p>Los 6,59 pt son exactamente los 4,53 pt de alto más los 2,06 pt de profundidad que daba TeX para la misma letra. Con <code>bounds</code>, la «A» mide 7,16 pt, también como en TeX.</p>
+
+<figure><img src="figura-1.png" alt="La palabra Tipográfica y una g aparte, dos veces, en letra grande y con la caja de cada letra en azul sobre la línea base en naranja. Arriba, con los valores por defecto de Typst, todas las cajas tienen la misma altura y ninguna baja de la línea base, aunque la p y la g se salen por debajo. Abajo, con bounds, cada caja se ajusta al dibujo de su letra" loading="lazy"></figure>
+
+<h2>La distancia entre líneas</h2>
+
+<p>Que todas las letras tengan el mismo alto tiene sentido cuando se mira cómo se apilan las líneas. En TeX, la distancia entre las líneas base de dos líneas consecutivas es fija, <code>\baselineskip</code> (12 pt en un documento de LaTeX a 10 puntos), salvo que las cajas queden más cerca que <code>\lineskiplimit</code>; en ese caso, TeX las separa con <code>\lineskip</code>. Typst mide otra cosa: <code>par.leading</code>, que por defecto vale 0,65 em, es la distancia entre el borde inferior de una línea y el borde superior de la siguiente. Con los bordes por defecto, eso es lo mismo que decir que entre dos líneas base hay 0,65 em más la altura de las mayúsculas, sin importar qué letras haya en cada línea:</p>
+
+<pre><code class="language-typst">#context measure(block(width: 100pt)[A \ g])   // alto 20.16pt
+#context measure(block(width: 100pt)[g \ A])   // alto 20.16pt</code></pre>
+
+<p>Los 20,16 pt son 6,83 + 6,5 + 6,83: dos líneas de 6,83 pt y el interlineado entre ellas. Las líneas base quedan a 13,33 pt. Si los bordes fueran los del dibujo, la distancia entre líneas cambiaría según hubiera o no una «g» arriba o una «Á» abajo. Con una fórmula en estilo destacado dentro de la línea, en cambio, el borde superior de esa línea sube, y las líneas se separan: con una sumatoria, el bloque pasa a medir 29,78 pt. En TeX pasa lo mismo, por el mecanismo de <code>\lineskip</code>.</p>
+
+<h2>Espacio sin pegamento</h2>
+
+<p>En Typst, el espacio horizontal se pone con <code>h</code>. Una longitud fija, como <code>h(10pt)</code>, no se estira ni se encoge: es un <code>\kern</code>, por decirlo en términos de TeX. Los únicos espacios que cambian de tamaño son los que hay entre palabras, y solo cuando el párrafo está justificado. Cuánto pueden cambiar lo dice <code>par.justification-limits</code>: por defecto, un espacio puede crecer hasta el 150 % de su ancho natural y achicarse hasta dos tercios. Con New Computer Modern a 10 puntos, eso da un espacio de 3,33 pt que puede estirarse 1,67 pt y encogerse 1,11 pt, los mismos números que Latin Modern le da al espacio de TeX.</p>
+
+<p>Lo que en TeX es pegamento infinito, en Typst es una fracción. <code>h(1fr)</code> ocupa todo el espacio que sobra en la línea, y si hay varias fracciones, se lo reparten en proporción:</p>
+
+<pre><code class="language-typst">#box[A#h(10pt)B#h(10pt)C]
+#box(width: 8cm)[A#h(1fr)B#h(2fr)C]
+#box(width: 8cm)[A#h(1fr)B#h(1fr)C]
+#box(width: 8cm)[A#h(10pt)B#h(1fr)C]</code></pre>
+
+<figure><img src="figura-2.png" alt="Cuatro cajas con las letras A, B y C. La primera, con su ancho natural y dos espacios fijos. En la segunda, de 8 cm, el espacio entre B y C es el doble que entre A y B. En la tercera, los dos espacios son iguales. En la cuarta, A y B quedan separadas por el espacio fijo y todo lo que sobra va entre B y C" loading="lazy"></figure>
+
+<p>Para la figura, en lugar de <code>h</code> usamos cajas con una línea punteada adentro (<code>box(width: 1fr, ...)</code>), porque una caja también puede tener un ancho fraccionario. Gris es el espacio fijo y azul, el fraccionario.</p>
+
+<p>La comparación con TeX tiene algunos matices. En TeX hay varios órdenes de infinito (<code>\hfil</code>, <code>\hfill</code>, <code>\hfilll</code>), y uno de orden mayor se lleva todo el estiramiento; en Typst hay un solo orden. Tampoco hay un equivalente de <code>\hskip 10pt plus 1pt</code>, un espacio con un largo natural y una elasticidad finita: o es fijo, o es una fracción, o es un espacio entre palabras. Y si una línea de un párrafo justificado tiene una fracción, Typst no la justifica: los espacios entre palabras quedan con su ancho natural y la fracción se lleva todo lo que sobra, igual que hace TeX cuando en una línea hay pegamento infinito.</p>
+
+<h2>La E, otra vez</h2>
+
+<p>En la <a href="../la-e-que-se-cae/">entrada sobre posicionamiento</a> vimos que el logo de TeX se arma con dos kerns negativos y una E bajada medio ex. El primer intento de copiarlo en Typst falla de una manera curiosa:</p>
+
+<pre><code class="language-typst">#box(move(dy: 0.5ex)[E])</code></pre>
+
+<pre><code class="language-text">error: invalid floating point number: `0.5e`</code></pre>
+
+<p>Typst no tiene la unidad ex; sus unidades de longitud son el punto, el milímetro, el centímetro, la pulgada y el em. Al leer <code>0.5ex</code>, el analizador toma <code>0.5e</code> como el comienzo de un número en notación científica y se queja de que está incompleto. Ahora bien, el ex es la altura de la «x», y eso se puede medir con <code>top-edge: "x-height"</code>. Da 4,31 pt, igual que en TeX. Con eso, el logo queda así:</p>
+
+<pre><code class="language-typst">#let TeX = context {
+  let ex = measure(text(top-edge: "x-height", "x")).height
+  [T#h(-0.1667em)#box(baseline: 0.5 * ex)[E]#h(-0.125em)X]
+}</code></pre>
+
+<p><code>box(baseline: ...)</code> corre la línea base de la caja hacia arriba, así que la caja baja; es lo que hace <code>\lower</code> en TeX. El logo mide 18,61 pt de ancho, como el de LaTeX, y la línea que lo contiene pasa a medir 8,99 pt de alto: los 6,83 pt de las mayúsculas más los 2,16 pt que baja la E. En LaTeX, la caja de <code>\TeX</code> tiene 6,83 pt de alto y 2,16 pt de profundidad, que suman lo mismo. El marco de Typst también sabe dónde está su línea base, pero <code>measure</code> solo informa el total.</p>
+
+<p>Typst tiene otras dos formas de correr algo de lugar. <code>move</code> lo dibuja desplazado, pero la composición lo sigue viendo en su lugar original: si en el logo usamos <code>move(dy: ...)</code> en lugar de <code>box(baseline: ...)</code>, el resultado se ve igual, pero la línea sigue midiendo 6,83 pt y la E puede pisar la línea de abajo. Es lo que en LaTeX se consigue con los argumentos opcionales de <code>\raisebox</code>, que permiten declarar el alto y la profundidad que la caja va a decir que tiene. <code>place</code>, por su parte, ubica su contenido sin ocupar lugar: <code>A#box(place[XYZ])B</code> mide 14,58 pt, igual que «AB», y la XYZ queda encima de la B, como con un <code>\rlap</code>.</p>
+
+<p>En TeX, la profundidad y el pegamento son las dos piezas con las que se decide dónde cortar un párrafo. En la próxima entrada vamos a ver cómo lo hace Typst, que no tiene ninguna de las dos.</p>

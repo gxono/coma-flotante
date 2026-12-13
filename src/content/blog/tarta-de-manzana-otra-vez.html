@@ -1,0 +1,102 @@
+---
+title: "Tarta de manzana, otra vez"
+description: "El experimento de las macros de TeX, repetido en Typst: los valores se fijan al definirlos, el contenido es un árbol de elementos y no una lista de tokens, y lo que depende del lugar se resuelve con context. Reglas set y show frente a redefinir macros."
+pubDate: 2026-10-20
+tags: ["Typst", "TeX", "LaTeX"]
+---
+<p>En la entrada sobre <a href="../tarta-de-manzana-o-de-pera/">las macros de TeX</a> empezamos con un experimento: definíamos una fruta, dos postres que la usaban y después cambiábamos la fruta. Uno de los postres salía de pera, porque <code>\def</code> guarda los tokens sin expandirlos y <code>\fruta</code> se expande recién al usarlo. Repitamos el experimento en Typst:</p>
+
+<pre><code class="language-typst">#let fruta = "manzana"
+#let postre = [tarta de #fruta]
+#let postre-f() = [tarta de #fruta]
+#let fruta = "pera"
+
+#postre      // tarta de manzana
+#postre-f()  // tarta de manzana</code></pre>
+
+<p>Esta vez los dos postres son de manzana, aunque uno de ellos es una función que se llama después del cambio. Veamos por qué.</p>
+
+<h2>Evaluar al leer</h2>
+
+<p>Typst evalúa cada expresión en el momento en que la lee. <code>[tarta de #fruta]</code> es un bloque de contenido, y al evaluarlo, <code>#fruta</code> se reemplaza por lo que vale en ese momento. Con <code>repr</code> podemos ver qué quedó guardado en <code>postre</code>:</p>
+
+<pre><code class="language-typst">#repr(postre)   // sequence([tarta de], [ ], [manzana])</code></pre>
+
+<p>Es una secuencia de tres pedazos de texto, y en ninguno aparece el nombre <code>fruta</code>. En términos de TeX, se parece más a <code>\edef</code> que a <code>\def</code>.</p>
+
+<p>Con la función pasa algo parecido. Una función de Typst captura los valores de las variables que usa en el momento en que se define, así que <code>postre-f</code> se quedó con «manzana». Además, el segundo <code>#let fruta</code> no cambia la variable anterior: crea otra con el mismo nombre, que la tapa de ahí en adelante. Y si una función intenta modificar una variable de afuera, Typst no la deja:</p>
+
+<pre><code class="language-typst">#let cambiar() = { fruta = "pera" }
+#cambiar()</code></pre>
+
+<pre><code class="language-text">error: variables from outside the function are read-only and cannot be modified</code></pre>
+
+<p>Lo mismo pasa con el ejemplo de <code>\expandafter</code>. En TeX hacía falta expandir la lista antes de que la macro leyera sus parámetros. En Typst, los argumentos de una función se evalúan siempre antes de llamarla, y una lista es un valor con sus propios métodos:</p>
+
+<pre><code class="language-typst">#let lista = ("a", "b", "c")
+#lista.first()                 // a
+#"a,b,c".split(",").first()    // a</code></pre>
+
+<h2>Contenido, no tokens</h2>
+
+<p>La otra diferencia está en qué es lo que se guarda. En TeX, una macro guarda tokens, y cuando <code>\section</code> termina de expandirse, lo que queda son cambios de fuente, pegamento, penalizaciones, cajas y una escritura en el archivo <code>.toc</code>; la caja del título no sabe que es un título. En Typst, un bloque de contenido es un árbol de elementos, y cada elemento conserva su tipo y sus campos hasta que se compone:</p>
+
+<pre><code class="language-typst">#repr([Hola *mundo*])
+// sequence([Hola], [ ], strong(body: [mundo]))
+
+#repr(heading(level: 2)[Título])
+// heading(level: 2, body: [Título])</code></pre>
+
+<p>Por eso en Typst no existe el problema de los comandos frágiles que vimos con <code>\protect</code>. El índice busca los títulos entre los elementos del documento y los usa tal cual, sin escribirlos en un archivo auxiliar. También por eso Typst puede exportar a HTML (por ahora, de forma experimental, con <code>--features html</code>): un <code>strong</code> sigue siendo un <code>strong</code> cuando llega la hora de escribir la salida.</p>
+
+<pre><code class="language-typst">= Hola
+Texto con *negrita*.</code></pre>
+
+<pre><code class="language-html">&lt;h2&gt;Hola&lt;/h2&gt;&lt;p&gt;Texto con &lt;strong&gt;negrita&lt;/strong&gt;.&lt;/p&gt;</code></pre>
+
+<p>(El título de nivel 1 sale como <code>h2</code> porque Typst reserva <code>h1</code> para el título del documento.)</p>
+
+<h2>Reglas en lugar de redefiniciones</h2>
+
+<p>Para cambiar el aspecto de un título en LaTeX, hay que redefinir lo que hace <code>\section</code> por dentro, o usar un paquete que lo haga por nosotros, como <code>titlesec</code>:</p>
+
+<pre><code class="language-latex">\titleformat{\section}{\Large\bfseries\scshape}{\color{azul}\thesection.}{0.4em}{}</code></pre>
+
+<p>En Typst hay dos tipos de reglas. Una regla <code>set</code> fija el valor por defecto de un campo de un elemento, como <code>#set heading(numbering: "1.")</code>. Una regla <code>show</code> le dice a Typst qué hacer cada vez que encuentra un elemento: recibe el elemento, con todos sus campos, y devuelve otro contenido en su lugar. Este es el paso de <em>realización</em> que nombramos en <a href="../una-g-sin-profundidad/">la primera entrada de esta serie</a>.</p>
+
+<pre><code class="language-typst">#let azul = rgb("#257de0")
+#set heading(numbering: "1.")
+#show heading.where(level: 1): it =&gt; block(below: 0.8em)[
+  #text(fill: azul, size: 1.6em, counter(heading).display()) #h(0.4em)
+  #smallcaps(it.body)
+]
+#show "TeX": [T#h(-0.1667em)#box(baseline: 0.215em)[E]#h(-0.125em)X]
+#let idioma = context text.lang
+
+= Expansión y evaluación
+Este párrafo está en #idioma, y TeX se compone con la E caída.
+#[
+  #set text(lang: "de")
+  Este, en cambio, dice #idioma.
+]</code></pre>
+
+<figure><img src="figura-1.png" alt="Un título numerado, con el número 1 en azul y grande y el texto Expansión y evaluación en versalitas, seguido de un párrafo: Este párrafo está en es, y TeX, con la E bajada, se compone con la E caída. Este, en cambio, dice de" loading="lazy"></figure>
+
+<p>La segunda regla <code>show</code> se aplica a un texto: cada vez que aparece «TeX», Typst pone el logo de la <a href="../una-g-sin-profundidad/">primera entrada</a> (acá, con la medida del ex escrita a mano). En LaTeX, buscar y reemplazar en el texto del documento requiere algo como los filtros de LuaTeX de la <a href="../las-cajas-por-dentro/">entrada sobre nodos</a>.</p>
+
+<p>Las reglas valen desde donde se escriben hasta el final del bloque que las contiene. En el ejemplo, el <code>#set text(lang: "de")</code> vale solo dentro de <code>#[...]</code>. En esto se parecen a las asignaciones de TeX, que son locales al grupo entre llaves en el que se hacen.</p>
+
+<h2>Lo que depende del lugar</h2>
+
+<p>Si todo se evalúa al leerlo, ¿cómo sabe <code>idioma</code> en qué idioma está cada párrafo? En el ejemplo, la misma variable dice «es» en un lugar y «de» en el otro. <code>context</code> crea un contenido que se evalúa recién al componerlo, en el lugar del documento donde termina. Ahí puede consultar el estilo que rige en ese punto (<code>text.lang</code>), el valor de un contador o la posición de otro elemento.</p>
+
+<p>Con <code>context</code> y un <code>state</code>, que es un valor que cambia a lo largo del documento, podemos reproducir la tarta de pera:</p>
+
+<pre><code class="language-typst">#let fruta = state("fruta", "manzana")
+#let postre = context [tarta de #fruta.get()]
+
+#postre                  // tarta de manzana
+#fruta.update("pera")
+#postre                  // tarta de pera</code></pre>
+
+<p>El mismo <code>postre</code> da dos resultados, porque cada uno consulta la fruta en el lugar donde quedó. Es lo más cercano en Typst a una macro de TeX que se expande al usarse, aunque «el lugar donde quedó» puede depender de cosas que todavía no se saben, como en qué página va a caer. Cómo resuelve Typst eso, y cómo lo resuelve LaTeX, lo vamos a ver en la próxima entrada.</p>

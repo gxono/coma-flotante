@@ -1,0 +1,136 @@
+---
+title: "Cinco intentos"
+description: "Para escribir «ver la página 4», el programa tiene que saber dónde va a caer algo que todavía no compuso. LaTeX lo resuelve con el archivo .aux y varias compilaciones; Typst, componiendo el documento varias veces dentro de una misma compilación. Y los dos se rinden ante un documento que no se decide."
+pubDate: 2026-11-17
+tags: ["Typst", "TeX", "LaTeX"]
+---
+<p>Quien haya escrito un documento con LaTeX conoce los signos de pregunta: después de agregar un <code>\ref</code>, la primera compilación escribe «??» y avisa que hay que compilar de nuevo. En Typst, en cambio, una referencia sale bien con un solo <code>typst compile</code>. En la <a href="../tarta-de-manzana-otra-vez/">entrada anterior</a> vimos que <code>context</code> permite consultar cosas que dependen del lugar donde termina un contenido, como la página. En esta vamos a ver cómo hacen los dos programas para saber, mientras componen, algo que todavía no compusieron.</p>
+
+<h2>Un documento con referencias</h2>
+
+<p>Usemos un documento chico, en tamaño A6, con un índice, tres secciones y referencias hacia adelante y hacia atrás. En LaTeX:</p>
+
+<pre><code class="language-latex">\documentclass{article}
+\usepackage[spanish]{babel}
+\usepackage[a6paper]{geometry}
+\usepackage{lipsum}
+\begin{document}
+\tableofcontents
+\section{Introducción}\label{intro}
+Como veremos en la sección~\ref{final}, en la página~\pageref{final}, \dots
+\lipsum[1-2]
+\section{Desarrollo}
+\lipsum[3-5]
+\section{Conclusión}\label{final}
+Volvemos a la sección~\ref{intro}.
+\end{document}</code></pre>
+
+<p>Y en Typst:</p>
+
+<pre><code class="language-typst">#set page(paper: "a6")
+#set heading(numbering: "1.")
+#set text(lang: "es")
+#outline()
+= Introducción &lt;intro&gt;
+Como veremos en la @final, en la página #context counter(page).at(&lt;final&gt;).first(), ...
+#lorem(150)
+= Desarrollo
+#lorem(200)
+= Conclusión &lt;final&gt;
+Volvemos a la @intro.</code></pre>
+
+<h2>Cómo lo hace LaTeX</h2>
+
+<p>En LaTeX, el número de página de una etiqueta se conoce recién cuando la página está terminada y se escribe en el PDF, porque hasta ese momento TeX no sabe si el texto va a entrar o va a pasar a la página siguiente. Por eso <code>\label</code> no define nada: deja anotado que, al terminar la página, hay que escribir en el archivo <code>.aux</code> una línea como esta:</p>
+
+<pre><code class="language-tex">\newlabel{final}{{3}{4}{}{section.3}{}}</code></pre>
+
+<p>El primer número es el de la sección y el segundo, el de la página. Al comenzar la compilación siguiente, LaTeX lee el <code>.aux</code>, y cada <code>\newlabel</code> define una macro con un nombre armado con <code>\csname</code>, como vimos en <a href="../tarta-de-manzana-o-de-pera/">la entrada sobre las macros</a>. Recién entonces <code>\ref{final}</code> tiene algo que escribir. El índice funciona igual, con el archivo <code>.toc</code>.</p>
+
+<p>Al terminar la primera compilación, el registro dice:</p>
+
+<pre><code class="language-tex">LaTeX Warning: Reference `final' on page 1 undefined on input line 8.
+LaTeX Warning: Reference `intro' on page 4 undefined on input line 13.
+LaTeX Warning: There were undefined references.
+LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.</code></pre>
+
+<p>El último aviso aparece porque LaTeX compara las etiquetas que leyó del <code>.aux</code> al empezar con las que escribió al terminar. En la segunda compilación coinciden, y los avisos desaparecen. LaTeX solo compara las etiquetas: si el índice cambió de tamaño y corrió las páginas, no avisa. Para no tener que llevar la cuenta, herramientas como <code>latexmk</code> vuelven a compilar mientras cambie alguno de los archivos auxiliares que lee el documento, hasta un máximo que por defecto es de cinco veces (la variable <code>$max_repeat</code>).</p>
+
+<h2>Cómo lo hace Typst</h2>
+
+<p>Typst hace lo mismo, pero dentro de una sola compilación y sin archivos intermedios. Este es el ciclo principal, en el archivo <code>lib.rs</code> del compilador (resumido):</p>
+
+<pre><code class="language-rust">// Relayout until all introspections stabilize.
+// If that doesn't happen within five attempts, we give up.
+loop {
+    // ...
+    document = T::create(&amp;mut engine, &amp;content, styles)?;
+
+    if constraint.validate(document.introspector()) {
+        break;
+    }
+    if history.is_full() {
+        // ... avisos de que el documento no converge
+        break;
+    }
+    history.push(document);
+}</code></pre>
+
+<p>Como vimos en <a href="../una-g-sin-profundidad/">la primera entrada de esta serie</a>, Typst primero evalúa el archivo y obtiene un árbol de contenido, y después lo compone. Esa segunda parte es la que se repite. Cada vez que termina de componer, Typst tiene un <em>introspector</em>: un registro de dónde quedó cada elemento, en qué página y con qué valor de cada contador. En la composición siguiente, las referencias, el índice y los bloques <code>context</code> consultan el introspector de la anterior, que cumple el papel del <code>.aux</code>. Mientras tanto, Typst anota qué preguntas se hicieron y qué respuestas obtuvieron. Al terminar, vuelve a hacer las mismas preguntas sobre el documento recién compuesto, y si las respuestas coinciden, se detiene. Si no, compone otra vez, hasta un máximo de cinco (la constante <code>MAX_ITERS</code>).</p>
+
+<p>Con la opción <code>--timings</code>, <code>typst compile</code> escribe un archivo con la duración de cada etapa, y ahí se puede ver cuántas veces compuso. Nuestro documento necesitó tres composiciones. En la primera, Typst no sabía nada: el índice estaba vacío y las referencias, sin resolver. En la segunda usó lo que salió de la primera, pero el índice ya tenía sus tres líneas, así que el texto se corrió y las páginas ya no eran las mismas. La tercera usó lo que salió de la segunda, y ahí las respuestas coincidieron. Un documento sin referencias, sin índice y sin <code>context</code> no le hace ninguna pregunta al introspector, y se compone una sola vez.</p>
+
+<p>Aun así, componer tres veces no lleva el triple de tiempo, porque Typst guarda los resultados de buena parte de su trabajo (con <code>comemo</code>, una biblioteca de los mismos autores) junto con los datos de los que dependieron, y en la composición siguiente solo rehace lo que depende de algo que cambió.</p>
+
+<h2>Un documento que no se decide</h2>
+
+<p>Ahora bien, ¿qué pasa si la respuesta nunca se estabiliza? Armemos un documento en el que un párrafo aparece solo si una etiqueta está en la primera página, y que sea lo bastante largo como para empujar a la etiqueta a la segunda. En LaTeX, con el paquete <code>refcount</code>, que permite usar el número de página de una etiqueta en una comparación:</p>
+
+<pre><code class="language-latex">\lipsum[1][1-4]
+
+\ifnum\getpagerefnumber{aca}=1
+  Esta línea aparece solo si la etiqueta está en la primera página. \lipsum[2][1-3]
+\fi
+
+Etiqueta:\label{aca}</code></pre>
+
+<p>En la primera compilación, la etiqueta no existe y <code>\getpagerefnumber</code> da 0, así que el párrafo no aparece y la etiqueta cae en la página 1. En la segunda, la etiqueta está en la página 1, el párrafo aparece y la empuja a la 2. En la tercera vuelve a la 1, y así. Compilamos seis veces, y esto es lo que quedó en el <code>.aux</code> después de cada una:</p>
+
+<pre><code class="language-text">corrida 1: \newlabel{aca}{{}{1}{}{}{}}
+corrida 2: \newlabel{aca}{{}{2}{}{}{}}
+corrida 3: \newlabel{aca}{{}{1}{}{}{}}
+corrida 4: \newlabel{aca}{{}{2}{}{}{}}
+corrida 5: \newlabel{aca}{{}{1}{}{}{}}
+corrida 6: \newlabel{aca}{{}{2}{}{}{}}</code></pre>
+
+<p>Cada una termina con «Label(s) may have changed», y LaTeX nunca deja de pedir otra compilación. <code>latexmk</code> compila cinco veces y se detiene con el mensaje «Maximum runs of lualatex reached without getting stable files». En Typst, el mismo documento:</p>
+
+<pre><code class="language-typst">#lorem(40)
+
+#context {
+  let p = counter(page).at(&lt;aca&gt;).first()
+  if p == 1 [Esta línea aparece solo si la etiqueta está en la primera página. #lorem(30)]
+}
+Etiqueta: &lt;aca&gt;</code></pre>
+
+<p>Typst compone cinco veces, se rinde y avisa, mostrando los valores que fue obteniendo:</p>
+
+<pre><code class="language-text">warning: document did not converge within five attempts
+ = hint: see 1 additional warning for more details
+ = hint: see https://typst.app/help/convergence for help
+
+warning: value of the page counter did not converge
+  ┌─ osc.typ:6:10
+  │
+6 │   let p = counter(page).at(&lt;aca&gt;).first()
+  │           ^^^^^^^^^^^^^^^^^^^^^^^
+  │
+  = hint: the following values were observed:
+    - run 1: 1
+    - run 2: 1
+    - run 3: 2
+    - run 4: 1
+    - run 5: 2
+    - final: 1</code></pre>
+
+<p>Los valores no son exactamente los de LaTeX, porque los dos programas arrancan con datos distintos, pero también oscilan entre la página 1 y la 2. Ningún programa puede resolver un documento así, porque no tiene solución: si la etiqueta está en la página 1, tiene que estar en la 2, y al revés. En LaTeX, el aviso es el mismo que en cualquier documento con referencias recién agregadas, y pide compilar de nuevo. En Typst, el aviso dice que el documento no converge y señala la línea que hace la pregunta.</p>
