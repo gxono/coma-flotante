@@ -1,0 +1,155 @@
+---
+title: "Un parcial, dos PDF"
+description: "Cómo una opción de clase decide si un parcial de LaTeX sale con sus soluciones o sin ellas: opciones con clave y valor, un entorno que se define de dos maneras, el cuerpo leído como argumento y descartado, y la forma de compilar las dos versiones sin tocar el archivo."
+pubDate: 2024-02-16
+tags: ["LaTeX", "TeX"]
+---
+<p>Cada evaluación de Cálculo para Ciencias Económicas termina en dos PDF: el que se imprime para los estudiantes y la resolución, que usamos para corregir. Si cada uno vive en su propio archivo, cualquier cambio en un enunciado (un número, una coma, un inciso que se agrega a último momento) hay que hacerlo dos veces, y tarde o temprano alguna de las dos copias se queda atrás. En las evaluaciones que escribimos en LaTeX, la solución de cada inciso va en el mismo archivo, debajo de su enunciado, y una opción de la clase decide si se ve o no. En esta entrada vamos a ver cómo está hecho.</p>
+
+<p>Un parcial se escribe así:</p>
+
+<pre><code class="language-latex">\documentclass[parcial = 2, tema = 1]{STY/evaluacion}
+
+\fecha{20/10/2023}
+\tiempomaximo{2~horas}
+
+\begin{document}
+
+\begin{tarea}[20]
+    El costo total diario, en pesos, de una fábrica de alfajores es
+    \(C(q) = 0.02q^2 + 15q + 4000\), donde \(q\) es la cantidad de docenas
+    producidas por día.
+    \begin{enumerate}
+        \item Determine la función de costo marginal.
+
+            \begin{solucion}
+                Derivamos la función de costo total:
+                \begin{equation}
+                    \odv{C}{q} = 0.04q + 15
+                \end{equation}
+            \end{solucion}
+
+        \item Calcule e interprete el costo marginal cuando \(q = 500\).
+            % ...
+    \end{enumerate}
+\end{tarea}
+
+\end{document}</code></pre>
+
+<p>Así compilado, el PDF sale con el encabezado institucional, el recuadro de advertencias y los enunciados, y sin ninguna solución. Si a la clase le agregamos la opción <code>resolucion</code>, el mismo archivo da la resolución: cambia el encabezado, desaparecen las advertencias y cada solución aparece debajo de su inciso, con un rótulo que dice a qué tarea y a qué inciso corresponde.</p>
+
+<figure><img src="figura-1.png" alt="Dos páginas del mismo parcial, una al lado de la otra. A la izquierda, la versión para los estudiantes: logo de la facultad, recuadro de advertencias con el tiempo máximo, la tarea 1 con dos incisos y la tarea 2. A la derecha, la resolución: encabezado con el nombre de la materia, sin advertencias, y debajo de cada inciso un bloque con el rótulo SOLUCIÓN TAREA 1 INCISO 1 (o INCISO 2, o TAREA 2) en naranja, el desarrollo y una barra naranja al final. Junto a la tarea 2 aparece además un comentario en violeta: De Jona: ¿Lo pasamos al recuperatorio?" loading="lazy"></figure>
+
+<h2>Opciones con clave y valor</h2>
+
+<p>Las opciones de <code>\documentclass</code> son, en principio, palabras sueltas: <code>a4paper</code>, <code>11pt</code>, <code>twocolumn</code>. Una clase puede declarar las suyas con <code>\DeclareOption</code>, pero así no hay forma de decir «el segundo parcial» o «el tema 3» si no es con una opción distinta para cada número. Para eso la clase usa <code>l3keys2e</code>, que permite declarar las opciones con el sistema de claves de expl3 y procesarlas con <code>\ProcessKeysOptions</code>. Cada clave lleva el código que se ejecuta cuando aparece:</p>
+
+<pre><code class="language-latex">\RequirePackage{l3keys2e}
+\ExplSyntaxOn
+\bool_new:N \class_option_solucion_bool
+\bool_new:N \class_option_comentario_bool
+
+\keys_define:nn { evaluacion }
+  {
+    parcial .code:n =
+      {
+        \bool_set_true:N \evaluacion_option_parcial_bool
+        \tl_set:Nn \evaluacion_sty_direccion_tl { STY/parcial/parcial }
+        \tl_set:Nn \evaluacion_parcial_numero_tl {#1}
+      },
+    parcial .default:n = {1},
+    % ... examen, ps, tema, parte, libre, regular, recuperatorio ...
+    resolucion  .code:n = { \bool_set_true:N \class_option_solucion_bool },
+    comentarios .code:n = { \bool_set_true:N \class_option_comentario_bool },
+  }
+\ProcessKeysOptions { evaluacion }
+\ExplSyntaxOff</code></pre>
+
+<p>Notemos que <code>parcial</code> hace dos cosas: guarda el número (con <code>.default:n</code>, <code>parcial</code> a secas quiere decir el primero) y elige el archivo de estilo que se carga más adelante, que es el que arma el encabezado y las advertencias de un parcial. La opción <code>resolucion</code>, en cambio, solo pone en verdadero un booleano. Todo lo demás lo hacen los archivos de estilo, que consultan ese booleano cuando se cargan. Como las claves se procesan por nombre, el orden no importa: <code>[resolucion, tema = 3, parcial = 2]</code> da lo mismo que <code>[parcial = 2, tema = 3, resolucion]</code>.</p>
+
+<p>Desde noviembre de 2022, el núcleo de LaTeX trae <code>\DeclareKeys</code> y <code>\ProcessKeyOptions</code>, que hacen lo mismo sin cargar <code>l3keys2e</code>. Con una distribución actualizada, se puede quitar el paquete y cambiar <code>\ProcessKeysOptions{evaluacion}</code> por <code>\ProcessKeyOptions[evaluacion]</code>.</p>
+
+<h2>Un entorno con dos definiciones</h2>
+
+<p>El entorno <code>solucion</code> está en <code>solution.sty</code> y tiene dos definiciones. Cuál se usa depende del booleano, y se decide una sola vez, al cargar el archivo:</p>
+
+<pre><code class="language-latex">\bool_if:NTF \class_option_solucion_bool
+  {
+    \NewDocumentEnvironment{solucion}{+b}
+      {
+        \par\vskip\baselineskip
+        \noindent{\color{fhuc}\textbf{SOLUCIÓN~TAREA~\int_use:N \tarea_numero_int
+          \bool_if:NT \enumeratei_inside_bool {~INCISO~\theenumi}
+          \bool_if:NT \enumerateii_inside_bool {.\theenumii}}}\par\nobreak
+        #1
+        % ... la barra del final ...
+      }
+      { \vskip2\baselineskip }
+  }
+  {
+    \NewDocumentEnvironment{solucion}{+b}{}{}
+  }</code></pre>
+
+<p>Las dos definiciones piden un argumento <code>+b</code>. Con <code>b</code>, <code>\NewDocumentEnvironment</code> lee todo el cuerpo del entorno, hasta el <code>\end{solucion}</code> correspondiente, y lo entrega como un argumento más, <code>#1</code>; el <code>+</code> permite que ese cuerpo tenga párrafos. En la versión de la resolución, el código de apertura escribe el rótulo y después coloca <code>#1</code>. En la versión para los estudiantes, el código de apertura está vacío, de modo que el cuerpo se lee y se descarta.</p>
+
+<p>Al descartarse, el cuerpo nunca llega a componerse: TeX lee los <em>tokens</em> de la solución, pero no ejecuta ninguno. Las ecuaciones de una solución oculta no avanzan el contador de ecuaciones, de modo que en la versión para los estudiantes la numeración no tiene huecos, y una macro mal escrita dentro de una solución no da error en el PDF de los estudiantes:</p>
+
+<pre><code class="language-latex">\begin{solucion}
+  \begin{equation} a = b \end{equation}
+  \macroquenoexiste
+\end{solucion}
+\begin{equation} c = d \end{equation}  % sin la opción, esta es la (1)</code></pre>
+
+<p>Lo segundo tiene su lado malo: el error aparece recién al compilar la resolución, así que conviene compilar las dos versiones antes de dar por terminado un parcial. Y hay una limitación que viene de leer el cuerpo como argumento: una vez leídos, los <em>tokens</em> ya tienen asignadas sus categorías, y lo que necesita cambiarlas (<code>\verb</code>, un entorno <code>verbatim</code>) no funciona dentro de una solución. En los parciales de cálculo, por suerte, casi nunca hace falta.</p>
+
+<h2>Tarea 1, inciso 2</h2>
+
+<p>El rótulo de cada solución dice a qué tarea y a qué inciso pertenece, y lo arma solo. El número de la tarea sale de un contador que el entorno <code>tarea</code> incrementa. Para el inciso, la clase necesita saber si la solución está dentro de una lista <code>enumerate</code> y a qué profundidad. Lo hace con dos booleanos que se encienden al abrir cada lista:</p>
+
+<pre><code class="language-latex">\bool_new:N \enumeratei_inside_bool
+\bool_new:N \enumerateii_inside_bool
+\AtBeginEnvironment{enumerate}
+  {
+    \bool_if:NTF \enumeratei_inside_bool
+      { \bool_set_true:N \enumerateii_inside_bool }
+      { \bool_set_true:N \enumeratei_inside_bool }
+  }</code></pre>
+
+<p>No hace falta apagarlos al cerrar la lista. Un entorno de LaTeX es un grupo, y <code>\bool_set_true:N</code> hace una asignación local, que se deshace sola cuando el grupo termina. Así, una solución escrita después del <code>\end{enumerate}</code>, como la de la tarea 2 de la figura, encuentra los dos booleanos en falso y el rótulo queda en «SOLUCIÓN TAREA 2». Con <code>\theenumi</code> y <code>\theenumii</code> se completa el resto.</p>
+
+<p>Al final de cada solución va una barra corta, alineada a la derecha, para marcar dónde termina. Si la última línea es una ecuación o una tabla y la barra queda mal ubicada, <code>\qedsolucion</code> la pone en el lugar que uno elija, y el entorno se da cuenta (por otro booleano, esta vez global) de que no tiene que ponerla de nuevo.</p>
+
+<h2>El mismo interruptor en otros lugares</h2>
+
+<p>Como la opción solo enciende un booleano, cualquier parte de la clase puede consultarlo. El estilo del parcial lo usa para elegir el encabezado:</p>
+
+<pre><code class="language-latex">\bool_if:NTF \class_option_solucion_bool
+  {
+    \fancyhead[L]{\bf C\'alculo~para~Ciencias~Econ\'omicas~--~
+      Resoluci\'on~del~\parcial_page_texto_parcial_tl}
+    \fancyhead[R]{\thedate}
+    \fancyfoot[R]{P\'ag.~\thepage\ de~\pageref{final-del-documento}.}
+  }
+  {
+    \fancyhead[L]{\includegraphics[scale=1]{STY/FCE20.png}}
+    \fancyhead[R]{\bf \parcial_page_texto_parcial_tl\ --~\thedate
+      \\~C\'alculo~para~Ciencias~Econ\'omicas}
+  }</code></pre>
+
+<p>y para no escribir el recuadro de advertencias en la resolución (<code>\bool_if:NF</code>, con <code>F</code>, ejecuta su código solo si el booleano es falso). La opción <code>comentarios</code> funciona igual: mientras escribimos un parcial entre varios, cada uno deja notas con <code>\comentario{Jona}{¿Lo pasamos al recuperatorio?}</code>, que salen en color (uno por docente) solo si la clase tiene esa opción. Para imprimir, se la quita y los comentarios desaparecen sin borrar ninguno.</p>
+
+<p>El entorno <code>tarea</code> usa el mismo recurso de leer y descartar, pero con una estrella. Su especificación de argumentos es <code>os+b</code>: un argumento optativo (el puntaje), una estrella optativa y el cuerpo. Si la estrella está, el cuerpo se descarta:</p>
+
+<pre><code class="language-latex">\NewDocumentEnvironment{tarea}{os+b}{\IfBooleanTF{#2}{}{\_tarea[#1]#3}}{}</code></pre>
+
+<p>Con <code>\begin{tarea}*</code> una tarea entera desaparece del PDF (con su solución, si la tiene) y la siguiente toma su número. Mientras se arma un parcial sirve para probar combinaciones de tareas sin comentar decenas de líneas, y también para compilar más rápido cuando una tarea tiene gráficos pesados.</p>
+
+<h2>Sin tocar el archivo</h2>
+
+<p>Con todo esto, pasar de una versión a la otra es agregar o quitar una palabra en <code>\documentclass</code>. Ahora bien, si queremos generar los dos PDF de una vez, editar el archivo entre una compilación y otra es incómodo. LaTeX permite evitarlo, porque el archivo que se compila puede ser una línea de código. <code>\PassOptionsToClass</code> agrega opciones a una clase antes de que se cargue, y después <code>\input</code> lee el parcial como si nada:</p>
+
+<pre><code class="language-bash">lualatex -jobname=parcial-estudiantes parcial.tex
+lualatex -jobname=parcial-resolucion \
+  "\PassOptionsToClass{resolucion}{STY/evaluacion}\input{parcial}"</code></pre>
+
+<p>El nombre de la clase tiene que ser el mismo que figura en <code>\documentclass</code>, con la carpeta incluida, y <code>-jobname</code> evita que el segundo PDF pise al primero. Las dos líneas se pueden poner en un <em>script</em> que recorra todas las evaluaciones de una carpeta.</p>

@@ -1,0 +1,175 @@
+---
+title: "resolucion=sí"
+description: "Cómo la plantilla de Typst de la cátedra de Estadística saca de un mismo archivo el trabajo práctico y sus resoluciones: una regla show sobre una etiqueta, después un estado leído con context, y palabras clave que llegan desde la línea de comandos con sys.inputs."
+pubDate: 2026-12-05
+tags: ["Typst"]
+---
+<p>En <a href="../un-parcial-dos-pdf/">otra entrada</a> vimos cómo las evaluaciones de Cálculo que escribimos en LaTeX llevan las soluciones en el mismo archivo que los enunciados, y cómo una opción de la clase decide si se ven. En la cátedra de Estadística los trabajos prácticos se escriben en Typst, con una plantilla propia, y tienen el mismo problema: de cada trabajo práctico salen dos PDF, el trabajo práctico y sus resoluciones, y los dos tienen que decir lo mismo. La solución es la misma en espíritu (la resolución de cada inciso va debajo del inciso, y algo decide si se muestra), pero los mecanismos de Typst son otros. En esta entrada vamos a verlos.</p>
+
+<p>Un trabajo práctico se escribe así:</p>
+
+<pre><code class="language-typst">#import "@local/plantilla-typst-catedra-estadistica:0.1.0": *
+#show: tp.with(asignatura: "ea", numero: 1, unidad: 1,
+  titulo: [Estadística descriptiva], resolucion: false)
+
+#aviso-resoluciones()
+
+#actividad(titulo: [Las ventas de un almacén], tiempo: [30 min])
+Un almacén de barrio registró la cantidad de clientes que atendió cada día
+durante una semana: 38, 42, 35, 51, 47, 60 y 33.
++ Calculá la media y la mediana de la cantidad de clientes por día.
+  #solucion[
+    La media es $306 slash 7 approx 43,7$ clientes por día. Ordenados, los
+    datos son 33, 35, 38, 42, 47, 51 y 60: la mediana es 42 clientes.
+  ]
++ ¿Cuál de las dos medidas describe mejor un día típico? Justificá.
+  #solucion[ ... ]</code></pre>
+
+<p>Con <code>resolucion: false</code>, el PDF tiene la portada, la actividad y los incisos. Con <code>resolucion: true</code>, aparece además un aviso al comienzo (las resoluciones son orientativas) y, debajo de cada inciso, una caja con su resolución y un rótulo que dice a qué actividad y a qué inciso pertenece.</p>
+
+<figure><img src="figura-1.png" alt="Dos páginas del mismo trabajo práctico, una al lado de la otra, con la portada azul de Estadística para Administradores. A la izquierda, la versión para los estudiantes: la actividad 1, Las ventas de un almacén, con los incisos a y b. A la derecha, la versión con resoluciones: un recuadro verde que avisa que las resoluciones son orientativas y, debajo de cada inciso, una caja verde con el rótulo RESOLUCIÓN POSIBLE · ACTIVIDAD 1 · INCISO a (o INCISO b) y la resolución" loading="lazy"></figure>
+
+<h2>Primera versión: una etiqueta</h2>
+
+<p>Antes de la plantilla, los parciales de Inferencia Estadística ya se escribían en Typst con un paquete más chico, y ahí la primera solución fue una etiqueta. La función <code>solucion</code> arma la caja con el rótulo y el contenido, y le pega la etiqueta <code>&lt;solucion&gt;</code>:</p>
+
+<pre><code class="language-typst">#let solucion(contenido) = [
+  #block(above: 1.5em, below: 1.5em, {
+    text(fill: colores.fhuc)[*SOLUCIÓN ACTIVIDAD ...*]
+    contenido
+  })&lt;solucion&gt;
+]</code></pre>
+
+<p>La función que configura el documento recibe <code>resolucion</code> como parámetro y, con una regla <code>show</code>, decide qué hacer con todo lo que tenga esa etiqueta:</p>
+
+<pre><code class="language-typst">#let configuracion(resolucion: false, comentarios: false, ..., doc) = {
+  show &lt;solucion&gt;: it =&gt; if resolucion { it } else { none }
+  show &lt;comentario&gt;: it =&gt; if comentarios { it } else { none }
+  // ...
+  doc
+}</code></pre>
+
+<p>Una regla <code>show</code> con un selector de etiqueta se aplica a cada elemento etiquetado, y lo que devuelve reemplaza al elemento. Si devuelve <code>none</code>, el elemento no se compone. Los comentarios entre docentes usan el mismo recurso con otra etiqueta.</p>
+
+<p>Con una sola cosa que dependa de <code>resolucion</code>, esto alcanza. Ahora bien, la versión con resoluciones también cambia otras partes del documento: el encabezado, el aviso del comienzo, los colores de algunos rótulos. Cada una de esas partes es una función de otro archivo del paquete, y para enterarse del valor tendría que recibirlo como argumento, o tener su propia etiqueta y su propia regla <code>show</code>.</p>
+
+<h2>La plantilla: un estado</h2>
+
+<p>La plantilla de la cátedra guarda toda la configuración del documento en un estado:</p>
+
+<pre><code class="language-typst">#let cfg = state("catedra-cfg", (
+  asignatura: resolver-asignatura("catedra"),
+  tipo: "documento",
+  resolucion: false,
+  resoluciones: "verde",    // estilo de las cajas: "verde" | "mostaza"
+  comentarios: false,
+))</code></pre>
+
+<p>La función de cada plantilla (<code>tp</code>, <code>examen</code>, <code>cuaderno</code>…) escribe en el estado, al comienzo del documento, los valores que recibió:</p>
+
+<pre><code class="language-typst">cfg.update((asignatura: a, tipo: tipo, resolucion: resolucion,
+  resoluciones: resoluciones, comentarios: comentarios))</code></pre>
+
+<p>y cualquier componente, en cualquier archivo del paquete, lo puede leer dentro de un <code>context</code>. Así queda <code>solucion</code>:</p>
+
+<pre><code class="language-typst">#let solucion(cuerpo) = context {
+  let c = cfg.get()
+  if not c.resolucion { return }
+  let r = estilos-resolucion.at(c.resoluciones)
+  block(breakable: true, fill: r.fondo, width: 100%, radius: 3pt,
+    inset: (x: 12pt, y: 10pt))[
+    // ... el rótulo ...
+    #cuerpo
+  ]
+}</code></pre>
+
+<p>Un <code>return</code> sin valor dentro de un bloque de código devuelve <code>none</code>, así que una solución oculta no deja nada en la página. Como vimos en <a href="../tarta-de-manzana-otra-vez/">Tarta de manzana, otra vez</a>, <code>context</code> se resuelve en el lugar del documento donde termina el contenido, y <code>cfg.get()</code> devuelve el valor del estado en ese punto. El aviso del comienzo (<code>aviso-resoluciones</code>) hace la misma consulta, y lo mismo los rótulos <code>conclusion</code>, <code>evaluacion</code> y <code>verdadero</code>, que toman su color del estilo de las cajas. Ninguno de ellos recibe nada de la plantilla.</p>
+
+<h2>Palabras clave</h2>
+
+<p>Hasta acá, cambiar de versión sigue siendo editar <code>resolucion: false</code> en el archivo. Typst tiene una forma de pasar datos desde la línea de comandos, <code>--input</code>, que deja pares clave-valor en el diccionario <code>sys.inputs</code>. La plantilla lo consulta antes de usar el parámetro:</p>
+
+<pre><code class="language-typst">// Permite elegir la versión al compilar sin tocar el documento:
+//   typst compile --input resolucion=true main.typ   (o false)
+#let _resolucion(valor) = {
+  let r = sys.inputs.at("resolucion", default: none)
+  if r == none { valor } else { r in ("true", "si", "sí", "1") }
+}
+
+#let tp(asignatura: "ea", numero: 1, ..., resolucion: false, ..., doc) = {
+  let resolucion = _resolucion(resolucion)
+  // ...
+}</code></pre>
+
+<p>Los valores de <code>sys.inputs</code> son siempre cadenas de texto, así que no hay un <code>true</code> que comparar: hay que decidir qué palabras cuentan como verdadero. La plantilla acepta <code>true</code>, <code>si</code>, <code>sí</code> y <code>1</code>; cualquier otra palabra, incluida <code>false</code>, da la versión sin resoluciones. Si no se pasa nada, vale lo que diga el documento. Entonces:</p>
+
+<pre><code class="language-bash">typst compile --input resolucion=false main.typ "TP1.pdf"
+typst compile --input resolucion=sí main.typ "Resoluciones TP1.pdf"</code></pre>
+
+<p>dan los dos PDF del mismo archivo, sin editarlo. El parámetro dentro del documento sigue haciendo falta, porque los documentos también se editan en la aplicación web de Typst, donde no hay línea de comandos: ahí manda lo que diga el archivo.</p>
+
+<h2>Lo que queda de una solución oculta</h2>
+
+<p>En LaTeX, el cuerpo de una solución oculta se leía y se descartaba sin ejecutar nada. En Typst el orden es otro: los argumentos de una función se evalúan antes de llamarla. Cuando <code>solucion</code> decide que no muestra nada, el contenido entre corchetes ya se evaluó, de modo que el código que haya adentro se ejecutó. Lo podemos ver con un <code>panic</code>, que detiene la compilación:</p>
+
+<pre><code class="language-typst">#set math.equation(numbering: "(1)")
+#let pasos = counter("pasos")
+
+#solucion[
+  $ a = b $
+  #pasos.step()
+  #let _ = { if sys.inputs.at("panic", default: "no") == "si" { panic("se evaluó") } }
+]
+$ c = d $
+Pasos: #context pasos.get().first()</code></pre>
+
+<p>Con <code>--input panic=si</code>, la compilación se detiene aunque la solución esté oculta. Un error de evaluación dentro de una resolución (una variable mal escrita, una función que no existe) aparece también al compilar el trabajo práctico de los estudiantes, y no hace falta compilar las dos versiones para encontrarlo.</p>
+
+<p>Ahora bien, lo que depende de la composición no cuenta. Sin resoluciones, la ecuación <code>c = d</code> lleva el número 1 y el contador <code>pasos</code> queda en 0. Evaluar el contenido produce elementos (una ecuación, un paso del contador), pero esos elementos solo tienen efecto si llegan al documento, y una función que devuelve <code>none</code> no los deja llegar. Con la versión de la etiqueta y la regla <code>show</code> pasa exactamente lo mismo: el contenido se evalúa, la regla lo reemplaza por <code>none</code>, y la numeración no cambia.</p>
+
+<h2>Actividad 1, inciso a</h2>
+
+<p>Queda el rótulo. Como en LaTeX, la resolución tiene que saber en qué actividad y en qué inciso está. La actividad sale de un contador. Para el inciso, la plantilla aprovecha que la numeración de una lista en Typst puede ser una función, que recibe los números del ítem y devuelve lo que se escribe. Además de escribir «a)», esa función guarda los números en un estado:</p>
+
+<pre><code class="language-typst">#let _inciso = state("catedra-inciso", ())
+#let _nivel = state("catedra-nivel", 0)
+
+#let reglas-incisos(estilo, p, doc) = {
+  let num(..ns) = {
+    let ns = ns.pos()
+    _inciso.update(ns)
+    // ... la letra con su color: a), b)...
+  }
+  set enum(full: true, numbering: num)
+  show enum: it =&gt; { _nivel.update(x =&gt; x + 1); it; _nivel.update(x =&gt; x - 1) }
+  doc
+}</code></pre>
+
+<p>La regla <code>show enum</code> lleva la cuenta de la profundidad: suma uno al entrar en una lista y resta uno al salir. Es el equivalente de los booleanos que LaTeX encendía con <code>\AtBeginEnvironment</code>, con una diferencia: en Typst un estado no se deshace al terminar un bloque, así que hay que restar a mano. Con esos dos estados, <code>solucion</code> arma el rótulo:</p>
+
+<pre><code class="language-typst">let n = contador-actividad.get().first()
+let niv = _nivel.get()
+let ns = _inciso.get()
+let suf = if niv &gt;= 1 and ns.len() &gt;= 1 {
+  [ · INCISO #numbering("a", ns.at(0))#if niv &gt;= 2 and ns.len() &gt;= 2 { numbering("i", ns.at(1)) }]
+}
+let tit = [RESOLUCIÓN POSIBLE · ACTIVIDAD #n#suf]</code></pre>
+
+<p>Una resolución escrita fuera de la lista, después del último inciso, encuentra el nivel en cero y su rótulo dice solo «ACTIVIDAD 1».</p>
+
+<h2>Todos los PDF de una vez</h2>
+
+<p>Los PDF de la cátedra se actualizan con un <em>script</em> que tiene una lista de documentos. Cada línea dice qué carpeta compilar, a qué PDF va el resultado y, si el documento tiene resoluciones, qué valor pasarle a <code>resolucion</code>. Un trabajo práctico ocupa dos líneas:</p>
+
+<pre><code class="language-bash">$EA/TP y Resoluciones/TP1|$LA/TP y resoluciones/TP1.pdf|false
+$EA/TP y Resoluciones/TP1|$LA/TP y resoluciones/Resoluciones TP1.pdf|true</code></pre>
+
+<p>y el <em>script</em> recorre la lista armando el <code>--input</code> solo cuando la tercera columna tiene algo:</p>
+
+<pre><code class="language-bash">while IFS='|' read -r doc dst res; do
+  args=(); [ -n "$res" ] &amp;&amp; args=(--input "resolucion=$res")
+  typst compile "${args[@]}" "$RAIZ/$doc/main.typ" "$TMP/$n.pdf"
+  # ...
+done &lt;&lt;&lt; "$LISTA"</code></pre>
+
+<p>Los documentos sin resoluciones (los protocolos, los programas, los cuadernos) tienen la tercera columna vacía y se compilan con lo que diga su archivo. Así, el valor de <code>resolucion</code> que quedó escrito en un trabajo práctico no importa para los PDF que se publican, porque el <em>script</em> siempre pasa el valor que figura en la lista.</p>
