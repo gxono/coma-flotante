@@ -1,0 +1,142 @@
+---
+title: "Punto y coma, coma decimal"
+description: "Leer los microdatos de la EPH con CSV.jl: el separador, la coma decimal, las fechas, las columnas que conviene elegir desde el principio y los códigos como -9 o 9999 que en realidad son datos faltantes."
+pubDate: 2026-07-14
+tags: ["Julia", "Estadística"]
+---
+<p>En el <a href="../de-r-a-julia-machete-tidyverse/">machete de R a Julia</a> trabajamos con una tabla de cinco filas escrita a mano. Los datos de verdad, en cambio, llegan en archivos, y casi nunca en el formato que uno espera. Con esta entrada empieza una serie sobre análisis de datos en Julia con DataFrames.jl y algunos paquetes que lo acompañan. Para los ejemplos vamos a usar una base que conoce cualquiera que trabaje con estadísticas sociales en Argentina: los microdatos de la Encuesta Permanente de Hogares (EPH) del INDEC, del segundo trimestre de 2025.</p>
+
+<p>El INDEC publica la base en un archivo comprimido con dos tablas, una de hogares y otra de personas. Empecemos por la de personas, <code>usu_individual_T225.txt</code>. Sus dos primeras líneas, recortadas, se ven así:</p>
+
+<pre><code class="language-text">"CODUSU";"ANO4";"TRIMESTRE";"NRO_HOGAR";"COMPONENTE";"H15";"REGION";"MAS_500";"AGLOMERADO";"PONDERA";"CH03";"CH04";"CH05";"CH06";...
+"TQRMNOQWSHMKMPCDEIIAD00878792";2025;2;1;2;1;1;"S";32;843;2;2;01/01/1900;49;...</code></pre>
+
+<p>Ya se ven tres cosas: el separador es el punto y coma, los textos van entre comillas y las fechas tienen el formato día/mes/año.</p>
+
+<h2>Primera lectura</h2>
+
+<p>Para leer archivos de texto con columnas está CSV.jl. A pesar del nombre, lee cualquier separador; alcanza con indicarlo:</p>
+
+<pre><code class="language-julia">using CSV, DataFrames
+
+archivo = "usu_individual_T225.txt"
+eph = CSV.read(archivo, DataFrame; delim = ';')
+size(eph)   # (46086, 235)</code></pre>
+
+<p>Son 46 086 personas y 235 columnas. CSV.jl adivina el tipo de cada columna mirando su contenido, y casi siempre adivina bien. Veamos algunas:</p>
+
+<pre><code class="language-julia">eph[1:3, [:CODUSU, :AGLOMERADO, :PONDERA, :CH05, :CH06, :CH14, :P21, :IPCF]]</code></pre>
+
+<pre class="output"><code>3×8 DataFrame
+ Row │ CODUSU                         AGLOMERADO  PONDERA  CH05        CH06   CH14       P21     IPCF
+     │ DataStri…                      Int64       Int64    DataStri…   Int64  DataStri…  Int64   DataStri…
+─────┼─────────────────────────────────────────────────────────────────────────────────────────────────────
+   1 │ TQRMNOQWSHMKMPCDEIIAD00878792          32      843  01/01/1900     49             800000  466666,67
+   2 │ TQRMNOQWSHMKMPCDEIIAD00878792          32      843  01/01/1900     22                  0  466666,67
+   3 │ TQRMNOQUVHMLMQCDEIIAD00878965          32      117  05/05/1971     54                  0  0</code></pre>
+
+<p>Debajo de cada nombre está el tipo de la columna. <code>AGLOMERADO</code>, <code>PONDERA</code> (el ponderador), <code>CH06</code> (la edad) y <code>P21</code> (el ingreso de la ocupación principal) son enteros, como corresponde. <code>CH05</code>, la fecha de nacimiento, quedó como texto, y lo mismo <code>IPCF</code>, el ingreso per cápita familiar. (<code>DataString</code> es el tipo de texto que usan las versiones recientes de CSV.jl; para nosotros es un texto como cualquier otro.)</p>
+
+<p>El caso de <code>IPCF</code> es el más traicionero. El archivo escribe <code>466666,67</code>, con coma decimal, y para CSV.jl eso es un texto que tiene dígitos y una coma. Si intentamos <code>sum(eph.IPCF)</code>, Julia responde con un <code>MethodError</code>, porque no sabe sumar textos, y es preferible que el problema aparezca ahí y no en una cuenta posterior.</p>
+
+<h2>Segunda lectura</h2>
+
+<p>Las dos cosas se resuelven con argumentos de <code>CSV.read</code>: <code>decimal</code> indica cuál es el separador decimal y <code>dateformat</code>, cómo están escritas las fechas. De paso, elegimos con <code>select</code> las columnas que vamos a usar. La mayoría de los análisis necesita una docena de las 235, y leer menos columnas ahorra memoria y deja una tabla que entra en la pantalla.</p>
+
+<pre><code class="language-julia">columnas = [:CODUSU, :NRO_HOGAR, :COMPONENTE, :AGLOMERADO, :PONDERA,
+            :CH04, :CH05, :CH06, :CH14, :NIVEL_ED, :ESTADO, :P21, :IPCF]
+
+eph = CSV.read(archivo, DataFrame;
+               delim = ';', decimal = ',', dateformat = "dd/mm/yyyy",
+               select = columnas)
+
+describe(eph, :eltype, :min, :max)</code></pre>
+
+<pre class="output"><code>13×4 DataFrame
+ Row │ variable    eltype      min                            max
+     │ Symbol      DataType    Any                            Any
+─────┼──────────────────────────────────────────────────────────────────────────────────────
+   1 │ CODUSU      DataString  TQRMNOPPQHJKKUCDEFNFF00883388  TQVMNOPRUHMOLUCDEFKID00883000
+   2 │ NRO_HOGAR   Int64       1                              75
+   3 │ COMPONENTE  Int64       1                              18
+   4 │ AGLOMERADO  Int64       2                              93
+   5 │ PONDERA     Int64       27                             7697
+   6 │ CH04        Int64       1                              2
+   7 │ CH05        Date        1900-01-01                     9999-09-09
+   8 │ CH06        Int64       -1                             103
+   9 │ CH14        DataString                                 99
+  10 │ NIVEL_ED    Int64       1                              7
+  11 │ ESTADO      Int64       0                              4
+  12 │ P21         Int64       -9                             30000000
+  13 │ IPCF        Float64     0.0                            3.6935e7</code></pre>
+
+<p><code>describe</code> es el equivalente de <code>summary</code> en R; los símbolos que le pasamos eligen qué estadísticas mostrar. Ahora <code>CH05</code> es una columna de fechas e <code>IPCF</code>, de números decimales. <code>CH14</code> (el último año aprobado) sigue siendo texto, y está bien que así sea: en el archivo sus valores van entre comillas, como <code>"05"</code>, y CSV.jl respeta las comillas. Es un código, no una cantidad, y conviene que el cero a la izquierda no se pierda.</p>
+
+<h2>Números que no son números</h2>
+
+<p>La tabla de <code>describe</code> tiene más información, y está en los mínimos y los máximos. Hay alguien que nació el 9 de septiembre del año 9999, hay ingresos de -9 pesos y hay edades de -1 año. Ninguno de esos valores es un error de lectura: son códigos que la EPH usa con un significado preciso, y el diseño de registro de la encuesta los explica.</p>
+
+<ul>
+<li>En <code>P21</code>, el -9 significa que la persona no respondió el monto. Hay 3665 casos.</li>
+<li>En <code>CH06</code>, el -1 corresponde a los bebés de menos de un año. Este sí es un dato, y lo dejamos.</li>
+<li>En <code>CH05</code>, la fecha 9999-09-09 corresponde a fechas de nacimiento desconocidas (169 casos). Además, 9767 personas figuran como nacidas el 1 de enero de 1900, aunque la persona más longeva de la encuesta tiene 103 años. Es evidente que se trata de un valor de relleno.</li>
+</ul>
+
+<p>Si dejamos esos códigos como están, el ingreso medio va a incluir unos cuantos -9 y la edad calculada a partir de la fecha de nacimiento va a tener personas de 125 años. Lo que corresponde es convertirlos en <code>missing</code>, el dato faltante de Julia:</p>
+
+<pre><code class="language-julia">using Dates
+
+sin_dato(x, codigos) = x in codigos ? missing : x
+
+transform!(eph,
+    :P21  =&gt; ByRow(x -&gt; sin_dato(x, (-9,))) =&gt; :P21,
+    :CH05 =&gt; ByRow(x -&gt; sin_dato(x, (Date(1900, 1, 1), Date(9999, 9, 9)))) =&gt; :CH05)
+
+eltype(eph.P21)   # Union{Missing, Int64}</code></pre>
+
+<p>La función <code>sin_dato</code> devuelve <code>missing</code> si el valor está entre los códigos y, si no, el valor mismo. <code>ByRow</code> la aplica fila por fila y <code>transform!</code>, con el signo de exclamación, reemplaza las columnas en la misma tabla. El tipo de <code>P21</code> pasó de <code>Int64</code> a <code>Union{Missing, Int64}</code>: la columna sigue siendo de enteros, ahora con la posibilidad de que falten.</p>
+
+<p>CSV.jl tiene un argumento, <code>missingstring</code>, que convierte en faltantes los textos que le indiquemos, como hace <code>na = c("", "-9")</code> en <code>read_csv</code> de R. Acá no conviene usarlo, porque se aplica a todas las columnas por igual, y el -9 que en <code>P21</code> significa «no respondió» podría ser un valor legítimo en otra columna. Los códigos especiales se tratan columna por columna, con el diseño de registro a mano.</p>
+
+<h2>Una persona, muchas personas</h2>
+
+<p>Con la tabla limpia podemos hacer una primera cuenta. La EPH es una muestra: cada fila representa a muchas personas, tantas como indica su ponderador <code>PONDERA</code>. Contemos casos y población por sexo (<code>CH04</code> vale 1 para varones y 2 para mujeres):</p>
+
+<pre><code class="language-julia">combine(groupby(eph, :CH04), nrow =&gt; :casos, :PONDERA =&gt; sum =&gt; :poblacion)</code></pre>
+
+<pre class="output"><code>2×3 DataFrame
+ Row │ CH04   casos  poblacion
+     │ Int64  Int64  Int64
+─────┼─────────────────────────
+   1 │     1  22146   14568145
+   2 │     2  23940   15340724</code></pre>
+
+<p>Las 46 086 personas encuestadas representan a 29 908 869, la población de los 31 aglomerados urbanos que cubre la encuesta. Ahora bien, los ponderadores no son todos iguales. Si repetimos la cuenta agrupando por <code>AGLOMERADO</code>, los dos extremos son estos:</p>
+
+<table><tbody>
+<tr><th>Aglomerado</th><th>Casos</th><th>Población</th></tr>
+<tr><td>Partidos del GBA (código 33)</td><td>5709</td><td>13 124 874</td></tr>
+<tr><td>Viedma - Carmen de Patagones (código 93)</td><td>774</td><td>86 635</td></tr>
+</tbody></table>
+
+<p>En los partidos del Gran Buenos Aires cada persona encuestada representa, en promedio, a unas 2300 personas; en Viedma y Carmen de Patagones, a unas 112. Por eso cualquier estadístico que calculemos tiene que usar los ponderadores. La edad media es un buen ejemplo:</p>
+
+<pre><code class="language-julia">using StatsBase
+
+mean(eph.CH06)                          # 36.97
+mean(eph.CH06, weights(eph.PONDERA))    # 35.30</code></pre>
+
+<p>Sin ponderar, la edad media da casi dos años más. La muestra no reproduce en escala a la población (tiene, por ejemplo, proporcionalmente más casos de los aglomerados chicos), y los ponderadores están para corregir eso. <code>weights</code> viene de StatsBase.jl y le avisa a <code>mean</code> (y también a <code>median</code>, <code>quantile</code> o <code>var</code>) que el segundo vector son ponderaciones.</p>
+
+<h2>Para la próxima vez</h2>
+
+<p>Todo este trabajo conviene hacerlo una sola vez. Guardemos la versión limpia:</p>
+
+<pre><code class="language-julia">CSV.write("eph_limpia.csv", eph)
+
+otra = CSV.read("eph_limpia.csv", DataFrame)
+isequal(otra, eph)   # true</code></pre>
+
+<p>El archivo nuevo pesa 3,4 MB contra los 24,4 MB del original, usa el punto decimal y escribe las fechas en el formato año-mes-día, que CSV.jl reconoce sin que se lo pidamos. Los faltantes quedan como casilleros vacíos y vuelven a ser <code>missing</code> al leer. Comparamos con <code>isequal</code> y no con <code>==</code> porque, en Julia, <code>missing == missing</code> da <code>missing</code> (no sabemos si dos datos que faltan son iguales), mientras que <code>isequal</code> los considera iguales.</p>
+
+<p>En la próxima entrada usamos esta tabla para calcular las tasas de actividad, empleo y desocupación, y de paso conocemos DataFramesMeta.jl, que permite escribir esas cuentas casi como se escriben en el papel. Los ejemplos están probados con Julia 1.13.4, CSV.jl 1.3.0 y DataFrames.jl 1.8.3.</p>

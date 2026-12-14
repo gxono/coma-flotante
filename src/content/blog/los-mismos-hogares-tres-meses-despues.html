@@ -1,0 +1,149 @@
+---
+title: "Los mismos hogares, tres meses después"
+description: "Uniones de tablas con DataFrames.jl sobre la EPH: personas y hogares con leftjoin y validate, la vivienda con más de un hogar que duplica filas sin avisar, antijoin para controlar, y dos trimestres unidos con renamecols y source para seguir a las mismas personas y armar una matriz de transición con FreqTables.jl."
+pubDate: 2026-09-15
+tags: ["Julia", "Estadística"]
+---
+<p>La EPH se publica en dos tablas. En la de personas, que usamos en las <a href="../punto-y-coma-coma-decimal/">entradas</a> <a href="../tres-tasas-y-unas-cuantas-macros/">anteriores</a>, <a href="../sin-instruccion-despues-de-la-universidad/">de esta serie</a>, hay una fila por persona. En la de hogares hay una fila por hogar, con lo que se pregunta una sola vez por hogar: la vivienda, el régimen de tenencia, el ingreso total familiar. Para cruzar una cosa con la otra (por ejemplo, la condición de actividad de las personas según vivan o no en una casa alquilada) hay que unir las dos tablas.</p>
+
+<p>En esta entrada vemos las funciones de DataFrames.jl para unir tablas y, sobre todo, cómo controlar que la unión hizo lo que creíamos. Al final aprovechamos una característica de la encuesta que se usa poco en las clases: una parte de los hogares se repite de un trimestre al siguiente, y eso permite seguir a las mismas personas a lo largo del tiempo.</p>
+
+<h2>Tres claves</h2>
+
+<p>Leamos las dos tablas del segundo trimestre de 2025, con pocas columnas:</p>
+
+<pre><code class="language-julia">using CSV, DataFrames, DataFramesMeta, FreqTables
+
+leer(archivo, columnas) = CSV.read(archivo, DataFrame;
+                                   delim = ';', decimal = ',', select = columnas)
+
+personas = leer("usu_individual_T225.txt",
+                [:CODUSU, :NRO_HOGAR, :COMPONENTE, :PONDERA, :CH04, :CH06, :ESTADO])
+hogares  = leer("usu_hogar_T225.txt", [:CODUSU, :NRO_HOGAR, :IX_TOT, :II7, :ITF])
+
+size(personas), size(hogares)   # ((46086, 7), (16169, 5))</code></pre>
+
+<p>La EPH identifica cada fila con tres columnas. <code>CODUSU</code> es el código de la vivienda; <code>NRO_HOGAR</code>, el número de hogar dentro de la vivienda, y <code>COMPONENTE</code>, el número de persona dentro del hogar. La tabla de hogares tiene las dos primeras y la de personas, las tres. En <code>hogares</code>, <code>IX_TOT</code> es la cantidad de miembros del hogar, <code>II7</code> el régimen de tenencia de la vivienda e <code>ITF</code> el ingreso total familiar.</p>
+
+<h2>Una vivienda, dos hogares</h2>
+
+<p>Una vivienda suele tener un solo hogar, y es tentador unir las tablas por <code>CODUSU</code> y nada más. Hagámoslo, pero pidiéndole a <code>leftjoin</code> que valide la unión:</p>
+
+<pre><code class="language-julia">leftjoin(personas, hogares, on = :CODUSU, validate = (false, true))</code></pre>
+
+<pre class="output"><code>ERROR: ArgumentError: Merge key(s) in df2 are not unique. df2 contains 70 duplicate keys:
+(CODUSU = "TQRMNOPVVHKMKQCDEGPDJ00860196",), ..., (CODUSU = "TQRMNOUWPHLLKTCDEHJGH00886624",).</code></pre>
+
+<p>El argumento <code>validate</code> recibe dos valores, uno para cada tabla, que indican si la clave tiene que ser única en esa tabla. En la de personas no lo es (cada hogar tiene varias), pero en la de hogares debería serlo: a cada persona le corresponde un solo hogar. El error dice que no es así. Hay 70 viviendas con más de un hogar, como una casa con un departamento al fondo en el que vive otra familia, que comparte la dirección pero no el presupuesto.</p>
+
+<p>Sin <code>validate</code>, la unión no falla. Cada persona de esas viviendas se combina con todos los hogares de la vivienda, y el resultado tiene 46 741 filas en lugar de 46 086. Son 655 personas de más, que no existen, con ingresos familiares que no son los suyos, y nada en la salida avisa que algo anduvo mal. Es el mismo comportamiento de <code>left_join</code> en dplyr, que en sus versiones recientes advierte sobre las relaciones de muchos a muchos con un mensaje y tiene su propio argumento, <code>relationship</code>, para exigir que la relación sea la esperada.</p>
+
+<p>La clave correcta son las dos columnas:</p>
+
+<pre><code class="language-julia">con_hogar = leftjoin(personas, hogares, on = [:CODUSU, :NRO_HOGAR],
+                     validate = (false, true))
+size(con_hogar)   # (46086, 10)</code></pre>
+
+<p>Ahora la validación pasa y la tabla tiene una fila por persona, como debe ser.</p>
+
+<h2>Controlar la unión</h2>
+
+<p>Que la clave sea única en la tabla de hogares no garantiza que todas las personas hayan encontrado su hogar. Un <code>leftjoin</code> conserva todas las filas de la primera tabla, encuentren pareja o no, y las que no la encuentran quedan con <code>missing</code> en las columnas de la segunda. Hay dos controles rápidos. El primero es contar esos faltantes; el segundo, buscar con <code>antijoin</code> las filas de una tabla que no tienen pareja en la otra:</p>
+
+<pre><code class="language-julia">count(ismissing, con_hogar.IX_TOT)                               # 0
+nrow(antijoin(hogares, personas, on = [:CODUSU, :NRO_HOGAR]))     # 0</code></pre>
+
+<p>No hay personas sin hogar ni hogares sin personas. Todavía podemos hacer un tercer control, más fino, con una columna que está en la tabla de hogares y que también se puede calcular desde la de personas: la cantidad de miembros. Contamos las personas de cada hogar, unimos el conteo a la tabla de hogares y comparamos:</p>
+
+<pre><code class="language-julia">miembros = @by personas [:CODUSU, :NRO_HOGAR] :miembros = length(:COMPONENTE)
+control = innerjoin(hogares, miembros, on = [:CODUSU, :NRO_HOGAR])
+count(control.IX_TOT .!= control.miembros)   # 0</code></pre>
+
+<p><code>innerjoin</code> se queda solo con las filas que tienen pareja en las dos tablas. Los 16 169 hogares tienen exactamente tantas personas como dice <code>IX_TOT</code>. Con la tabla unida y controlada, la cuenta del principio es una línea. Según el diseño de registro, el código 3 de <code>II7</code> corresponde a los hogares inquilinos:</p>
+
+<pre><code class="language-julia">@combine con_hogar :inquilinos = 100 * sum(:PONDERA[:II7 .== 3]) / sum(:PONDERA)   # 17.43</code></pre>
+
+<p>El 17,4 % de la población de los aglomerados urbanos vive en un hogar que alquila.</p>
+
+<h2>Tres meses después</h2>
+
+<p>La EPH sigue un esquema de rotación: un hogar que entra en la muestra se encuesta dos trimestres seguidos, sale durante dos trimestres y vuelve a encuestarse otros dos. Por eso, entre un trimestre y el siguiente, alrededor de la mitad de los hogares se repite. Si unimos las tablas de personas de dos trimestres consecutivos por las tres claves, obtenemos a las personas encuestadas las dos veces:</p>
+
+<pre><code class="language-julia">t1 = leer("usu_individual_T125.txt",
+          [:CODUSU, :NRO_HOGAR, :COMPONENTE, :PONDERA, :CH04, :CH06, :ESTADO])
+
+clave = [:CODUSU, :NRO_HOGAR, :COMPONENTE]
+panel = innerjoin(t1, personas, on = clave, renamecols = "_t1" =&gt; "_t2")
+size(panel)   # (20125, 11)</code></pre>
+
+<p>Las dos tablas tienen las mismas columnas, así que algo hay que hacer con los nombres repetidos. <code>renamecols</code> agrega un sufijo a las columnas de cada tabla (salvo a las de la clave), y el resultado queda así:</p>
+
+<pre class="output"><code>3×11 DataFrame
+ Row │ CODUSU                         NRO_HOGAR  COMPONENTE  PONDERA_t1  CH04_t1  CH06_t1  ESTADO_t1  PONDERA_t2  CH04_t2  CH06_t2  ESTADO_t2
+     │ DataStri…                      Int64      Int64       Int64       Int64    Int64    Int64      Int64       Int64    Int64    Int64
+─────┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   1 │ TQRMNOQWSHMKMPCDEIIAD00878792          1           2         924        2       48          1         843        2       49          1
+   2 │ TQRMNOQWSHMKMPCDEIIAD00878792          1           3         924        2       22          2         843        2       22          1
+   3 │ TQRMNOQUVHMLMQCDEIIAD00878965          1           1         120        1       53          1         117        1       54          2</code></pre>
+
+<p>Ya en estas tres filas hay historias: la segunda persona, una mujer de 22 años, estaba desocupada en el primer trimestre y ocupada en el segundo; la tercera hizo el camino inverso.</p>
+
+<p>Para ver cuántas personas se repiten y cuántas no, en lugar de <code>innerjoin</code> podemos usar <code>outerjoin</code>, que conserva todas las filas de las dos tablas, con el argumento <code>source</code>, que agrega una columna con el origen de cada fila:</p>
+
+<pre><code class="language-julia">todas = outerjoin(t1, personas, on = clave, makeunique = true, source = :origen)
+freqtable(todas.origen)</code></pre>
+
+<pre class="output"><code>3-element Named Vector{Int64}
+Dim1       │
+───────────┼──────
+both       │ 20125
+left_only  │ 25300
+right_only │ 25961</code></pre>
+
+<p>(<code>makeunique = true</code> le permite repetir nombres de columnas agregando <code>_1</code> a las de la segunda tabla; acá no nos importan.) Se repiten 20 125 personas, el 44 % de las del segundo trimestre. Es algo menos de la mitad, porque hay hogares que no respondieron la segunda vez y personas que se mudaron, nacieron o murieron en el medio.</p>
+
+<h2>¿Es la misma persona?</h2>
+
+<p>Que dos filas tengan la misma clave no garantiza que sean la misma persona. Entre una visita y la otra puede cambiar la composición del hogar, y también hay errores de carga. Un control sencillo es comparar el sexo y la edad, que de un trimestre al siguiente tiene que mantenerse o aumentar en un año:</p>
+
+<pre><code class="language-julia">diferencia = panel.CH06_t2 .- panel.CH06_t1
+count(in((0, 1)), diferencia)            # 17580
+count(panel.CH04_t1 .!= panel.CH04_t2)   # 390</code></pre>
+
+<p>Hay 2545 personas cuya edad bajó o subió más de un año en tres meses, y 390 que cambiaron de sexo según la encuesta. Algunos de esos casos pueden ser errores de carga en una persona que sí es la misma, pero no tenemos cómo distinguirlos, así que nos quedamos con las filas que pasan los dos controles:</p>
+
+<pre><code class="language-julia">panel = @rsubset panel :CH04_t1 == :CH04_t2 &amp;&amp; 0 &lt;= :CH06_t2 - :CH06_t1 &lt;= 1
+nrow(panel)   # 17265</code></pre>
+
+<h2>De un estado a otro</h2>
+
+<p>Ahora sí, armemos la matriz de transición entre condiciones de actividad para las personas de 14 años o más que en los dos trimestres estaban ocupadas (1), desocupadas (2) o inactivas (3):</p>
+
+<pre><code class="language-julia">mayores = @rsubset panel :CH06_t1 &gt;= 14 &amp;&amp;
+                         :ESTADO_t1 in (1, 2, 3) &amp;&amp; :ESTADO_t2 in (1, 2, 3)
+
+transicion = freqtable(mayores, :ESTADO_t1, :ESTADO_t2)</code></pre>
+
+<pre class="output"><code>3×3 Named Matrix{Int64}
+ESTADO_t1 ╲ ESTADO_t2 │    1     2     3
+──────────────────────┼─────────────────
+1                     │ 6689   206   510
+2                     │  206   136   155
+3                     │  542   156  5509</code></pre>
+
+<p>Las filas son el estado en el primer trimestre y las columnas, el estado en el segundo. En porcentajes por fila:</p>
+
+<pre><code class="language-julia">round.(100 .* prop(transicion; margins = 1), digits = 1)</code></pre>
+
+<pre class="output"><code>3×3 Named Matrix{Float64}
+ESTADO_t1 ╲ ESTADO_t2 │    1     2     3
+──────────────────────┼─────────────────
+1                     │ 90.3   2.8   6.9
+2                     │ 41.4  27.4  31.2
+3                     │  8.7   2.5  88.8</code></pre>
+
+<p>La diagonal muestra que la mayoría de las personas ocupadas y de las inactivas seguía en la misma condición tres meses después. Con las desocupadas pasa otra cosa: de las 497 que estaban desocupadas en el primer trimestre, el 41 % consiguió trabajo, el 31 % dejó de buscarlo (pasó a la inactividad) y solo el 27 % seguía desocupada. La desocupación es una condición mucho menos estable que las otras dos, algo que una tasa trimestral, que es una foto, no puede mostrar.</p>
+
+<p>Estos porcentajes no están ponderados, y por eso describen a la muestra y no a la población. Ponderar un panel de la EPH no es tan sencillo como usar <code>PONDERA</code> de uno de los dos trimestres, porque las personas que se repiten no son una muestra al azar de las de cada trimestre (los hogares que dejan de responder no se parecen del todo a los que siguen). Para una clase o una primera exploración, la tabla sin ponderar alcanza.</p>
+
+<p>En la próxima entrada, la última de esta serie, ajustamos regresiones con GLM.jl, una por región, dentro de un <code>combine</code>. Los ejemplos están probados con Julia 1.13.4, DataFrames.jl 1.8.3 y FreqTables.jl 1.0.0, con los microdatos del primer y el segundo trimestre de 2025.</p>

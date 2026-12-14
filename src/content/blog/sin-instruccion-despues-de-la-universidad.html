@@ -1,0 +1,218 @@
+---
+title: "Sin instrucción, después de la universidad"
+description: "Variables categóricas con CategoricalArrays.jl: niveles ordenados para el nivel educativo de la EPH, comparaciones entre categorías, cut para los tramos de edad, tablas de contingencia ponderadas con FreqTables.jl y los niveles que quedan vacíos al filtrar."
+pubDate: 2026-08-25
+tags: ["Julia", "Estadística"]
+---
+<p>Seguimos con los microdatos de la EPH del segundo trimestre de 2025, que <a href="../punto-y-coma-coma-decimal/">leímos</a> y con los que <a href="../tres-tasas-y-unas-cuantas-macros/">calculamos las tasas del mercado de trabajo</a>. Esta vez nos ocupamos del nivel educativo, que en la base es la columna <code>NIVEL_ED</code>. Sus códigos son estos:</p>
+
+<table><tbody>
+<tr><th>Código</th><th>Nivel</th></tr>
+<tr><td>1</td><td>Primario incompleto (incluye educación especial)</td></tr>
+<tr><td>2</td><td>Primario completo</td></tr>
+<tr><td>3</td><td>Secundario incompleto</td></tr>
+<tr><td>4</td><td>Secundario completo</td></tr>
+<tr><td>5</td><td>Superior universitario incompleto</td></tr>
+<tr><td>6</td><td>Superior universitario completo</td></tr>
+<tr><td>7</td><td>Sin instrucción</td></tr>
+</tbody></table>
+
+<p>(Existe también el 9, «no sabe o no responde», pero en este trimestre no aparece.) Notemos dónde quedó «sin instrucción»: en el 7, después de la universidad completa. Si hacemos cualquier cuenta que dependa del orden de los códigos, como «las personas con nivel 4 o más», las personas sin instrucción van a entrar en el grupo de las más educadas.</p>
+
+<h2>Del código al texto</h2>
+
+<p>Empecemos por leer las columnas y contar la población por nivel:</p>
+
+<pre><code class="language-julia">using CSV, DataFrames, DataFramesMeta, Chain
+
+eph = CSV.read("usu_individual_T225.txt", DataFrame; delim = ';', decimal = ',',
+               select = [:PONDERA, :CH04, :CH06, :NIVEL_ED, :ESTADO])
+
+@by eph :NIVEL_ED :poblacion = sum(:PONDERA)</code></pre>
+
+<pre class="output"><code>7×2 DataFrame
+ Row │ NIVEL_ED  poblacion
+     │ Int64     Int64
+─────┼─────────────────────
+   1 │        1    4380494
+   2 │        2    2968328
+   3 │        3    6270189
+   4 │        4    6459714
+   5 │        5    3748515
+   6 │        6    4142790
+   7 │        7    1938839</code></pre>
+
+<p>Una tabla con códigos no se puede mostrar así. Reemplacemos los números por las etiquetas con un diccionario:</p>
+
+<pre><code class="language-julia">etiquetas = Dict(1 =&gt; "Primario incompleto", 2 =&gt; "Primario completo",
+                 3 =&gt; "Secundario incompleto", 4 =&gt; "Secundario completo",
+                 5 =&gt; "Superior incompleto", 6 =&gt; "Superior completo",
+                 7 =&gt; "Sin instrucción")
+
+@rtransform! eph :nivel = etiquetas[:NIVEL_ED]
+
+sort(@by(eph, :nivel, :poblacion = sum(:PONDERA)), :nivel)</code></pre>
+
+<pre class="output"><code>7×2 DataFrame
+ Row │ nivel                  poblacion
+     │ String                 Int64
+─────┼──────────────────────────────────
+   1 │ Primario completo        2968328
+   2 │ Primario incompleto      4380494
+   3 │ Secundario completo      6459714
+   4 │ Secundario incompleto    6270189
+   5 │ Sin instrucción          1938839
+   6 │ Superior completo        4142790
+   7 │ Superior incompleto      3748515</code></pre>
+
+<p>Pasamos de un orden equivocado a otro. Los textos se ordenan alfabéticamente, y ahora «primario completo» va antes que «primario incompleto» y «sin instrucción» quedó en el medio. Lo que necesitamos es una columna que guarde, además de los textos, el orden en que van.</p>
+
+<h2>Una variable que sabe su orden</h2>
+
+<p>Eso es una variable categórica, el <code>factor</code> de R, y en Julia la provee CategoricalArrays.jl. La función <code>categorical</code> convierte un vector en categórico; con <code>levels</code> le damos el orden de las categorías y con <code>ordered = true</code> le decimos que ese orden tiene sentido (es una variable ordinal, y no solo nominal):</p>
+
+<pre><code class="language-julia">using CategoricalArrays
+
+orden = ["Sin instrucción", "Primario incompleto", "Primario completo",
+         "Secundario incompleto", "Secundario completo",
+         "Superior incompleto", "Superior completo"]
+
+eph.nivel = categorical(eph.nivel; levels = orden, ordered = true)
+
+sort(@by(eph, :nivel, :poblacion = sum(:PONDERA)), :nivel)</code></pre>
+
+<pre class="output"><code>7×2 DataFrame
+ Row │ nivel                  poblacion
+     │ Cat…                   Int64
+─────┼──────────────────────────────────
+   1 │ Sin instrucción          1938839
+   2 │ Primario incompleto      4380494
+   3 │ Primario completo        2968328
+   4 │ Secundario incompleto    6270189
+   5 │ Secundario completo      6459714
+   6 │ Superior incompleto      3748515
+   7 │ Superior completo        4142790</code></pre>
+
+<p>El tipo de la columna dice <code>Cat…</code>, y <code>sort</code> usa el orden de los niveles y no el alfabético. Además, <code>groupby</code> (y por lo tanto <code>@by</code>) devuelve los grupos en ese mismo orden, así que en adelante ni siquiera hace falta ordenar.</p>
+
+<p>Por dentro, un vector categórico guarda un número entero por fila y, aparte, la lista de niveles. El texto «Secundario completo» se guarda una sola vez, y cada fila con ese nivel guarda un número que apunta a él. En una tabla grande, eso ahorra memoria.</p>
+
+<h2>Comparar categorías</h2>
+
+<p>Como la variable es ordinal, se pueden comparar sus valores. ¿Qué proporción de la población de 25 años o más terminó al menos el secundario? La primera idea es escribir la condición tal cual:</p>
+
+<pre><code class="language-julia">@rsubset eph :CH06 &gt;= 25 &amp;&amp; :nivel &gt;= "Secundario completo"</code></pre>
+
+<pre class="output"><code>ERROR: ArgumentError: cannot compare a `CategoricalValue` to value `v` of type `String`:
+wrap `v` using `CategoricalValue(v, catvalue)` or `CategoricalValue(v, catarray)` first</code></pre>
+
+<p>El error es razonable: el texto <code>"Secundario completo"</code>, por sí solo, no sabe en qué lugar del orden está. Hay que convertirlo en un valor de la misma variable categórica, como sugiere el mensaje:</p>
+
+<pre><code class="language-julia">secundario = CategoricalValue("Secundario completo", eph.nivel)
+
+con_secundario = @chain eph begin
+    @rsubset :CH06 &gt;= 25 &amp;&amp; :nivel &gt;= secundario
+    sum(_.PONDERA)
+end
+
+total = @chain eph begin
+    @rsubset :CH06 &gt;= 25
+    sum(_.PONDERA)
+end
+
+100 * con_secundario / total   # 63.83</code></pre>
+
+<p>(Dentro de <code>@chain</code>, el guion bajo <code>_</code> indica dónde va el resultado del paso anterior, cuando no tiene que ir como primer argumento.) Casi dos de cada tres personas de 25 años o más terminaron el secundario. El filtro por edad importa: sin él, entrarían los chicos que todavía están en la escuela, y también los más chicos, que figuran como «sin instrucción». Por eso esa categoría tiene casi dos millones de personas en la tabla de arriba.</p>
+
+<h2>Recodificar y cortar</h2>
+
+<p>CategoricalArrays.jl trae dos funciones más que se usan todo el tiempo. <code>recode</code> reemplaza valores por otros, y sirve, por ejemplo, para el sexo:</p>
+
+<pre><code class="language-julia">eph.sexo = recode(eph.CH04, 1 =&gt; "Varón", 2 =&gt; "Mujer")</code></pre>
+
+<p><code>cut</code> convierte una variable numérica en una categórica por intervalos, como <code>cut</code> en R. Los intervalos se cierran a izquierda, así que con los cortes -1, 14, 30, 65 y 110 los tramos son [-1, 14), [14, 30), [30, 65) y [65, 110]. Empezamos en -1 porque esa es la edad que la EPH les asigna a los bebés de menos de un año.</p>
+
+<pre><code class="language-julia">eph.edad = cut(eph.CH06, [-1, 14, 30, 65, 110];
+               labels = ["Menos de 14", "14 a 29", "30 a 64", "65 y más"])</code></pre>
+
+<p>El resultado ya es ordinal, con los niveles en el orden de los intervalos, y nos ahorra el truco de la entrada anterior, en la que los tramos quedaban bien ordenados solo porque los textos empezaban con números.</p>
+
+<h2>Tablas de doble entrada</h2>
+
+<p>Para cruzar dos variables categóricas está FreqTables.jl, el equivalente de <code>table</code> en R. Su función <code>freqtable</code> cuenta casos o, si le pasamos ponderadores, suma los ponderadores. Veamos el nivel educativo según el sexo entre las personas de 25 años o más:</p>
+
+<pre><code class="language-julia">using FreqTables
+
+adultos = @rsubset eph :CH06 &gt;= 25
+t = freqtable(adultos, :nivel, :sexo; weights = adultos.PONDERA)</code></pre>
+
+<pre class="output"><code>7×2 Named Matrix{Int64}
+         nivel ╲ sexo │   Mujer    Varón
+──────────────────────┼─────────────────
+Sin instrucción       │   63499    37335
+Primario incompleto   │  479410   452193
+Primario completo     │ 1423449  1447831
+Secundario incompleto │ 1338527  1484592
+Secundario completo   │ 2872957  2620472
+Superior incompleto   │ 1242904  1066468
+Superior completo     │ 2447696  1622506</code></pre>
+
+<p>Las filas respetan el orden de los niveles; las columnas, como <code>sexo</code> es un vector de textos, van en orden alfabético. Para pasar a porcentajes está <code>prop</code>, y el argumento <code>margins</code> indica sobre qué dimensión se calculan (1 para las filas, 2 para las columnas):</p>
+
+<pre><code class="language-julia">round.(100 .* prop(t; margins = 2), digits = 1)</code></pre>
+
+<pre class="output"><code>7×2 Named Matrix{Float64}
+         nivel ╲ sexo │ Mujer  Varón
+──────────────────────┼─────────────
+Sin instrucción       │   0.6    0.4
+Primario incompleto   │   4.9    5.2
+Primario completo     │  14.4   16.6
+Secundario incompleto │  13.6   17.0
+Secundario completo   │  29.1   30.0
+Superior incompleto   │  12.6   12.2
+Superior completo     │  24.8   18.6</code></pre>
+
+<p>Una de cada cuatro mujeres de 25 años o más completó el nivel superior, contra menos de uno de cada cinco varones.</p>
+
+<p>Ahora crucemos el nivel educativo con la condición de actividad, entre las personas activas de 25 años o más, para ver la desocupación de cada nivel. Esta vez los porcentajes van por fila:</p>
+
+<pre><code class="language-julia">activos = @rsubset adultos :ESTADO in (1, 2)
+activos.estado = recode(activos.ESTADO, 1 =&gt; "Ocupado", 2 =&gt; "Desocupado")
+
+t2 = freqtable(activos, :nivel, :estado; weights = activos.PONDERA)
+round.(100 .* prop(t2; margins = 1), digits = 1)</code></pre>
+
+<pre class="output"><code>7×2 Named Matrix{Float64}
+       nivel ╲ estado │ Desocupado     Ocupado
+──────────────────────┼───────────────────────
+Sin instrucción       │       18.9        81.1
+Primario incompleto   │        8.3        91.7
+Primario completo     │        9.9        90.1
+Secundario incompleto │        7.2        92.8
+Secundario completo   │        6.1        93.9
+Superior incompleto   │        6.0        94.0
+Superior completo     │        2.8        97.2</code></pre>
+
+<p>La desocupación baja casi siempre a medida que sube el nivel educativo, y entre quienes terminaron la universidad es de 2,8 %. El 18,9 % de la primera fila hay que leerlo con cuidado: las personas activas de 25 años o más sin instrucción son muy pocas en la muestra (53 casos, de los cuales 6 están desocupados), y con tan pocos casos el porcentaje es muy inestable.</p>
+
+<h2>Niveles que nadie usa</h2>
+
+<p>Un último detalle, que sorprende la primera vez. Si filtramos una tabla, la columna categórica conserva todos sus niveles, aunque algunos ya no aparezcan. Quedémonos con los menores de 10 años:</p>
+
+<pre><code class="language-julia">chicos = @rsubset eph :CH06 &lt; 10
+freqtable(chicos.nivel)</code></pre>
+
+<pre class="output"><code>7-element Named Vector{Int64}
+Dim1                  │
+──────────────────────┼─────
+Sin instrucción       │ 2425
+Primario incompleto   │ 2654
+Primario completo     │    0
+Secundario incompleto │    0
+Secundario completo   │    0
+Superior incompleto   │    0
+Superior completo     │    0</code></pre>
+
+<p>Los ceros están bien, porque ningún chico de menos de 10 años terminó la primaria, y en una tabla para comparar con otra edad conviene que estén. Si no los queremos, <code>droplevels!(chicos.nivel)</code> elimina los niveles vacíos, como <code>droplevels</code> en R.</p>
+
+<p>En la próxima entrada juntamos las dos tablas de la EPH, la de hogares y la de personas, y después juntamos dos trimestres para seguir a las mismas personas a lo largo del tiempo. Los ejemplos están probados con Julia 1.13.4, CategoricalArrays.jl 1.1.1 y FreqTables.jl 1.0.0.</p>

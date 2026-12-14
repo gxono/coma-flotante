@@ -1,0 +1,117 @@
+---
+title: "Lo que falta, a la vista"
+description: "Datos faltantes en pandas, R y Julia con la misma tabla de cinco filas: el entero que se vuelve decimal, el promedio que saltea faltantes sin avisar, el grupo que desaparece en groupby, el reciclado de R y la alineación por índice de pandas, frente a missing, skipmissing y los errores de Julia."
+pubDate: 2026-12-08
+tags: ["Julia", "Python", "R"]
+---
+<p>Esta es la última entrada de la serie sobre ventajas de Julia frente a R y Python. Después de la <a href="../un-cajero-y-diez-millones-de-clientes/">velocidad</a> y de la <a href="../una-funcion-y-cinco-clases-de-numeros/">composición de paquetes</a>, nos ocupamos de algo más modesto, pero que aparece en cualquier análisis de datos real: qué hace cada lenguaje cuando falta un dato. Es un tema en el que R y Julia piensan parecido y pandas, la biblioteca de tablas más usada de Python, toma otras decisiones.</p>
+
+<p>Usemos una tabla mínima, con una región y una cantidad faltantes:</p>
+
+<pre><code class="language-python">import pandas as pd
+
+df = pd.DataFrame({"region":   ["Norte", "Norte", "Sur", None, "Sur"],
+                   "cantidad": [10, 3, None, 5, 2]})</code></pre>
+
+<pre><code class="language-julia">using DataFrames, Statistics
+
+df = DataFrame(region   = ["Norte", "Norte", "Sur", missing, "Sur"],
+               cantidad = [10, 3, missing, 5, 2])</code></pre>
+
+<h2>Un entero que deja de serlo</h2>
+
+<p>Las cantidades son números enteros. Veamos cómo quedó guardada la columna en cada caso:</p>
+
+<pre class="output"><code>  region  cantidad          5×2 DataFrame
+0  Norte      10.0           Row │ region   cantidad
+1  Norte       3.0               │ String?  Int64?
+2    Sur       NaN          ─────┼───────────────────
+3    NaN       5.0             1 │ Norte          10
+4    Sur       2.0             2 │ Norte           3
+                               3 │ Sur       missing
+                               4 │ missing         5
+                               5 │ Sur             2</code></pre>
+
+<p>A la izquierda, pandas; a la derecha, Julia. En pandas, la columna <code>cantidad</code> pasó a ser de tipo <code>float64</code>, y el faltante es un <code>NaN</code> (<em>not a number</em>), un valor especial de los números de punto flotante. Los enteros de NumPy no tienen un valor para representar la ausencia, así que pandas convierte toda la columna a decimales. Lo mismo pasa si una operación introduce un faltante en una columna que no lo tenía: una serie de enteros a la que se le agrega una fila vacía se vuelve decimal. Para un código de provincia o un DNI, que dejan de ser enteros sin que nadie lo haya pedido, es una molestia; para un identificador muy largo, puede ser un error, porque los decimales de 64 bits representan exactamente los enteros solo hasta \(2^{53}\).</p>
+
+<p>pandas tiene una solución: los tipos «anulables», como <code>Int64</code> (con mayúscula), que guardan los faltantes aparte. Pero hay que pedirlos, con <code>dtype="Int64"</code> al crear la serie o con opciones de lectura.</p>
+
+<p>En Julia, el tipo de la columna es <code>Int64?</code>, abreviatura de <code>Union{Missing, Int64}</code>: cada elemento es un entero o es <code>missing</code>. Los enteros siguen siendo enteros. En memoria, un vector así guarda los números uno al lado del otro, como un vector de enteros común, y aparte un byte por elemento que indica si falta o no; un millón de elementos ocupan 9 MB, contra los 8 MB de un vector sin faltantes. R hace algo parecido de otra manera: reserva un valor entero (el menor posible) para representar <code>NA_integer_</code>, de modo que un vector de enteros con faltantes sigue siendo de enteros.</p>
+
+<h2>Promedios que no preguntan</h2>
+
+<p>Calculemos la cantidad media:</p>
+
+<pre><code class="language-python">df["cantidad"].mean()   # 5.0</code></pre>
+
+<pre><code class="language-julia">mean(df.cantidad)                 # missing
+mean(skipmissing(df.cantidad))    # 5.0</code></pre>
+
+<p>pandas saltea los faltantes por defecto, sin decir nada (el argumento <code>skipna=False</code> cambia ese comportamiento). Julia, como R, devuelve un faltante: si uno de los datos no se conoce, el promedio tampoco. Para obtener el promedio de los datos disponibles hay que pedirlo, con <code>skipmissing</code> en Julia o con <code>na.rm = TRUE</code> en R.</p>
+
+<p>Las dos posturas tienen argumentos. La de pandas es cómoda. La de Julia y R obliga a escribir algo más, pero la decisión de ignorar los faltantes queda escrita en el código, a la vista de quien lo lea. En una encuesta, ignorar a quienes no respondieron no es una decisión neutral (puede que no respondan, justamente, los que más ganan), y conviene que no se tome por defecto.</p>
+
+<h2>El grupo que desaparece</h2>
+
+<p>La diferencia más seria aparece al agrupar. Sumemos las cantidades por región:</p>
+
+<pre><code class="language-python">df.groupby("region")["cantidad"].sum()</code></pre>
+
+<pre class="output"><code>region
+Norte    13.0
+Sur       2.0
+Name: cantidad, dtype: float64</code></pre>
+
+<p>El total de la columna es 20, pero los grupos suman 15. Las cinco unidades de la fila sin región desaparecieron: <code>groupby</code> descarta por defecto las filas cuya clave falta. Además, la suma del Sur es 2, porque el faltante se salteó. Ninguna de las dos cosas se avisa. Con <code>groupby("region", dropna=False)</code> aparece un tercer grupo, <code>NaN</code>, con las cinco unidades.</p>
+
+<p>En Julia, el grupo de los faltantes se conserva y la suma que incluye un faltante es un faltante:</p>
+
+<pre><code class="language-julia">combine(groupby(df, :region), :cantidad =&gt; sum =&gt; :total)</code></pre>
+
+<pre class="output"><code>3×2 DataFrame
+ Row │ region   total
+     │ String?  Int64?
+─────┼──────────────────
+   1 │ Norte         13
+   2 │ Sur      missing
+   3 │ missing        5</code></pre>
+
+<p>La tabla muestra los dos problemas, y cada uno se resuelve de manera explícita: <code>sum ∘ skipmissing</code> para sumar lo disponible y <code>groupby(df, :region; skipmissing = true)</code> para descartar el grupo sin región. Lo mismo hace <code>group_by</code> en dplyr, que conserva un grupo <code>NA</code>.</p>
+
+<h2>Filtrar con dudas</h2>
+
+<p>¿Qué pasa si filtramos las filas con cantidad mayor que 3? En Julia, <code>missing &gt; 3</code> es <code>missing</code>: no sabemos si un valor desconocido es mayor que 3. Y un filtro necesita un verdadero o un falso:</p>
+
+<pre><code class="language-julia">subset(df, :cantidad =&gt; ByRow(&gt;(3)))</code></pre>
+
+<pre class="output"><code>ERROR: ArgumentError: missing was returned in condition number 1 but only true or false
+are allowed; pass skipmissing=true to skip missing values</code></pre>
+
+<p>El mensaje explica qué pasó y cómo seguir: con <code>skipmissing = true</code>, las filas en las que la condición da <code>missing</code> se descartan. dplyr hace eso directamente (<code>filter</code> se queda solo con las filas en las que la condición es <code>TRUE</code>), y pandas también, porque <code>NaN &gt; 3</code> es falso. En este caso, el resultado de los tres es el mismo; la diferencia es que Julia pide que la decisión sea explícita.</p>
+
+<h2>Vectores de distinto largo</h2>
+
+<p>Hay un último caso emparentado, en el que los faltantes aparecen por una operación y no estaban en los datos. En R, sumar dos vectores de distinto largo no da error, y el más corto se recicla.</p>
+
+<pre><code class="language-r">1:6 + 1:2   # 2 4 4 6 6 8</code></pre>
+
+<p>R solo advierte si el largo del más largo no es múltiplo del otro. Es útil para sumar un número a un vector, que es un vector de largo uno, pero también puede esconder un error: si un vector perdió filas por el camino, la cuenta igual se hace. NumPy, en cambio, da error si las formas no son compatibles, y Julia también:</p>
+
+<pre><code class="language-julia">[1, 2, 3, 4, 5, 6] .+ [1, 2]</code></pre>
+
+<pre class="output"><code>ERROR: DimensionMismatch: arrays could not be broadcast to a common size:
+a has axes Base.OneTo(6) and b has axes Base.OneTo(2)</code></pre>
+
+<p>pandas tiene su propia regla: las series se alinean por su índice antes de operar. Si los índices no coinciden, el resultado tiene faltantes donde no hubo pareja:</p>
+
+<pre><code class="language-python">pd.Series([1, 2, 3]) + pd.Series([10, 20, 30], index=[1, 2, 3])</code></pre>
+
+<pre class="output"><code>0     NaN
+1    12.0
+2    23.0
+3     NaN
+dtype: float64</code></pre>
+
+<p>La alineación es muy cómoda con series de tiempo, en las que el índice es la fecha. Pero si el índice cambió sin que lo notáramos (por ejemplo, después de filtrar filas), la suma produce faltantes en lugar de un error, y los enteros, otra vez, se vuelven decimales.</p>
+
+<p>Cada uno de estos comportamientos tiene su lógica, y en cada lenguaje responde a una decisión de diseño. Las consecuencias para quien analiza datos, sin embargo, son distintas. En Julia, los faltantes no cambian el tipo de las columnas, se propagan hasta que se decide qué hacer con ellos y los errores aparecen donde está el problema. Es la misma política de R, sin el reciclado, y la contraria de pandas, que da prioridad a que las cuentas se hagan sin interrupciones. Los ejemplos están probados con Julia 1.13.4, DataFrames.jl 1.8.3, Python 3.13.12 y pandas 3.1.2.</p>

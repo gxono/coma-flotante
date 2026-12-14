@@ -1,0 +1,148 @@
+---
+title: "Una regresión por región"
+description: "Regresión lineal con GLM.jl sobre los salarios de la EPH: la fórmula con @formula, una variable categórica como predictor, cómo leer coeficientes de un logaritmo y una función que ajusta el modelo dentro de combine para tener una regresión por región, con resultados de una fila o de varias filas por grupo."
+pubDate: 2026-10-13
+tags: ["Julia", "Estadística"]
+---
+<p>Esta es la última entrada de la serie sobre análisis de datos con Julia y la EPH del segundo trimestre de 2025. Ya <a href="../punto-y-coma-coma-decimal/">leímos la base</a>, <a href="../tres-tasas-y-unas-cuantas-macros/">calculamos tasas</a>, <a href="../sin-instruccion-despues-de-la-universidad/">ordenamos categorías</a> y <a href="../los-mismos-hogares-tres-meses-despues/">unimos tablas</a>. Ahora ajustamos un modelo. La pregunta es clásica en economía laboral: ¿cuánto más gana por hora una persona asalariada según su nivel educativo, a igual edad y sexo? Y, como la respuesta puede no ser la misma en todo el país, la repetimos para cada región.</p>
+
+<p>El paquete para modelos lineales y lineales generalizados en Julia es GLM.jl. Las fórmulas se escriben como en R, con la macro <code>@formula</code>, y el resultado se puede consultar con funciones como <code>coef</code>, <code>r2</code> o <code>coeftable</code>.</p>
+
+<h2>Los datos</h2>
+
+<p>Necesitamos, además de la región y el sexo, la edad (<code>CH06</code>), el nivel educativo (<code>NIVEL_ED</code>), la condición de actividad (<code>ESTADO</code>), la categoría ocupacional (<code>CAT_OCUP</code>, que vale 3 para las personas asalariadas), el ingreso de la ocupación principal (<code>P21</code>) y las horas trabajadas en la semana en esa ocupación (<code>PP3E_TOT</code>):</p>
+
+<pre><code class="language-julia">using CSV, DataFrames, DataFramesMeta, CategoricalArrays, GLM
+
+eph = CSV.read("usu_individual_T225.txt", DataFrame; delim = ';', decimal = ',',
+    select = [:REGION, :PONDIIO, :CH04, :CH06, :NIVEL_ED, :ESTADO, :CAT_OCUP,
+              :P21, :PP3E_TOT])
+
+asalariados = @chain eph begin
+    @rsubset :ESTADO == 1 &amp;&amp; :CAT_OCUP == 3
+    @rsubset :P21 &gt; 0 &amp;&amp; !ismissing(:PP3E_TOT) &amp;&amp; 0 &lt; :PP3E_TOT &lt; 999
+    @rsubset 18 &lt;= :CH06 &lt;= 65 &amp;&amp; :NIVEL_ED != 7
+    @rtransform :salario_hora = :P21 / (:PP3E_TOT * 30 / 7)
+    @rtransform :log_salario = log(:salario_hora)
+end
+
+nrow(asalariados)   # 11615</code></pre>
+
+<p>Los filtros dejan afuera a quienes no informaron el ingreso (el -9 que vimos en la primera entrada) o las horas (el 999), y a las personas sin instrucción, que entre los asalariados de 18 a 65 años son tan pocas que no alcanzan para estimar nada. El salario horario es el ingreso mensual dividido por las horas semanales multiplicadas por 30/7, la cantidad promedio de semanas en un mes.</p>
+
+<p>Para el nivel educativo usamos una variable categórica, como en <a href="../sin-instruccion-despues-de-la-universidad/">la entrada correspondiente</a>. El primer nivel de la lista va a ser la categoría de referencia del modelo:</p>
+
+<pre><code class="language-julia">niveles = ["Primario incompleto", "Primario completo", "Secundario incompleto",
+           "Secundario completo", "Superior incompleto", "Superior completo"]
+
+asalariados.nivel = categorical(niveles[asalariados.NIVEL_ED]; levels = niveles)
+asalariados.mujer = asalariados.CH04 .== 2</code></pre>
+
+<p>Como los códigos del 1 al 6 coinciden con las posiciones en el vector <code>niveles</code>, <code>niveles[asalariados.NIVEL_ED]</code> traduce todos los códigos de una vez.</p>
+
+<h2>El modelo</h2>
+
+<p>El modelo explica el logaritmo del salario horario con el nivel educativo, la edad, la edad al cuadrado (los salarios suelen crecer con la edad, pero cada vez menos) y el sexo:</p>
+
+<pre><code class="language-julia">modelo = lm(@formula(log_salario ~ nivel + CH06 + CH06^2 + mujer), asalariados)</code></pre>
+
+<pre class="output"><code>log_salario ~ 1 + nivel + CH06 + :(CH06 ^ 2) + mujer
+
+Coefficients:
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                     Coef.  Std. Error       t  Pr(&gt;|t|)     Lower 95%     Upper 95%
+────────────────────────────────────────────────────────────────────────────────────────────────────
+(Intercept)                    6.92446      0.0712345    97.21    &lt;1e-99   6.78483       7.0641
+nivel: Primario completo       0.0590511    0.0423065     1.40    0.1628  -0.0238768     0.141979
+nivel: Secundario incompleto   0.220591     0.0407952     5.41    &lt;1e-07   0.140626      0.300556
+nivel: Secundario completo     0.37142      0.0395683     9.39    &lt;1e-20   0.29386       0.448981
+nivel: Superior incompleto     0.576144     0.0408867    14.09    &lt;1e-43   0.495999      0.656289
+nivel: Superior completo       0.86223      0.0399148    21.60    &lt;1e-99   0.78399       0.94047
+CH06                           0.045902     0.00310529   14.78    &lt;1e-48   0.0398151     0.0519889
+CH06 ^ 2                      -0.000417995  3.76227e-5  -11.11    &lt;1e-27  -0.000491742  -0.000344248
+mujer                         -0.139596     0.0108276   -12.89    &lt;1e-37  -0.16082      -0.118372
+────────────────────────────────────────────────────────────────────────────────────────────────────</code></pre>
+
+<p>(Recortamos la primera línea de la salida, que describe el tipo del objeto y es bastante más larga que útil.) La fórmula se lee igual que en R: <code>@formula</code> agrega el intercepto, convierte la variable categórica en una columna indicadora por cada nivel salvo el de referencia y acepta operaciones como <code>CH06^2</code> dentro de la fórmula, sin el <code>I()</code> que exige R.</p>
+
+<p>Como la variable explicada es un logaritmo, los coeficientes no son pesos sino, aproximadamente, variaciones relativas. La cuenta exacta es \(e^{\beta} - 1\):</p>
+
+<pre><code class="language-julia">round.(100 .* (exp.(coef(modelo)) .- 1), digits = 1)</code></pre>
+
+<p>Para el superior completo da 136,8 %: a igual edad y sexo, el salario horario de quien terminó el nivel superior es, en promedio, 2,4 veces el de quien no terminó la primaria. Para el secundario completo, 45 %. El coeficiente de <code>mujer</code> se traduce en un salario horario 13 % menor que el de un varón con el mismo nivel educativo y la misma edad. Y con los dos coeficientes de la edad podemos calcular dónde está el máximo de la parábola, en \(-\beta_1 / (2\beta_2)\):</p>
+
+<pre><code class="language-julia">b = coef(modelo)
+-b[7] / (2 * b[8])   # 54.9</code></pre>
+
+<p>El salario horario crece con la edad hasta los 55 años, aproximadamente, y después decrece. Un <code>r2(modelo)</code> de 0,226 nos recuerda que estas tres variables explican una parte modesta de las diferencias de salario entre personas.</p>
+
+<p>Dos advertencias antes de seguir. Estos coeficientes describen diferencias promedio entre grupos y no efectos causales: quienes terminan la universidad difieren en muchas cosas de quienes no terminan la primaria, además del título. Y el modelo no usa los ponderadores de la encuesta. GLM.jl acepta ponderaciones con el argumento <code>wts</code>, y con <code>wts = asalariados.PONDIIO</code> (el ponderador que la EPH preparó para los ingresos de la ocupación principal) el coeficiente del superior completo pasa de 0,862 a 0,872; pero los errores estándar que calcula <code>lm</code> no tienen en cuenta el diseño muestral, que tiene estratos y conglomerados. Para eso hacen falta métodos específicos de muestras complejas, como el paquete <code>survey</code> de R.</p>
+
+<h2>Una regresión por región</h2>
+
+<p>Repitamos el modelo para cada una de las seis regiones. La estrategia es escribir una función que recibe la tabla de una región, ajusta el modelo y devuelve lo que nos interesa:</p>
+
+<pre><code class="language-julia">function prima(sub)
+    m = lm(@formula(log_salario ~ nivel + CH06 + CH06^2 + mujer), sub)
+    b = coef(m)
+    nombres = coefnames(m)
+    (casos    = nrow(sub),
+     superior = 100 * (exp(b[nombres .== "nivel: Superior completo"][1]) - 1),
+     brecha   = 100 * (exp(b[nombres .== "mujer"][1]) - 1),
+     r2       = r2(m))
+end</code></pre>
+
+<p>La función devuelve una tupla con nombres (un <code>NamedTuple</code>). Si se la pasamos a <code>combine</code> junto con una tabla agrupada, <code>combine</code> la llama con la parte de la tabla que corresponde a cada grupo y convierte cada campo de la tupla en una columna:</p>
+
+<pre><code class="language-julia">regiones = Dict(1 =&gt; "Gran Buenos Aires", 40 =&gt; "Noroeste", 41 =&gt; "Noreste",
+                42 =&gt; "Cuyo", 43 =&gt; "Pampeana", 44 =&gt; "Patagonia")
+
+@chain asalariados begin
+    groupby(:REGION)
+    combine(prima)
+    @rtransform :REGION = regiones[:REGION]
+end</code></pre>
+
+<pre class="output"><code>6×5 DataFrame
+ Row │ REGION             casos  superior  brecha    r2
+     │ String             Int64  Float64   Float64   Float64
+─────┼────────────────────────────────────────────────────────
+   1 │ Gran Buenos Aires   1632   181.711  -14.6747  0.24649
+   2 │ Noroeste            2934   132.75   -10.7745  0.247633
+   3 │ Noreste              959   145.479  -13.3976  0.208127
+   4 │ Cuyo                1202   136.392  -13.5816  0.278297
+   5 │ Pampeana            3380   114.973  -13.9766  0.239448
+   6 │ Patagonia           1508   152.106  -12.647   0.239507</code></pre>
+
+<p>En el Gran Buenos Aires, terminar el nivel superior se asocia con un salario horario casi tres veces el de quien no terminó la primaria (181,7 % más); en la región Pampeana, con algo más del doble (115 % más). La brecha entre mujeres y varones, en cambio, es parecida en todas las regiones, entre 11 % y 15 %.</p>
+
+<p>Notemos que en ningún momento separamos la tabla en seis tablas, ni escribimos un bucle, ni juntamos los resultados al final: eso lo hacen <code>groupby</code> y <code>combine</code>. Es el mismo esquema que <code>group_by</code> y <code>summarise</code> en dplyr, con la diferencia de que acá el resumen de cada grupo es una regresión entera.</p>
+
+<h2>Varias filas por grupo</h2>
+
+<p>Si la función devuelve una tabla en lugar de una tupla, <code>combine</code> apila las tablas de todos los grupos. Eso sirve para quedarnos con la tabla de coeficientes completa de cada región, que GLM.jl convierte en <code>DataFrame</code> sin dificultad:</p>
+
+<pre><code class="language-julia">function coeficientes(sub)
+    m = lm(@formula(log_salario ~ nivel + CH06 + CH06^2 + mujer), sub)
+    DataFrame(coeftable(m))[:, ["Name", "Coef.", "Lower 95%", "Upper 95%"]]
+end
+
+todos = combine(groupby(asalariados, :REGION), coeficientes)
+nrow(todos)   # 54: nueve coeficientes por región
+
+@rsubset todos :Name == "mujer"</code></pre>
+
+<pre class="output"><code>6×5 DataFrame
+ Row │ REGION  Name    Coef.      Lower 95%  Upper 95%
+     │ Int64   String  Float64    Float64    Float64
+─────┼──────────────────────────────────────────────────
+   1 │      1  mujer   -0.158699  -0.219132  -0.0982656
+   2 │     40  mujer   -0.114003  -0.153374  -0.0746326
+   3 │     41  mujer   -0.143842  -0.211186  -0.076498
+   4 │     42  mujer   -0.14597   -0.207047  -0.0848929
+   5 │     43  mujer   -0.150551  -0.188139  -0.112963
+   6 │     44  mujer   -0.135213  -0.189865  -0.080561</code></pre>
+
+<p>Los intervalos de confianza de las seis regiones se superponen, de modo que las diferencias en la brecha entre regiones son compatibles con el azar de la muestra (con las salvedades sobre el diseño muestral que hicimos antes). Con la tabla en formato largo, además, es fácil graficar todos los coeficientes juntos o pasarlos a lo ancho con <code>unstack</code>.</p>
+
+<p>Los ejemplos están probados con Julia 1.13.4, DataFrames.jl 1.8.3, DataFramesMeta.jl 0.15.7 y GLM.jl 1.9.5.</p>
