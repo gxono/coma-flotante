@@ -73,7 +73,7 @@ end
 # a = 0.7, b = 2: D ≈ 1.473 (teórica 1.485)
 # a = 0.8, b = 2: D ≈ 1.654 (teórica 1.678)</code></pre>
 
-<p>Las estimaciones son buenas, aunque se quedan un poco cortas, y tanto más cortas cuanto más áspero es el gráfico. La razón es que la grilla tiene una resolución finita: entre dos puntos consecutivos, separados por \(2^{-20}\), la función sube y baja, y esas oscilaciones no entran en la cuenta. Cuanto más grande es \(a\), más pesan los términos que oscilan más rápido que la grilla, y más subestima la regresión. La figura muestra lo mismo para dieciséis combinaciones de \(a\) y \(b\).</p>
+<p>Las estimaciones son buenas, aunque se quedan un poco cortas, y tanto más cortas cuanto más áspero es el gráfico. La razón es que la grilla tiene una resolución finita: entre dos puntos consecutivos, separados por \(2^{-20}\), la función sube y baja, y esas oscilaciones no entran en el cálculo. Cuanto más grande es \(a\), más pesan los términos que oscilan más rápido que la grilla, y más subestima la regresión. La figura muestra lo mismo para dieciséis combinaciones de \(a\) y \(b\).</p>
 
 <figure><img src="figura-2.png" alt="Dimensión estimada contra dimensión según la fórmula, para b igual a 2 y 3 y ocho valores de a: los puntos siguen la diagonal y se quedan por debajo cuando la dimensión pasa de 1,5; la curva de Takagi aparece con 1,050" loading="lazy"></figure>
 

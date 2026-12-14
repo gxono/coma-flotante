@@ -4,7 +4,7 @@ description: "Las tasas de actividad, empleo y desocupación de la EPH calculada
 pubDate: 2026-08-04
 tags: ["Julia", "Estadística"]
 ---
-<p>En la <a href="../punto-y-coma-coma-decimal/">entrada anterior</a> leímos los microdatos de la EPH del segundo trimestre de 2025 y los dejamos limpios. Ahora vamos a usarlos para lo que el INDEC calcula todos los trimestres: las tasas de actividad, de empleo y de desocupación. Las cuentas son sencillas, y por eso sirven para conocer DataFramesMeta.jl, un paquete que agrega a DataFrames.jl un conjunto de macros para escribir las transformaciones de una manera más cercana a como se escriben en el papel.</p>
+<p>En la <a href="../punto-y-coma-coma-decimal/">entrada anterior</a> leímos los microdatos de la EPH del segundo trimestre de 2025 y los dejamos limpios. Ahora vamos a usarlos para lo que el INDEC calcula todos los trimestres: las tasas de actividad, de empleo y de desocupación. Los cálculos son sencillos, y por eso sirven para conocer DataFramesMeta.jl, un paquete que agrega a DataFrames.jl un conjunto de macros para escribir las transformaciones de una manera más cercana a como se escriben en el papel.</p>
 
 <p>Las tres tasas se calculan a partir de la condición de actividad de cada persona, que en la EPH es la columna <code>ESTADO</code>: 1 para las personas ocupadas, 2 para las desocupadas, 3 para las inactivas y 4 para los menores de 10 años (el 0 corresponde a las personas a las que no se les hizo la entrevista individual). Las ocupadas y las desocupadas forman la población económicamente activa. Con eso:</p>
 
@@ -21,7 +21,7 @@ tags: ["Julia", "Estadística"]
 eph = CSV.read("usu_individual_T225.txt", DataFrame; delim = ';', decimal = ',',
                select = [:AGLOMERADO, :REGION, :PONDERA, :CH04, :CH06, :ESTADO])</code></pre>
 
-<h2>Las cuentas, como en el papel</h2>
+<h2>Los cálculos, como en el papel</h2>
 
 <p>Con DataFrames.jl solo, una tasa ponderada se escribe con el mini-lenguaje de pares: <code>[:ESTADO, :PONDERA] =&gt; ((e, w) -&gt; ...) =&gt; :tasa</code>. Funciona, pero hay que nombrar dos veces cada columna. Con <code>@combine</code>, en cambio, las columnas se escriben como símbolos dentro de la expresión, y la macro se encarga de armar los pares:</p>
 
@@ -84,7 +84,7 @@ end</code></pre>
 
 <h2>Una función para cualquier agrupamiento</h2>
 
-<p>Vamos a calcular las tres tasas para distintos agrupamientos (regiones, aglomerados, tramos de edad), así que conviene escribir la cuenta una sola vez. La función recibe la tabla y el nombre de la columna por la que se agrupa:</p>
+<p>Vamos a calcular las tres tasas para distintos agrupamientos (regiones, aglomerados, tramos de edad), así que conviene escribir el cálculo una sola vez. La función recibe la tabla y el nombre de la columna por la que se agrupa:</p>
 
 <pre><code class="language-julia">function tasas(df, grupo)
     @chain df begin
@@ -172,9 +172,9 @@ por_sexo(eph, "ocupado")    # lo mismo: también acepta textos</code></pre>
 
 <p>Es el equivalente del <code>{{ }}</code> de dplyr (el <em>embracing</em>), que sirve para lo mismo cuando se escriben funciones que reciben nombres de columnas. Hay una diferencia: en Julia el nombre puede ser un símbolo o un texto, y por eso la función se puede llamar con un nombre que se armó en otra parte del programa.</p>
 
-<h2>Varias columnas de una sola cuenta</h2>
+<h2>Varias columnas de un solo cálculo</h2>
 
-<p>A veces una cuenta intermedia sirve para más de una columna. Si queremos la población activa, la desocupada y la tasa, podemos calcular la primera una sola vez con <code>@astable</code>. Dentro del bloque, las variables comunes (como <code>pea</code>) son auxiliares y no llegan al resultado; las que empiezan con dos puntos se convierten en columnas, y se pueden usar en las líneas siguientes:</p>
+<p>A veces un cálculo intermedio sirve para más de una columna. Si queremos la población activa, la desocupada y la tasa, podemos calcular la primera una sola vez con <code>@astable</code>. Dentro del bloque, las variables comunes (como <code>pea</code>) son auxiliares y no llegan al resultado; las que empiezan con dos puntos se convierten en columnas, y se pueden usar en las líneas siguientes:</p>
 
 <pre><code class="language-julia">@by eph :REGION @astable begin
     pea = sum(:PONDERA[:activo])

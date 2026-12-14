@@ -6,11 +6,11 @@ tags: ["Geometría", "Costura", "Julia"]
 ---
 <p>Hay un acertijo clásico que suele desconcertar a cualquiera que lo escucha por primera vez. Supongamos que atamos una soga alrededor de la Tierra, bien ajustada sobre el ecuador. Después le agregamos un metro y la levantamos de manera pareja, de modo que quede flotando a la misma altura en toda la vuelta. ¿Cuánto espacio queda entre la soga y el suelo? La intuición dice que un metro repartido en cuarenta mil kilómetros no debería notarse. Sin embargo, la respuesta es unos 16 centímetros, suficiente para que pase un gato.</p>
 
-<p>La cuenta es corta. Si la soga ajustada mide \(C = 2\pi r\) y le agregamos \(e\), el nuevo radio cumple \(C + e = 2\pi (r + \Delta r)\), y despejando,</p>
+<p>El cálculo es corto. Si la soga ajustada mide \(C = 2\pi r\) y le agregamos \(e\), el nuevo radio cumple \(C + e = 2\pi (r + \Delta r)\), y despejando,</p>
 
 \[ \Delta r = \frac{e}{2\pi}. \]
 
-<p>El radio de la Tierra no aparece por ningún lado. Un metro más de soga separa 16 centímetros del ecuador de una naranja o de la cintura de una persona. En esta entrada vamos a ver que esa misma cuenta, leída al revés, gobierna una de las prendas más simples de cortar: la falda circular.</p>
+<p>El radio de la Tierra no aparece por ningún lado. Un metro más de soga separa 16 centímetros del ecuador de una naranja o de la cintura de una persona. En esta entrada vamos a ver que ese mismo cálculo, leído al revés, gobierna una de las prendas más simples de cortar: la falda circular.</p>
 
 <h2 id="una-falda-es-un-pedazo-de-corona">Una falda es un pedazo de corona</h2>
 
@@ -47,7 +47,7 @@ end
 
 <h2 id="pasar-por-la-cadera">Pasar por la cadera</h2>
 
-<p>Una falda circular no lleva pinzas, así que la tela tiene que alcanzar, por su sola forma, para rodear la cadera. La misma cuenta del ruedo vale a cualquier altura: a una distancia \(d\) por debajo de la cintura, el contorno de la falda es \(W + \theta d\). Si la parte más ancha de la cadera está a \(d\) centímetros de la cintura y mide \(C\), y le damos unos 4 cm de holgura para poder movernos, el vuelo tiene que cumplir</p>
+<p>Una falda circular no lleva pinzas, así que la tela tiene que alcanzar, por su sola forma, para rodear la cadera. El mismo cálculo del ruedo vale a cualquier altura: a una distancia \(d\) por debajo de la cintura, el contorno de la falda es \(W + \theta d\). Si la parte más ancha de la cadera está a \(d\) centímetros de la cintura y mide \(C\), y le damos unos 4 cm de holgura para poder movernos, el vuelo tiene que cumplir</p>
 
 \[ W + \theta d \geq C + 4 \quad \Longrightarrow \quad \theta \geq \frac{C + 4 - W}{d}. \]
 
@@ -73,7 +73,7 @@ end
 
 \[ \theta (R + h) - \theta (R - h) = 2 h \theta, \]
 
-<p>y es tela que sobra y que hay que repartir de alguna manera. Otra vez el radio desaparece de la cuenta.</p>
+<p>y es tela que sobra y que hay que repartir de alguna manera. Otra vez el radio desaparece del cálculo.</p>
 
 <pre><code class="language-julia">sobra(h, θ) = 2h * θ
 

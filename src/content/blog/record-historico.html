@@ -34,7 +34,7 @@ sum(record(smvm))  # 34</code></pre>
 
 <p class="math-display">\[\text{salario real}_t = \text{salario}_t \cdot \frac{\mathrm{IPC}_{\text{jun 2023}}}{\mathrm{IPC}_t}.\]</p>
 
-<p>La cuenta responde a una pregunta concreta: cuántos pesos de junio de 2023 hacían falta para comprar lo mismo que se compraba con el salario de cada mes.</p>
+<p>El cálculo responde a una pregunta concreta: cuántos pesos de junio de 2023 hacían falta para comprar lo mismo que se compraba con el salario de cada mes.</p>
 
 <pre><code class="language-julia">real = smvm ./ (ipc ./ ipc[end])
 

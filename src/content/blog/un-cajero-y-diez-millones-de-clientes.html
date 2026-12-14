@@ -10,7 +10,7 @@ tags: ["Julia", "Python", "R"]
 
 \[W_{n+1} = \max(0,\; W_n + S_n - A_{n+1}).\]
 
-<p>Es decir: el siguiente espera lo que esperó el anterior, más lo que tardaron en atenderlo, menos lo que tardó en llegar. Si la cuenta da negativa, encontró la caja libre y no espera nada. Esta fórmula se conoce como recursión de Lindley. Si los tiempos entre llegadas y los de atención son exponenciales, la teoría de colas da la espera media de largo plazo: \(\rho / (\mu - \lambda)\), con \(\lambda = 1\) cliente por minuto, \(\mu = 1/0{,}9\) clientes por minuto y \(\rho = \lambda/\mu = 0{,}9\). Son 8,1 minutos. Vamos a comprobarlo simulando diez millones de clientes.</p>
+<p>Es decir: el siguiente espera lo que esperó el anterior, más lo que tardaron en atenderlo, menos lo que tardó en llegar. Si el cálculo da negativo, encontró la caja libre y no espera nada. Esta fórmula se conoce como recursión de Lindley. Si los tiempos entre llegadas y los de atención son exponenciales, la teoría de colas da la espera media de largo plazo: \(\rho / (\mu - \lambda)\), con \(\lambda = 1\) cliente por minuto, \(\mu = 1/0{,}9\) clientes por minuto y \(\rho = \lambda/\mu = 0{,}9\). Son 8,1 minutos. Vamos a comprobarlo simulando diez millones de clientes.</p>
 
 <h2>En Julia</h2>
 

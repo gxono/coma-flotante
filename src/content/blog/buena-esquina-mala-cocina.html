@@ -43,7 +43,7 @@ mean(cocina[sobrevive .&amp; buena]), mean(cocina[sobrevive .&amp; .!buena])  # 
 
 <h2 id="cuanto-mas-exigente">Cuanto más exigente, peor</h2>
 
-<p>El gráfico de la derecha repite la cuenta para distintos umbrales. Si sobrevive casi todo el mundo, la selección no deja marca y la correlación es cercana a cero. A medida que el umbral se vuelve más exigente y sobreviven menos restaurantes, la correlación se hace cada vez más negativa: cuando sobrevive el 5 %, ronda −0,7.</p>
+<p>El gráfico de la derecha repite el cálculo para distintos umbrales. Si sobrevive casi todo el mundo, la selección no deja marca y la correlación es cercana a cero. A medida que el umbral se vuelve más exigente y sobreviven menos restaurantes, la correlación se hace cada vez más negativa: cuando sobrevive el 5 %, ronda −0,7.</p>
 
 <pre><code class="language-julia">for u in (-1, 0, 1, 2)
     s = ubicacion .+ cocina .&gt; u

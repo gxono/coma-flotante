@@ -8,7 +8,7 @@ tags: ["Estadística", "Julia"]
 
 <h2 id="provincias-o-personas">Provincias o personas</h2>
 
-<p>Supongamos que se aprueba una ley nacional a la que cada provincia puede adherir, y que al cabo de un año adhirieron doce de las veinticuatro jurisdicciones (las veintitrés provincias más la Ciudad de Buenos Aires). El titular se escribe solo: «la mitad del país ya adhirió». Ahora bien, ¿la mitad de qué? Si las doce que adhirieron son las doce menos pobladas, la cuenta cambia bastante. Veámoslo con los datos del Censo 2022.</p>
+<p>Supongamos que se aprueba una ley nacional a la que cada provincia puede adherir, y que al cabo de un año adhirieron doce de las veinticuatro jurisdicciones (las veintitrés provincias más la Ciudad de Buenos Aires). El titular se escribe solo: «la mitad del país ya adhirió». Ahora bien, ¿la mitad de qué? Si las doce que adhirieron son las doce menos pobladas, el cálculo cambia bastante. Veámoslo con los datos del Censo 2022.</p>
 
 <pre><code class="language-julia">poblacion = Dict(
     "Buenos Aires" =&gt; 17_523_996, "CABA" =&gt; 3_121_707, "Catamarca" =&gt; 429_562,
@@ -58,7 +58,7 @@ end
 # A: mañana 90.0 %, noche 50.0 %, total 60.0 %
 # B: mañana 85.3 %, noche 40.0 %, total 74.0 %</code></pre>
 
-<p>La cátedra A aprueba a una proporción mayor de estudiantes que la B en el turno mañana (90&nbsp;% contra 85,3&nbsp;%) y también en el turno noche (50&nbsp;% contra 40&nbsp;%). Sin embargo, en el total, la B aprueba al 74&nbsp;% y la A, al 60&nbsp;%. Notemos que no hay ningún error de cuentas. Lo que ocurre es que en este ejemplo el turno noche es más difícil para todos (quizás porque muchos de sus estudiantes trabajan) y la cátedra A tiene allí tres cuartos de sus inscriptos, mientras que la B tiene allí solo un cuarto. El total de cada cátedra es un promedio ponderado de sus dos turnos, y los pesos son muy distintos.</p>
+<p>La cátedra A aprueba a una proporción mayor de estudiantes que la B en el turno mañana (90&nbsp;% contra 85,3&nbsp;%) y también en el turno noche (50&nbsp;% contra 40&nbsp;%). Sin embargo, en el total, la B aprueba al 74&nbsp;% y la A, al 60&nbsp;%. Notemos que no hay ningún error de cálculo. Lo que ocurre es que en este ejemplo el turno noche es más difícil para todos (quizás porque muchos de sus estudiantes trabajan) y la cátedra A tiene allí tres cuartos de sus inscriptos, mientras que la B tiene allí solo un cuarto. El total de cada cátedra es un promedio ponderado de sus dos turnos, y los pesos son muy distintos.</p>
 
 <p>Este fenómeno se conoce como <i>paradoja de Simpson</i>: una relación que se cumple dentro de cada grupo se invierte al juntar los grupos. ¿Cuál de las dos conclusiones es la correcta? Si queremos comparar cómo enseñan las cátedras, la comparación por turno es la más justa, porque compara estudiantes parecidos entre sí. El total, en cambio, mezcla la calidad de cada cátedra con la composición de su alumnado.</p>
 

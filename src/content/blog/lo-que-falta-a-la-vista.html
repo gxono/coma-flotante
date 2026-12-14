@@ -95,7 +95,7 @@ are allowed; pass skipmissing=true to skip missing values</code></pre>
 
 <pre><code class="language-r">1:6 + 1:2   # 2 4 4 6 6 8</code></pre>
 
-<p>R solo advierte si el largo del más largo no es múltiplo del otro. Es útil para sumar un número a un vector, que es un vector de largo uno, pero también puede esconder un error: si un vector perdió filas por el camino, la cuenta igual se hace. NumPy, en cambio, da error si las formas no son compatibles, y Julia también:</p>
+<p>R solo advierte si el largo del más largo no es múltiplo del otro. Es útil para sumar un número a un vector, que es un vector de largo uno, pero también puede esconder un error: si un vector perdió filas por el camino, el cálculo igual se hace. NumPy, en cambio, da error si las formas no son compatibles, y Julia también:</p>
 
 <pre><code class="language-julia">[1, 2, 3, 4, 5, 6] .+ [1, 2]</code></pre>
 
@@ -114,4 +114,4 @@ dtype: float64</code></pre>
 
 <p>La alineación es muy cómoda con series de tiempo, en las que el índice es la fecha. Pero si el índice cambió sin que lo notáramos (por ejemplo, después de filtrar filas), la suma produce faltantes en lugar de un error, y los enteros, otra vez, se vuelven decimales.</p>
 
-<p>Cada uno de estos comportamientos tiene su lógica, y en cada lenguaje responde a una decisión de diseño. Las consecuencias para quien analiza datos, sin embargo, son distintas. En Julia, los faltantes no cambian el tipo de las columnas, se propagan hasta que se decide qué hacer con ellos y los errores aparecen donde está el problema. Es la misma política de R, sin el reciclado, y la contraria de pandas, que da prioridad a que las cuentas se hagan sin interrupciones. Los ejemplos están probados con Julia 1.13.4, DataFrames.jl 1.8.3, Python 3.13.12 y pandas 3.1.2.</p>
+<p>Cada uno de estos comportamientos tiene su lógica, y en cada lenguaje responde a una decisión de diseño. Las consecuencias para quien analiza datos, sin embargo, son distintas. En Julia, los faltantes no cambian el tipo de las columnas, se propagan hasta que se decide qué hacer con ellos y los errores aparecen donde está el problema. Es la misma política de R, sin el reciclado, y la contraria de pandas, que da prioridad a que los cálculos se hagan sin interrupciones. Los ejemplos están probados con Julia 1.13.4, DataFrames.jl 1.8.3, Python 3.13.12 y pandas 3.1.2.</p>

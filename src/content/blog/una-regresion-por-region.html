@@ -65,7 +65,7 @@ mujer                         -0.139596     0.0108276   -12.89    &lt;1e-37  -0.
 
 <p>(Recortamos la primera línea de la salida, que describe el tipo del objeto y es bastante más larga que útil.) La fórmula se lee igual que en R: <code>@formula</code> agrega el intercepto, convierte la variable categórica en una columna indicadora por cada nivel salvo el de referencia y acepta operaciones como <code>CH06^2</code> dentro de la fórmula, sin el <code>I()</code> que exige R.</p>
 
-<p>Como la variable explicada es un logaritmo, los coeficientes no son pesos sino, aproximadamente, variaciones relativas. La cuenta exacta es \(e^{\beta} - 1\):</p>
+<p>Como la variable explicada es un logaritmo, los coeficientes no son pesos sino, aproximadamente, variaciones relativas. El cálculo exacto es \(e^{\beta} - 1\):</p>
 
 <pre><code class="language-julia">round.(100 .* (exp.(coef(modelo)) .- 1), digits = 1)</code></pre>
 

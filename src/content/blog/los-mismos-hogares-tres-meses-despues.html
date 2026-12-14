@@ -59,7 +59,7 @@ nrow(antijoin(hogares, personas, on = [:CODUSU, :NRO_HOGAR]))     # 0</code></pr
 control = innerjoin(hogares, miembros, on = [:CODUSU, :NRO_HOGAR])
 count(control.IX_TOT .!= control.miembros)   # 0</code></pre>
 
-<p><code>innerjoin</code> se queda solo con las filas que tienen pareja en las dos tablas. Los 16 169 hogares tienen exactamente tantas personas como dice <code>IX_TOT</code>. Con la tabla unida y controlada, la cuenta del principio es una línea. Según el diseño de registro, el código 3 de <code>II7</code> corresponde a los hogares inquilinos:</p>
+<p><code>innerjoin</code> se queda solo con las filas que tienen pareja en las dos tablas. Los 16 169 hogares tienen exactamente tantas personas como dice <code>IX_TOT</code>. Con la tabla unida y controlada, el cálculo del principio es una línea. Según el diseño de registro, el código 3 de <code>II7</code> corresponde a los hogares inquilinos:</p>
 
 <pre><code class="language-julia">@combine con_hogar :inquilinos = 100 * sum(:PONDERA[:II7 .== 3]) / sum(:PONDERA)   # 17.43</code></pre>
 

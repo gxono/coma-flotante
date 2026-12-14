@@ -17,7 +17,7 @@ tags: ["Estadística", "Julia"]
 <li><p>El <i>riesgo atribuible</i> (o diferencia de riesgos) es la resta: \(0{,}0002 - 0{,}0001 = 0{,}0001\). Es decir, el medicamento agrega un caso cada 10.000 personas.</p></li>
 </ul>
 
-<p>Las dos cuentas son correctas y describen el mismo dato, aunque es mucho más probable encontrar la primera en un titular. Hay una tercera forma, muy usada en epidemiología, que hace todavía más concreta la diferencia: el <i>número necesario para dañar</i>, que es la inversa de la diferencia de riesgos. Responde a la pregunta «¿a cuántas personas hay que darles el medicamento para que aparezca un caso más del efecto adverso?». (Cuando el efecto es bueno, se llama <i>número necesario a tratar</i>.)</p>
+<p>Los dos cálculos son correctos y describen el mismo dato, aunque es mucho más probable encontrar la primera en un titular. Hay una tercera forma, muy usada en epidemiología, que hace todavía más concreta la diferencia: el <i>número necesario para dañar</i>, que es la inversa de la diferencia de riesgos. Responde a la pregunta «¿a cuántas personas hay que darles el medicamento para que aparezca un caso más del efecto adverso?». (Cuando el efecto es bueno, se llama <i>número necesario a tratar</i>.)</p>
 
 <pre><code class="language-julia">function comparar(r0, r1)
     (relativo = r1 / r0, diferencia = r1 - r0, cuantos = 1 / (r1 - r0))

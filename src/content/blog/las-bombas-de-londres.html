@@ -38,7 +38,7 @@ exp(-chi2 / 2) * (1 + chi2 / 2)                       # 0.883</code></pre>
 
 <h2 id="los-racimos-del-mapa-b">Los racimos del mapa B</h2>
 
-<p>Podemos hacer la misma cuenta con los mapas simulados, que tienen 537 puntos en una cuadrícula de 24 × 24, igual que la zona de Clarke. El mapa B se arma sorteando cada punto de manera independiente, y el A, descartando los puntos que caen demasiado cerca de otro.</p>
+<p>Podemos hacer el mismo cálculo con los mapas simulados, que tienen 537 puntos en una cuadrícula de 24 × 24, igual que la zona de Clarke. El mapa B se arma sorteando cada punto de manera independiente, y el A, descartando los puntos que caen demasiado cerca de otro.</p>
 
 <pre><code class="language-julia">using Random
 Random.seed!(1944)

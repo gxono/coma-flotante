@@ -22,7 +22,7 @@ van(0.08, flujos)   # 17.63</code></pre>
 
 <h2>Fracciones y precisión arbitraria</h2>
 
-<p>Si le pasamos una fracción exacta y flujos enteros, la cuenta se hace con fracciones de principio a fin. <code>1//10</code> es, en Julia, el número racional un décimo:</p>
+<p>Si le pasamos una fracción exacta y flujos enteros, el cálculo se hace con fracciones de principio a fin. <code>1//10</code> es, en Julia, el número racional un décimo:</p>
 
 <pre><code class="language-julia">van(1//10, [-1000, 300, 400, 500])   # -28000//1331</code></pre>
 
@@ -34,7 +34,7 @@ van(0.08, flujos)   # 17.63</code></pre>
 
 <h2>Derivar sin derivar</h2>
 
-<p>Para encontrar la TIR podemos usar el método de Newton, que necesita la derivada del VAN respecto de la tasa. Podríamos calcularla a mano, pero hay una alternativa: ForwardDiff.jl, un paquete de diferenciación automática. Su idea es pasarle a la función un <em>número dual</em>, un número que lleva consigo, además de su valor, su derivada, y para el que las operaciones aritméticas están definidas siguiendo las reglas de derivación. La función hace su cuenta como siempre y, al final, la derivada sale exacta (no es una aproximación por diferencias finitas):</p>
+<p>Para encontrar la TIR podemos usar el método de Newton, que necesita la derivada del VAN respecto de la tasa. Podríamos calcularla a mano, pero hay una alternativa: ForwardDiff.jl, un paquete de diferenciación automática. Su idea es pasarle a la función un <em>número dual</em>, un número que lleva consigo, además de su valor, su derivada, y para el que las operaciones aritméticas están definidas siguiendo las reglas de derivación. La función hace su cálculo como siempre y, al final, la derivada sale exacta (no es una aproximación por diferencias finitas):</p>
 
 <pre><code class="language-julia">using ForwardDiff
 

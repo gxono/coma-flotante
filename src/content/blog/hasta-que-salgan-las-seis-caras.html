@@ -40,7 +40,7 @@ tags: ["Clojure", "Estadística"]
 
 (tiradas-para-completar tiradas)   ; =&gt; 16</code></pre>
 
-<p>La cuenta funciona porque el conjunto vacío del principio compensa a la tirada que completa la colección, que no se cuenta. En nuestra secuencia, el 3 tardó en aparecer hasta la tirada 16.</p>
+<p>El cálculo funciona porque el conjunto vacío del principio compensa a la tirada que completa la colección, que no se cuenta. En nuestra secuencia, el 3 tardó en aparecer hasta la tirada 16.</p>
 
 <p>Pensemos en lo que hizo la computadora. <code>tiradas-para-completar</code> recibió una secuencia infinita, armó otra secuencia infinita a partir de ella y la cortó con <code>take-while</code>. Ninguna de esas operaciones sabe cuántas tiradas van a hacer falta, y no lo necesita: <code>count</code> va pidiendo elementos, <code>take-while</code> los deja pasar mientras la condición se cumple, y recién entonces se tiran los dados. Así, el programa se escribe casi como el enunciado del problema («tirar hasta que estén todas»), y no se tira ningún dado de más.</p>
 
@@ -63,7 +63,7 @@ tags: ["Clojure", "Estadística"]
 
 \[ E(T) = \frac{6}{6} + \frac{6}{5} + \frac{6}{4} + \frac{6}{3} + \frac{6}{2} + \frac{6}{1} = 6\left(1 + \frac{1}{2} + \cdots + \frac{1}{6}\right). \]
 
-<p>Clojure trabaja con fracciones exactas cuando se dividen enteros, así que la cuenta da el resultado sin redondeo:</p>
+<p>Clojure trabaja con fracciones exactas cuando se dividen enteros, así que el cálculo da el resultado sin redondeo:</p>
 
 <pre><code class="language-clojure">(* 6 (reduce + (map #(/ 1 %) (range 1 7))))   ; =&gt; 147/10</code></pre>
 

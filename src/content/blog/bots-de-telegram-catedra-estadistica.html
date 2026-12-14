@@ -104,9 +104,9 @@ catedra_bots/                      ← el código, compartido</code></pre>
 
 <p>Pongámonos en la piel de un docente que cursa lunes y miércoles, y al que el miércoles 7 le suspenden la clase. Si marca <em>se corre</em>, la clase 4 que tocaba ese día pasa al lunes 12, la 5 al miércoles 14, y así hasta el final del cuatrimestre. Si marca <em>se pierde</em>, el lunes 12 se da la clase 5, como estaba previsto, y el tema 4 queda afuera. Y si marca <em>se junta con la siguiente</em>, el lunes 12 aparece en el bot como «Clases 4 y 5». En los tres casos, el bot recalcula el número de las clases que siguen.</p>
 
-<h2>La cuenta la hace el bot</h2>
+<h2>El cálculo lo hace el bot</h2>
 
-<p>La planilla tiene unas columnas grises (número de clase, unidad, tema) calculadas con fórmulas, para que los docentes vean el resultado mientras editan. El bot no lee esas columnas. Hace la misma cuenta a partir de la fecha y el estado de cada fila:</p>
+<p>La planilla tiene unas columnas grises (número de clase, unidad, tema) calculadas con fórmulas, para que los docentes vean el resultado mientras editan. El bot no lee esas columnas. Hace el mismo cálculo a partir de la fecha y el estado de cada fila:</p>
 
 <pre><code class="language-python">orden = sorted(filas, key=lambda f: (f.fecha, f.fila))
 n = 0
@@ -117,7 +117,7 @@ for f in orden:
 
 <p>En orden de fecha (y, el mismo día, en orden de fila), cada fila que gasta una clase del plan se lleva la siguiente. Después se resuelven las recuperaciones, que toman el número de la clase que recuperan, y las clases que se juntan.</p>
 
-<p>La cuenta está duplicada porque la planilla se edita a mano y las fórmulas se rompen con facilidad: alguien inserta una fila en el medio, agrega una al final, ordena, copia y pega, o escribe encima de una celda gris. Si el bot leyera las columnas grises, cualquiera de esos cambios llegaría a los estudiantes. Como el bot cuenta a partir de la fecha y el estado, las filas pueden estar en cualquier orden. Un día de clase extra es una fila más con esa fecha, y dos clases el mismo día son dos filas con la misma fecha.</p>
+<p>El cálculo está duplicado porque la planilla se edita a mano y las fórmulas se rompen con facilidad: alguien inserta una fila en el medio, agrega una al final, ordena, copia y pega, o escribe encima de una celda gris. Si el bot leyera las columnas grises, cualquiera de esos cambios llegaría a los estudiantes. Como el bot cuenta a partir de la fecha y el estado, las filas pueden estar en cualquier orden. Un día de clase extra es una fila más con esa fecha, y dos clases el mismo día son dos filas con la misma fecha.</p>
 
 <p>Además, el bot revisa que el cronograma sea coherente. En <code>/estado</code> (y en <code>validar</code>) aparecen las advertencias: una clase en un feriado o en un turno de examen, una fecha de otro año (¿se escribió «14/4» sin el año?), una recuperación que no dice qué clase recupera, una suspendida que todavía no tiene fecha de recuperación, una columna gris con error.</p>
 
