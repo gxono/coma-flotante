@@ -1,0 +1,71 @@
+---
+title: "Treinta y cuatro es menos que catorce"
+description: "La dona de The Sun con la boca de urna de las elecciones británicas de 2017, publicada en r/dataisugly: porciones que no siguen a los números, un cero que ocupa lugar, rótulos en otro orden y una mayoría que no se marca. Después, barras con la línea de 326 bancas y las 650 bancas en una barra, con la boca de urna y el resultado."
+pubDate: 2021-12-17
+tags: ["Estadística", "Visualización", "Chartlatanes"]
+---
+<p>El gráfico de esta entrada apareció en <a href="https://www.reddit.com/r/dataisugly/">r/dataisugly</a>, el foro de Reddit dedicado a los gráficos mal hechos, en una publicación de u/Anotimpuri. Es una publicación de Arieh Kovler con una captura de la portada del sitio del diario británico <i>The Sun</i> la noche de las elecciones generales del Reino Unido, el 8 de junio de 2017. La dona muestra la proyección de bancas de la boca de urna, la encuesta a la salida de los lugares de votación que Ipsos MORI y GfK hicieron para la BBC, ITV y Sky, y que se difundió a las 22, cuando cerraron las urnas.</p>
+
+<figure><img src="figura-1.png" alt="Captura de una publicación de Arieh Kovler con el texto: Graphic designer: Is 34 bigger or smaller than 14? Editor: Smaller. Definitely smaller. Graphic designer: What about zero? Editor: Zero's a bit less than 34 but it's much more than 22. Debajo, la portada de The Sun con una foto de Theresa May y un gráfico de dona titulado Exit Poll (Seats), con caricaturas de Jeremy Corbyn y de Theresa May. Arriba, Labour 266 en rojo y Tories 314 en azul. Abajo, Lib Dems 14 en naranja, UKIP 0 en violeta, SNP 34 en amarillo y Others 22 en gris" loading="lazy"></figure>
+
+<p>El comentario de Kovler imagina el diálogo entre el diseñador y el editor: «¿34 es más o menos que 14?», «Menos, definitivamente menos», «¿Y el cero?», «El cero es un poco menos que 34, pero mucho más que 22». Veremos que, medido en la imagen, el chiste es exacto.</p>
+
+<p>Empecemos por lo que está bien. Los seis números están escritos en grande y se leen de lejos, y suman 650, que es la cantidad de bancas de la Cámara de los Comunes. Los colores son los que los partidos británicos usan en sus campañas, y un lector de ese país reconoce a cada uno sin leer el rótulo. Además, una dona es una forma razonable para mostrar cómo se reparte un total, siempre que cada porción ocupe la parte del círculo que le corresponde.</p>
+
+<h2 id="treinta-y-cuatro-es-menos-que-catorce">Treinta y cuatro es menos que catorce</h2>
+
+<p>En una dona, como en un gráfico de torta, el ángulo de cada porción tiene que ser proporcional a la cantidad que representa (lo vimos con <a href="../dieciseis-horas-en-cuatro/">el reloj del ayuno intermitente</a>). Con 650 bancas en una vuelta de 360°, cada banca ocupa 0,55°. Medimos en la imagen el centro de la dona y el ángulo de cada porción, repartiendo entre las dos vecinas el blanco que las separa. La medición tiene un margen de un par de grados.</p>
+
+<table>
+<thead><tr><th>Partido</th><th>Bancas</th><th>Ángulo correcto</th><th>Ángulo dibujado</th><th>Bancas que representa</th></tr></thead>
+<tbody>
+<tr><td>Conservadores</td><td>314</td><td>173,9°</td><td>156°</td><td>282</td></tr>
+<tr><td>Laboristas</td><td>266</td><td>147,3°</td><td>134°</td><td>242</td></tr>
+<tr><td>Liberal Demócratas</td><td>14</td><td>7,8°</td><td>26°</td><td>47</td></tr>
+<tr><td>SNP</td><td>34</td><td>18,8°</td><td>23°</td><td>42</td></tr>
+<tr><td>UKIP</td><td>0</td><td>0°</td><td>14°</td><td>25</td></tr>
+<tr><td>Otros</td><td>22</td><td>12,2°</td><td>7°</td><td>13</td></tr>
+</tbody>
+</table>
+
+<p>La porción naranja de los Liberal Demócratas, con 14 bancas, mide unos 26°, más de tres veces lo que le corresponde y algo más que la amarilla del Partido Nacional Escocés (SNP), que tiene 34. Es decir, en el dibujo, 34 es menos que 14. Entre las cuatro porciones de abajo suman unos 70°, casi el doble de los 38,8° que les tocan, y ese espacio sale de los dos partidos grandes, que pierden en el dibujo 32 y 24 bancas.</p>
+
+<h2 id="un-cero-que-ocupa-lugar">Un cero que ocupa lugar</h2>
+
+<p>El Partido de la Independencia del Reino Unido (UKIP) tiene 0 bancas en la proyección, y en la dona tiene una porción violeta de unos 14°, el equivalente a 25 bancas. Una cantidad nula no debería tener porción. Si el diario quería mostrar que el partido quedaba afuera, alcanzaba con el rótulo, que ya dice 0.</p>
+
+<p>Mientras tanto, la porción gris de «otros», que agrupa 22 bancas, mide unos 7°, la mitad que la del cero. Así se completa el chiste de Kovler, porque el cero es un poco menos que 34 (14° contra 23°) y bastante más que 22 (14° contra 7°).</p>
+
+<h2 id="los-rotulos-en-otro-orden">Los rótulos en otro orden</h2>
+
+<p>Abajo de la dona, los cuatro partidos chicos aparecen de izquierda a derecha en este orden: Liberal Demócratas, UKIP, SNP y otros. En el anillo, recorrido en el mismo sentido, el orden es naranja, violeta, gris y amarillo, de modo que la porción de «otros» está entre UKIP y el SNP, y el rótulo de «otros» está en la otra punta. Los rótulos tienen el color de su partido, así que se los puede emparejar, pero quien busque la porción debajo del rótulo encuentra la del vecino.</p>
+
+<h2 id="la-mitad-que-no-se-marca">La mitad que no se marca</h2>
+
+<p>La noticia de esa noche fue que, según la boca de urna, los conservadores no llegaban a la mayoría absoluta. Con 650 bancas, la mayoría es de 326, y 314 quedaba 12 bancas abajo. Ahora bien, en una dona que empieza arriba, la mayoría está apenas pasando la mitad de la vuelta, es decir, en el punto más bajo del anillo, y nada en el gráfico lo indica. Con el ángulo correcto, la porción azul habría terminado a 6,1° de ese punto, que es justamente lo que decía la proyección. En el dibujo termina a unos 24°, y los conservadores parecen bastante más lejos de la mayoría de lo que estaban.</p>
+
+<h2 id="detalles-menores">Detalles menores</h2>
+
+<ul>
+<li>Las caricaturas de Jeremy Corbyn y de Theresa May tapan parte de las porciones roja y azul, justo las dos que importan para saber si alguno llega a la mayoría.</li>
+<li>«Otros» junta a Plaid Cymru (3 bancas), los Verdes (1) y 18 bancas más que se difundieron sin desglose. Irlanda del Norte elige 18 bancas, y la proyección de esos distritos no sale de la encuesta. En ese grupo estaba el Partido Unionista Democrático (DUP), que después fue decisivo.</li>
+<li>El gráfico no dice que es una estimación ni quién la hizo. «Exit Poll» está en el centro de la dona, pero no hay ningún indicio de que los números pueden cambiar cuando terminen los escrutinios.</li>
+</ul>
+
+<h2 id="barras-y-una-linea">Barras y una línea</h2>
+
+<p>Para comparar cantidades tan distintas como 314 y 1, las barras son más adecuadas que los ángulos, porque se comparan longitudes sobre una misma escala y una barra de 0 no ocupa lugar. La primera propuesta usa los mismos datos de la boca de urna, con «otros» separado como lo difundieron los canales, y agrega la línea de la mayoría.</p>
+
+<figure><img src="figura-2.png" alt="Barras horizontales con las bancas de la boca de urna del 8 de junio de 2017, de mayor a menor: Conservadores 314, Laboristas 266, SNP 34, Otros 18, Liberal Demócratas 14, Plaid Cymru 3, Verdes 1 y UKIP 0, sin barra. Una línea vertical punteada naranja marca la mayoría, en 326 bancas, apenas a la derecha de la barra de los conservadores" loading="lazy"></figure>
+
+<p>Las barras están ordenadas de mayor a menor y todas tienen el mismo color, porque la pregunta es cuántas bancas tiene cada partido y no hace falta reconocerlos por el color si el nombre está al lado. La línea punteada en 326 es lo que faltaba en la dona, y se ve enseguida que la barra de los conservadores termina poco antes. El costo es que los partidos chicos quedan como barras muy cortas, pero el número escrito al lado evita que haya que medirlas.</p>
+
+<h2 id="seiscientas-cincuenta-bancas-en-una-barra">Seiscientas cincuenta bancas en una barra</h2>
+
+<p>La dona quería mostrar cómo se reparte la Cámara. Una barra de 650 bancas lo hace con la misma idea de parte y total, pero con la mayoría a la vista. En la segunda propuesta, los conservadores empiezan desde la izquierda, los laboristas desde la derecha, y los partidos más chicos quedan en el medio. Debajo de la boca de urna agregamos el resultado oficial, para ver cuánto se equivocó la proyección.</p>
+
+<figure><img src="figura-3.png" alt="Dos barras horizontales de 650 bancas, una para la boca de urna y otra para el resultado. Conservadores en azul desde la izquierda: 314 en la boca de urna y 318 en el resultado. Laboristas en naranja desde la derecha: 266 y 262. En el medio, en grises, Liberal Demócratas 14 y 12, Otros 22 y 23, SNP 34 y 35. Una línea punteada en 326 cae dentro de la franja gris en las dos barras" loading="lazy"></figure>
+
+<p>El azul y el naranja solo distinguen a los dos partidos grandes, y el resto va en grises porque ninguno de ellos se acerca a la mayoría por sí solo. Para que las dos filas tengan las mismas categorías, en el resultado contamos con los conservadores la banca del presidente de la Cámara, John Bercow, que se presentó como presidente y no como candidato de un partido, y agrupamos como «otros» a Plaid Cymru (4), los Verdes (1) e Irlanda del Norte (18). Así, el resultado da 318 bancas para los conservadores, 4 más que la proyección, y 262 para los laboristas, 4 menos. En ninguna de las dos filas la barra azul ni la naranja llegan a la línea.</p>
+
+<p>Lo que ninguna de las dos figuras puede mostrar es qué pasó después. La línea de 326 es la mayoría formal, pero los siete diputados del Sinn Féin no ocupan sus bancas, y el presidente de la Cámara no vota, de modo que la mayoría que hace falta en la práctica es algo menor. Con 317 bancas propias, los conservadores formaron gobierno con el apoyo de las 10 bancas del DUP, según un acuerdo firmado el 26 de junio de 2017. Esas 10 bancas estaban, la noche de la elección, escondidas en la porción gris más chica de la dona.</p>
