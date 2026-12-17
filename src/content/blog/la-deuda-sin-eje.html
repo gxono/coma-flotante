@@ -1,0 +1,73 @@
+---
+title: "Una deuda sin eje"
+description: "Un gráfico del Wall Street Journal sobre la deuda federal de los Estados Unidos, publicado en r/dataisugly: una superficie pintada que no empieza en cero, un título que habla de otra deuda, colores de partido y un eje horizontal elástico. Después, la serie completa desde 1970 y una descomposición del cociente entre deuda y PIB."
+pubDate: 2025-06-18
+tags: ["Estadística", "Visualización", "Chartlatanes"]
+---
+<p>El gráfico de esta entrada apareció en <a href="https://www.reddit.com/r/dataisugly/">r/dataisugly</a>, un foro de Reddit dedicado a los gráficos mal hechos, en una publicación de u/canolli. Es del <i>Wall Street Journal</i>, salió alrededor de la asunción de Donald Trump en enero de 2025 y muestra la deuda federal de los Estados Unidos en manos del público, como porcentaje del PIB, desde 2012.</p>
+
+<figure><img src="figura-1.png" alt="Gráfico original del Wall Street Journal. Título: Trump inherited a federal debt of about $36.2 trillion on Inauguration Day, more than $16 trillion higher than when he last entered the White House. Subtítulo: Federal debt. Debt held by the public as a percentage of gross domestic product, Q3 before inauguration. Una superficie pintada, sin eje vertical, celeste desde 2012 hasta 2017, rosada entre 2017 y 2021 y otra vez celeste desde 2021. Cuatro valores marcados con líneas verticales: 69 % antes de Obama 2013, 75 antes de Trump 2017, 97 antes de Biden 2021 y 96 antes de Trump 2025. En 2020 hay un pico agudo. Fuente: Treasury Department via St. Louis Fed" loading="lazy"></figure>
+
+<p>A primera vista es un gráfico cuidado. La fuente está indicada, los cuatro valores que importan están escritos arriba, con una línea que baja hasta el punto correspondiente, y el subtítulo aclara un detalle técnico que muchos omitirían, es decir, que cada valor es el del tercer trimestre anterior a la asunción (probablemente porque era el último dato publicado en enero). Sin embargo, el gráfico toma varias decisiones que cambian lo que el lector se lleva, y vale la pena revisarlas de a una.</p>
+
+<h2 id="una-superficie-sin-piso">Una superficie sin piso</h2>
+
+<p>El gráfico no tiene eje vertical. No hay marcas, no hay grilla, no hay ningún número salvo los cuatro rótulos de arriba. Eso, por sí solo, no sería grave si la superficie pintada empezara en cero, porque entonces la altura de cada punto sería proporcional a su valor y los rótulos alcanzarían para leer el resto. Veamos si es así.</p>
+
+<p>Medimos la posición de los puntos en la imagen. El del 69 % está 42 píxeles por encima del borde inferior de la superficie, y el del 97 %, 307 píxeles. Si la superficie empezara en cero, el segundo tendría que estar a 1,4 veces la altura del primero, y está a 7,3 veces. Con las alturas de los puntos marcados podemos reconstruir la escala, y el borde inferior de la superficie corresponde aproximadamente al 65 %. Es decir, el gráfico muestra solo la franja entre 65 % y 103 %, y todo lo que hay por debajo (la mayor parte de la deuda) no está dibujado.</p>
+
+<p>En un gráfico de líneas, recortar el eje es aceptable si los números están a la vista, porque lo que se lee es la posición de cada punto. En un gráfico de áreas, en cambio, lo que se lee es el área de la superficie pintada, y esa área solo es proporcional al valor si la superficie arranca en cero. Lo mismo vale para las barras, como vimos en <a href="../el-factor-de-mentira/">la entrada sobre el factor de mentira</a>. Si hacemos ese cálculo con el 69 y el 97, el cambio en el gráfico es de 631 % (la altura se multiplica por 7,3) y en los datos es de 41 %, lo que da un factor de mentira de alrededor de 15. La deuda de 2012, que ya era casi siete décimas del PIB, queda dibujada como una franja delgada que apenas se despega del piso.</p>
+
+<h2 id="un-titulo-para-otra-deuda">Un título que habla de otra deuda</h2>
+
+<p>El título dice que Trump heredó una deuda federal de unos 36,2 billones de dólares (<i>trillion</i>, en inglés, son nuestros billones), más de 16 billones por encima de la que había cuando asumió por primera vez. Ahora bien, el gráfico de abajo no muestra esa cifra, ni ninguna otra en dólares. Hay dos diferencias entre lo que dice el título y lo que muestra el gráfico.</p>
+
+<ul>
+<li><b>La unidad.</b> El título habla de dólares corrientes y el gráfico, de porcentaje del PIB. Entre 2016 y 2024, la deuda en dólares se duplicó y el cociente con el PIB pasó de 75 % a 96 %, de modo que las dos medidas cuentan historias de tamaños muy distintos.</li>
+<li><b>La deuda.</b> Los 36,2 billones son la deuda pública total al cuarto trimestre de 2024, que incluye unos 7,4 billones que el gobierno se debe a sí mismo (los bonos que tienen los fondos fiduciarios, como el de la seguridad social). El gráfico usa la deuda en manos del público, que excluye esa parte y que al cuarto trimestre de 2024 era de 28,9 billones. Las dos cifras son legítimas, pero son distintas, y la del título no aparece en el gráfico.</li>
+</ul>
+
+<p>Los 16 billones también se pueden verificar. La deuda total pasó de 20,0 billones en el cuarto trimestre de 2016 a 36,2 billones en el cuarto trimestre de 2024, una diferencia de 16,2 billones, en dólares de cada año, sin descontar la inflación de esos ocho años.</p>
+
+<h2 id="colores-con-duenio">Colores con dueño</h2>
+
+<p>La superficie bajo la curva está pintada de celeste durante las presidencias de Obama y de Biden y de rosado durante la primera de Trump. En los Estados Unidos, el azul es el color del Partido Demócrata y el rojo, el del Republicano, de modo que el color, además de separar períodos, los asigna a un partido.</p>
+
+<p>El problema es que lo pintado es toda la superficie debajo de la curva, es decir, toda la deuda acumulada hasta ese momento. Durante la primera presidencia de Trump, la superficie rosada incluye la deuda emitida en las décadas anteriores, y durante la de Biden, la superficie celeste incluye la deuda de la pandemia. Lo que cada período agregó es solo la diferencia entre el principio y el final de su tramo, y esa diferencia es justamente lo que la superficie pintada no deja ver.</p>
+
+<p>El pico agudo de 2020 cae en la parte rosada. Entre el primer y el segundo trimestre de 2020, el cociente pasó de 79 % a 103 %. La deuda en manos del público creció 3,3 billones en esos tres meses, por los programas de emergencia de la pandemia, y el PIB (medido en tasa anual) cayó 8 %. Si solo hubiera crecido la deuda, el cociente habría llegado a 95 %, y si solo hubiera caído el PIB, a 86 %. Las dos cosas pasaron a la vez, y el gráfico no da ninguna pista de que el denominador también se movió. A eso se suma que el año fiscal de los Estados Unidos empieza el 1 de octubre, así que los primeros meses de cada presidencia se ejecutan con un presupuesto aprobado antes de la asunción. Pintar la superficie con el color del presidente de turno, cambiando el color el día exacto de la asunción, sugiere una atribución que los datos no sostienen.</p>
+
+<h2 id="detalles-menores">Detalles menores</h2>
+
+<ul>
+<li><b>Un eje horizontal elástico.</b> Las marcas de 2013, 2017, 2021 y 2025 están separadas por 257, 243 y 234 píxeles, aunque los tres tramos son de cuatro años. Además, los tres primeros puntos marcados están unos 19 píxeles antes de su marca (el tercer trimestre anterior a la asunción), mientras que el último está exactamente sobre la de 2025.</li>
+<li><b>El comienzo en 2012.</b> La serie arranca un año antes del segundo mandato de Obama, sin que el gráfico diga por qué. Lo que pasó antes (el salto de la crisis de 2008, en particular) queda afuera, y con eso la referencia para saber si 69 % es mucho o poco.</li>
+</ul>
+
+<h2 id="la-serie-entera">La serie entera, con su eje</h2>
+
+<p>La primera corrección es la más simple, es decir, mostrar la misma serie con su eje, desde cero, y con un período más largo. La serie trimestral de la deuda en manos del público como porcentaje del PIB está en FRED, la base de datos del Banco de la Reserva Federal de St. Louis, desde 1970. Usamos la versión publicada en junio de 2025, que llega hasta el primer trimestre de este año y coincide con los cuatro valores del gráfico original.</p>
+
+<figure><img src="figura-2.png" alt="Gráfico de líneas de la deuda federal de los Estados Unidos en manos del público, en porcentaje del PIB, de 1970 a 2025, con el eje vertical desde cero. Franjas grises alternadas marcan las presidencias, de Nixon a Biden. La línea está entre 22 y 27 % en los años setenta, sube hasta 48 % a mediados de los noventa, baja a 31 % en 2001, salta de 35 % a 69 % entre 2008 y 2012, llega a 75 % en 2016, a 103 % en el segundo trimestre de 2020 y está en 96 % en 2024. Un recuadro punteado marca la porción que muestra el gráfico original, de 2012 a 2024 y de 65 % hacia arriba" loading="lazy"></figure>
+
+<p>Usamos una línea en lugar de una superficie pintada, de modo que la altura no tiene por qué leerse como un área, pero igual llevamos el eje hasta cero. Con el eje entero, 69 % y 97 % se ven como lo que son, es decir, un aumento de algo más de un tercio. Las presidencias quedan marcadas con franjas grises alternadas, sin colores de partido, solo como referencia de calendario. El recuadro punteado muestra la porción que ocupaba el gráfico original, que resulta ser una ventana bastante chica de la serie.</p>
+
+<p>Con la serie completa se ven también los dos saltos grandes, el de la crisis de 2008 (de 35 % a 69 % en cuatro años) y el de la pandemia, y el único período largo de baja, a fines de los noventa. El gráfico original, que empieza en 2012, no tenía lugar para ninguno de los tres salvo el de 2020.</p>
+
+<h2 id="que-mueve-el-cociente">Qué mueve el cociente</h2>
+
+<p>El título del original habla de dólares y el gráfico de porcentaje del PIB, y la diferencia entre las dos cosas es el PIB, que también cambia. Si \(D\) es la deuda y \(Y\) el PIB nominal, el cociente es \(r = D/Y\), y su cambio entre dos momentos se puede separar en dos partes:</p>
+
+\[
+r_1 - r_0 = \frac{D_1 - D_0}{Y_1} \; - \; r_0 \,\frac{Y_1 - Y_0}{Y_1}.
+\]
+
+<p>El primer término es la deuda nueva, medida en puntos del PIB final, y siempre empuja el cociente hacia arriba cuando hay déficit. El segundo es el efecto del crecimiento del PIB nominal sobre la deuda que ya había, y lo empuja hacia abajo cuando el PIB crece. La identidad es exacta, no hace falta ninguna aproximación. Hicimos el cálculo para cada período de cuatro años desde 1980, con el mismo criterio que el original, es decir, del tercer trimestre anterior a una asunción al tercer trimestre anterior a la siguiente.</p>
+
+<figure><img src="figura-3.png" alt="Barras divergentes horizontales, una fila por período presidencial de Reagan 1981 a Biden 2021. Hacia la derecha, en naranja, la deuda nueva en puntos del PIB, y hacia la izquierda, en azul, el efecto del crecimiento del PIB. Un punto negro marca el cambio total. Reagan 1981–1985, +7,2; Reagan 1985–1989, +6,8; Bush 1989–1993, +7,6; Clinton 1993–1997, 0,0; Clinton 1997–2001, −13,1, con deuda nueva negativa; Bush 2001–2005, +1,6; Bush 2005–2009, +4,1; Obama 2009–2013, +30,1; Obama 2013–2017, +6,0; Trump 2017–2021, +22,0, con 31,6 de deuda nueva y −9,7 de PIB; Biden 2021–2025, −0,6, con 24,8 de deuda nueva y −25,4 de PIB" loading="lazy"></figure>
+
+<p>El período que más llama la atención es el último. Entre el tercer trimestre de 2020 y el de 2024, la deuda en manos del público creció 7,3 billones de dólares, algo más que en los cuatro años anteriores (6,9 billones), y sin embargo el cociente bajó 0,6 puntos. La razón está en la barra azul, ya que el PIB nominal creció 35 % en esos cuatro años, contra 15 % en el período anterior. De ese 35 %, unos 14 puntos son crecimiento real y el resto es suba de precios, porque la inflación también agranda el denominador. En el gráfico original, el tramo celeste de Biden se ve casi plano, y el título, que habla de dólares, dice lo contrario. Las dos cosas son ciertas a la vez, y esta figura muestra por qué.</p>
+
+<p>Del mismo modo, el +22 de 2017–2021 tiene una barra naranja de 31,6 puntos, la mayor parte concentrada en 2020, y el +30,1 de 2009–2013 corresponde a la crisis financiera. Los nombres de cada fila son, igual que las franjas de la figura anterior, una referencia de calendario. El déficit de cada año depende del Congreso, del ciclo económico, de las tasas de interés y de lo que haya votado el gobierno anterior, y la descomposición solo dice cuánto pesó cada factor en cada período. Para repartir responsabilidades hace falta bastante más que un gráfico.</p>
+
+<p>Si lo que se quería mostrar era el título, es decir, cuánto más debe el gobierno que en 2017, el gráfico que correspondía era la deuda en dólares, mejor todavía en dólares de un mismo año, y con la deuda total, que es la que cita el título. Si lo que se quería mostrar era el peso de la deuda en la economía, el cociente con el PIB es la medida adecuada, pero con su eje desde cero y con alguna indicación de que el denominador también se mueve. Lo que no conviene es poner las dos cosas juntas, una en el título y la otra en el gráfico, y dejar que el lector las confunda.</p>
