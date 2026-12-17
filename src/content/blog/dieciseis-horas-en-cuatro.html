@@ -1,0 +1,57 @@
+---
+title: "Dieciséis horas en cuatro"
+description: "Un reloj que explica el ayuno intermitente 16:8, publicado en r/dataisugly: un dial de doce horas para un día de veinticuatro, dieciséis horas dibujadas en un tercio de la vuelta, rojo y verde de semáforo, y dos maneras de mostrar el mismo horario."
+pubDate: 2021-12-07
+tags: ["Estadística", "Visualización", "Chartlatanes"]
+---
+<p>El gráfico de esta entrada apareció en <a href="https://www.reddit.com/r/dataisugly/">r/dataisugly</a>, el foro de Reddit dedicado a los gráficos mal hechos, en una publicación de u/_ptk. No tiene firma ni fuente, y tiene el aspecto de las ilustraciones que circulan en notas y sitios de nutrición para explicar el ayuno intermitente de tipo 16:8, que consiste en comer durante 8 horas del día y no comer nada durante las otras 16. Para mostrarlo, el ilustrador eligió un reloj.</p>
+
+<figure><img src="figura-1.png" alt="Gráfico original. Un reloj de doce marcas, sin números, con un tenedor como aguja larga apuntando a las 12 y un cuchillo como aguja corta apuntando a las 8. El sector que va de las 8 a las 12 está pintado de rojo, con el rótulo 16 hours fasted, y el aro exterior es rojo en ese tramo. El resto del aro, de las 12 a las 8 en sentido horario, es verde, y ese tramo del dial tiene dibujos de comida (queso, palta, huevos, tomate, pan, brócoli, carne, semillas, repollo y pescado) y el rótulo 8 hours fed" loading="lazy"></figure>
+
+<p>Empecemos por lo que está bien. La metáfora se entiende sin leer nada, porque el ayuno es una cuestión de horarios y un reloj es lo primero que asociamos con un horario. Los dos números, 16 y 8, están escritos en letra grande, suman las 24 horas del día y no hay que buscarlos en una leyenda. El tenedor y el cuchillo, además de decorar, funcionan como agujas y marcan los dos bordes de la franja de comidas. Medimos la imagen y los bordes caen exactamente sobre las marcas de las 12 y de las 8, de modo que el dibujo es prolijo. Con eso en mente, veamos qué dice el dibujo cuando lo leemos como gráfico.</p>
+
+<h2 id="dieciseis-horas-en-cuatro">Dieciséis horas en cuatro</h2>
+
+<p>Si tomamos como centro el centro del aro y recorremos el borde en sentido horario desde las 12, el verde va de 0° a 240° y el rojo, de 240° a 360°. Es decir, la franja de comidas ocupa dos tercios de la vuelta y el ayuno, un tercio. En los datos pasa exactamente lo contrario, ya que 16 horas son dos tercios del día y 8 horas, un tercio. La parte que más espacio ocupa en el dibujo es la más corta, y la proporción entre las dos queda dada vuelta, porque el ayuno dura el doble que la franja de comidas y en el reloj ocupa la mitad.</p>
+
+<p>Lo que ocurre es que el reloj tiene doce horas y el día tiene veinticuatro. En un reloj así, cada hora ocupa 30°, y las 8 horas de comida, que en este caso van del mediodía a las 20, entran sin problema en 240°. Las 16 horas de ayuno, en cambio, no entran. Desde las 20 hasta la medianoche la aguja recorre los 120° rojos, y después da una vuelta entera más, de la medianoche al mediodía, que el dibujo no puede mostrar porque pasa por encima de lo que ya está pintado. De las 16 horas de ayuno se ven 4, y de ahí el título de esta entrada.</p>
+
+<p>Visto como reloj, entonces, el dibujo está bien, ya que las agujas marcan la hora en que empieza y la hora en que termina la franja de comidas. Visto como gráfico de torta, que es como invita a leerlo el sector rojo con el rótulo «16 hours», el tamaño de cada porción no se corresponde con lo que dice su número. En un gráfico de torta, el ángulo de cada porción tiene que ser proporcional a la cantidad, como en cualquier gráfico en el que <a href="../el-factor-de-mentira/">el tamaño del dibujo representa un número</a>, y aquí 16 horas reciben 120° y 8 horas reciben 240°.</p>
+
+<h2 id="las-doce-de-que">¿Las doce de qué?</h2>
+
+<p>El dial tiene doce marcas y ningún número. Las agujas, si las leemos como las de un reloj, marcan las 8 en punto, pero el reloj no dice si son las 8 de la mañana o de la noche, ni si las 12 de arriba son el mediodía o la medianoche. Que la franja de comidas vaya del mediodía a las 20 lo deducimos por dos razones ajenas al gráfico, la primera es que es el horario más difundido del ayuno 16:8, y la segunda, que la alternativa (comer de la medianoche a las 8 de la mañana) no tiene mucho sentido. Para quien quiere saber a qué hora puede comer, que es la pregunta práctica que el dibujo tendría que contestar, el reloj no alcanza.</p>
+
+<p>Hay, además, una lectura que el reloj de doce horas complica. El ayuno empieza a las 20 de un día y termina al mediodía del día siguiente, es decir, atraviesa la medianoche y gran parte de la noche. En el dibujo, el sector rojo parece un bloque de la tarde, entre las 8 y las 12, y nada indica que buena parte de esas 16 horas se pasa durmiendo.</p>
+
+<h2 id="rojo-y-verde">Rojo y verde</h2>
+
+<p>El rojo y el verde son los colores del semáforo, y en un gráfico sobre alimentación cargan un juicio que los números no tienen, como si comer fuera lo permitido y no comer, lo prohibido (o al revés, según quién lo mire). Un esquema que solo quiere mostrar un horario puede usar dos colores sin esa carga.</p>
+
+<p>El par rojo y verde, además, es el que peor distinguen las personas con daltonismo más frecuente, que afecta aproximadamente al 8 % de los varones y al 0,5 % de las mujeres de ascendencia europea. En este caso el daño es menor, porque los rótulos y los dibujos de comida permiten distinguir las dos partes aun sin ver los colores, pero conviene no depender de eso.</p>
+
+<h2 id="detalles-menores">Detalles menores</h2>
+
+<ul>
+<li>El ayuno aparece dos veces, en el aro exterior y en un sector relleno de rojo, mientras que la franja de comidas tiene el aro y un fondo blanco. El sector relleno es lo que más pesa en la imagen y llama la atención sobre la parte que el dibujo tiene mal medida.</li>
+<li>Los dibujos de comida están repartidos de manera pareja a lo largo de la franja verde, pero el pescado queda muy cerca del borde de las 8, donde ya empieza el ayuno.</li>
+<li>Las doce marcas del dial no tienen números, y las únicas que se destacan son las dos que salen del aro, en las 12 y en las 8. Con esas dos alcanza para ubicar la franja, pero no para leer la hora de ningún otro punto.</li>
+</ul>
+
+<h2 id="un-dial-de-veinticuatro-horas">Un dial de veinticuatro horas</h2>
+
+<p>La primera propuesta conserva la idea del reloj y cambia lo único que hace falta cambiar, que es la cantidad de horas del dial. Con 24 horas en una vuelta, cada hora ocupa 15°, y el dial funciona a la vez como reloj y como gráfico de torta, porque la posición de cada borde indica la hora y el ángulo de cada tramo es proporcional a su duración.</p>
+
+<figure><img src="figura-2.png" alt="Aro de 24 horas con la medianoche arriba y el mediodía abajo, con números cada tres horas. El tramo de las 12 a las 20, en naranja, está rotulado Comidas: 8 horas, de 12 a 20, y ocupa un tercio del aro. El resto, de las 20 a las 12 del día siguiente, en celeste, está rotulado Ayuno: 16 horas, y ocupa dos tercios. Un arco punteado por fuera del aro, de las 20 a la medianoche, señala lo único que se veía del ayuno en el reloj de 12 horas: 4 horas" loading="lazy"></figure>
+
+<p>La medianoche está arriba, como en los diales de 24 horas habituales, y los números van cada tres horas para que se pueda leer el horario sin contar marcas. Las comidas están en naranja, el color que más se destaca, porque es la franja que hay que ubicar en el día, y el ayuno en celeste. El arco punteado de afuera marca el tramo de las 20 a la medianoche, que se corresponde con las 4 horas que se veían en el original. Ahora el ayuno ocupa dos tercios de la vuelta y se ve de un vistazo que empieza a la noche y termina al mediodía.</p>
+
+<h2 id="tres-dias-en-linea-recta">Tres días en línea recta</h2>
+
+<p>Un dial, aunque sea de 24 horas, corta el tiempo en la medianoche y lo vuelve a empezar, y el ayuno es justamente lo que queda partido en ese corte. Si desenrollamos el reloj sobre una línea y ponemos varios días seguidos, cada ayuno aparece entero, de las 20 de un día al mediodía del siguiente. En la figura agregamos además una segunda fila con el sueño, para descomponer las 16 horas en lo que la persona hace durante ese tiempo.</p>
+
+<figure><img src="figura-3.png" alt="Línea de tiempo de tres días, de lunes a miércoles, con el eje en horas del día. En la fila de comida y ayuno, tramos naranjas de 12 a 20 cada día y tramos celestes el resto del tiempo. En la fila de sueño, tramos grises de 23 a 7. Un corchete sobre el ayuno que va de las 20 del lunes a las 12 del martes lo divide en 3 horas despierto, 8 durmiendo y 5 despierto" loading="lazy"></figure>
+
+<p>El horario de sueño, de 23 a 7, es un supuesto nuestro, ya que el gráfico original no dice nada al respecto, y lo declaramos en el subtítulo y en la nota de la figura. Con ese supuesto, cada ayuno de 16 horas se compone de 3 horas despierto antes de dormir, 8 horas de sueño y 5 horas despierto a la mañana. Es decir, de las 16 horas despiertas del día, 8 son de comidas y 8 de ayuno, y la mitad del ayuno transcurre durmiendo. Con otro horario de sueño los números cambian, pero mientras se duerman 8 horas y la franja de comidas quede dentro de las horas en que se está despierto, el reparto entre comidas y ayuno durante la vigilia sigue siendo de 8 y 8.</p>
+
+<p>Esta descomposición es lo que el reloj original no podía mostrar, y depende de dos cosas que el gráfico no informa, a qué hora empieza la franja de comidas y cuándo duerme cada persona. Tampoco dice nada, y esta entrada tampoco, sobre si este tipo de ayuno tiene o no los efectos que se le atribuyen. Las dos figuras muestran solamente cómo se reparten las horas de un día con este horario.</p>
