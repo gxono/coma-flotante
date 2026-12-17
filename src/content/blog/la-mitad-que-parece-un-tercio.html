@@ -1,0 +1,78 @@
+---
+title: "La mitad que parece un tercio"
+description: "El gráfico del gobierno británico sobre el tope de 60 peniques por milla en las tarifas de tren, publicado en r/dataisugly: barras que apilan la tarifa anterior y la nueva con una leyenda que dice otra cosa, rebajas que se dibujan al revés y un título que habla de las rutas más caras. Después, las barras a escala y el precio por milla, que es lo que decide cuánto baja cada pasaje."
+pubDate: 2026-12-17
+tags: ["Estadística", "Visualización", "Chartlatanes"]
+---
+<p>El gráfico de esta entrada apareció en <a href="https://www.reddit.com/r/dataisugly/">r/dataisugly</a>, el foro de Reddit dedicado a los gráficos mal hechos, en una publicación de u/sg3tom. Es la figura 3 de un documento del Departamento de Transporte del Reino Unido (Department for Transport) de diciembre de 2026, y acompaña un anuncio que el gobierno británico hizo el 17 de diciembre de 2026 en una <a href="https://www.gov.uk/government/news/pms-10-year-plan-for-britain-end-to-rip-off-rail-fares-and-free-bus-travel-for-16-and-17-year-olds-17-december-2026">nota de prensa</a>. A partir de la puesta en marcha de Great British Railways, la empresa pública que va a manejar los trenes desde 2027, los pasajes <i>anytime</i> de larga distancia, es decir, los que sirven para cualquier tren del día y se pueden comprar a último momento, no van a poder costar más de 60 peniques por milla. Una milla son 1,609 kilómetros, de modo que el tope equivale a unos 37 peniques por kilómetro. Según el gobierno, la medida abarata unos cinco millones de viajes por año.</p>
+
+<figure><img src="figura-1.png" alt="Gráfico de barras horizontales apiladas sobre fondo rosado, titulado Figure 3: The 60p a mile cap will almost halve the price of some of our most expensive routes, con el subtítulo Anytime single fares with a 60p a mile cap. Diez rutas, cada una con un tramo naranja (Fare with the cap) seguido de un tramo violeta (Cut by the cap) y un rótulo con la tarifa anterior y la nueva: Brighton to Manchester £236 → £139, London to Manchester £193 → £110, London to Bristol £139 → £70, Oxford to Newcastle £210 → £156, Newcastle to Bristol £228 → £175, Winchester to York £192 → £146, Bournemouth to Birmingham £141 → £98, London to Swansea £150 → £115, Birmingham to Newcastle £150 → £122, Carlisle to Stirling £83 → £66. No hay eje con valores. Fuente: Department for Transport, December 2026" loading="lazy"></figure>
+
+<p>Cada barra muestra una ruta. Según la leyenda, el tramo naranja es la tarifa con el tope (<i>fare with the cap</i>) y el violeta es lo que el tope descuenta (<i>cut by the cap</i>), de modo que la barra entera debería ser la tarifa anterior. Al lado, un rótulo da las dos tarifas, la anterior y la nueva. El título afirma que el tope «va a reducir casi a la mitad el precio de algunas de nuestras rutas más caras».</p>
+
+<p>Empecemos por lo que está bien. Las cifras de la nota de prensa coinciden con las del gráfico, ya que el gobierno anuncia que el pasaje de Brighton a Manchester baja 97 libras (236 − 139), el de Oxford a Newcastle 54 (210 − 156) y el de Londres a Bristol, a la mitad. Los rótulos dan los dos números de cada ruta, así que nadie depende de las barras para conocer los precios. La idea de apilar la tarifa nueva y el descuento es razonable, porque el total de la barra se corresponde con el precio anterior y el tramo de color, con lo que se ahorra. El naranja y el violeta se distinguen bien, también para quienes no ven el rojo y el verde. Lo que falla es el dibujo de las barras.</p>
+
+<h2 id="dos-tarifas-en-fila">Dos tarifas en fila</h2>
+
+<p>El gráfico no tiene eje con valores, así que medimos en la imagen la longitud de cada tramo, en píxeles, desde la línea vertical donde empiezan las barras. Si la leyenda fuera cierta, el tramo naranja sería proporcional a la tarifa con el tope y la barra entera, a la tarifa anterior, pero ninguna de las dos cosas se cumple. En cambio, si dividimos el tramo naranja por la tarifa <em>anterior</em> y el violeta por la tarifa <em>nueva</em>, sale siempre el mismo número.</p>
+
+<table>
+<thead><tr><th>Ruta</th><th>Antes</th><th>Con tope</th><th>Naranja (px)</th><th>Violeta (px)</th><th>Naranja ÷ antes</th><th>Violeta ÷ con tope</th></tr></thead>
+<tbody>
+<tr><td>Brighton–Manchester</td><td>£236</td><td>£139</td><td>357</td><td>210</td><td>1,51</td><td>1,51</td></tr>
+<tr><td>Londres–Manchester</td><td>£193</td><td>£110</td><td>292</td><td>166</td><td>1,51</td><td>1,51</td></tr>
+<tr><td>Londres–Bristol</td><td>£139</td><td>£70</td><td>210</td><td>106</td><td>1,51</td><td>1,51</td></tr>
+<tr><td>Oxford–Newcastle</td><td>£210</td><td>£156</td><td>318</td><td>235</td><td>1,51</td><td>1,51</td></tr>
+<tr><td>Newcastle–Bristol</td><td>£228</td><td>£175</td><td>345</td><td>264</td><td>1,51</td><td>1,51</td></tr>
+<tr><td>Winchester–York</td><td>£192</td><td>£146</td><td>291</td><td>220</td><td>1,52</td><td>1,51</td></tr>
+<tr><td>Bournemouth–Birmingham</td><td>£141</td><td>£98</td><td>213</td><td>148</td><td>1,51</td><td>1,51</td></tr>
+<tr><td>Londres–Swansea</td><td>£150</td><td>£115</td><td>227</td><td>173</td><td>1,51</td><td>1,50</td></tr>
+<tr><td>Birmingham–Newcastle</td><td>£150</td><td>£122</td><td>227</td><td>184</td><td>1,51</td><td>1,51</td></tr>
+<tr><td>Carlisle–Stirling</td><td>£83</td><td>£66</td><td>125</td><td>100</td><td>1,51</td><td>1,52</td></tr>
+</tbody>
+</table>
+
+<p>Con una escala de 1,51 píxeles por libra, los veinte tramos quedan donde tienen que quedar con un error de menos de un píxel. Es decir, el tramo naranja mide la tarifa anterior, el violeta mide la tarifa nueva, y la barra entera es la suma de las dos, un número que no representa nada (salvo, quizás, lo que paga quien viaja de ida antes del tope y vuelve después). La leyenda describe un gráfico distinto del que se dibujó. Un detalle lo confirma sin necesidad de medir, porque Londres–Swansea y Birmingham–Newcastle costaban lo mismo, 150 libras, y sus tramos naranjas tienen la misma longitud, aunque las tarifas con tope son distintas.</p>
+
+<h2 id="la-mitad-que-parece-un-tercio">La mitad que parece un tercio</h2>
+
+<p>El lector que confía en la leyenda ve el violeta como el descuento y la barra entera como el precio anterior, así que la fracción violeta de la barra es lo que cree que se ahorra. Pero esa fracción es la tarifa nueva dividida por la suma de las dos tarifas. Si una ruta baja exactamente a la mitad, la tarifa nueva es un tercio de esa suma, y el violeta ocupa un tercio de la barra. Si una ruta no bajara nada, las dos tarifas serían iguales y el violeta ocuparía la mitad. Es decir, el gráfico dibuja como mitad lo que no cambia y como tercio lo que se reduce a la mitad.</p>
+
+<p>En las diez rutas, la rebaja real va de 18,7 % (Birmingham–Newcastle) a 49,6 % (Londres–Bristol), mientras que la fracción violeta va de 44,8 % a 33,5 %, en el orden inverso. La correlación entre las dos es −0,999. Londres–Bristol, la única ruta que de verdad baja a la mitad, es la que tiene menos violeta de todas, y Birmingham–Newcastle, la que menos baja, la que tiene más.</p>
+
+<p>Las comparaciones entre rutas salen igual de mal. El violeta de Carlisle–Stirling, que según la leyenda son 17 libras de descuento, mide 100 píxeles, y el de Londres–Bristol, que serían 69 libras, mide 106. En el dato, un descuento es 4,1 veces el otro, y en el dibujo, 1,06 veces. El factor de mentira, que vimos en <a href="../el-factor-de-mentira/">otra entrada</a>, da 0,26. Leídos como descuentos, los tramos violetas tienen escalas que van de 1,54 a 6,57 píxeles por libra, más de cuatro veces de diferencia entre una barra y otra del mismo gráfico.</p>
+
+<h2 id="las-rutas-mas-caras">Las rutas más caras</h2>
+
+<p>Aunque las barras estuvieran bien dibujadas, el título no describe bien los datos. Dice que el tope reduce casi a la mitad el precio de algunas de las rutas más caras. De las diez, la única que baja a la mitad es Londres–Bristol, y su pasaje de 139 libras es el noveno más caro de los diez. Las tres rutas más caras del gráfico, Brighton–Manchester (236 libras), Newcastle–Bristol (228) y Oxford–Newcastle (210), bajan 41 %, 23 % y 26 %. Siete de las diez rutas bajan menos de un tercio.</p>
+
+<p>Ocurre que el tope se aplica a lo que se paga por cada milla, y los pasajes más caros suelen serlo porque el viaje es más largo. Volveremos sobre esto en la segunda propuesta.</p>
+
+<h2 id="detalles-menores">Detalles menores</h2>
+
+<ul>
+<li>No hay eje con valores ni grilla. Con un eje, cualquiera habría notado que la barra de Brighton–Manchester llegaba a 375 libras y no a 236.</li>
+<li>Las rutas no siguen ningún orden, ni por precio, ni por descuento, ni por distancia.</li>
+<li>El rótulo se lee de la tarifa anterior a la nueva («£236 → £139»), y la barra, según la leyenda, de la nueva al descuento. El ojo recorre la misma fila en dos sentidos.</li>
+<li>La leyenda está debajo del gráfico, lejos de las barras de arriba, y los colores no se repiten en ningún otro lugar.</li>
+</ul>
+
+<h2 id="las-barras-a-escala">Las barras a escala</h2>
+
+<p>La primera propuesta dibuja lo que la leyenda prometía, con los mismos datos. Cada barra empieza en cero y llega a la tarifa anterior, y la parte azul se corresponde con la tarifa con el tope, de modo que lo gris es el descuento. Las rutas están ordenadas por la rebaja en porcentaje, que es lo que el título quería mostrar, y el porcentaje está escrito al lado de cada barra.</p>
+
+<figure><img src="figura-2.png" alt="Barras horizontales a escala, de 0 a 250 libras, con la tarifa con tope en azul y el descuento en gris, ordenadas por la rebaja en porcentaje: Londres–Bristol £139 → £70, −50 %; Londres–Manchester £193 → £110, −43 %; Brighton–Manchester £236 → £139, −41 %; Bournemouth–Birmingham £141 → £98, −30 %; Oxford–Newcastle £210 → £156, −26 %; Winchester–York £192 → £146, −24 %; Londres–Swansea £150 → £115, −23 %; Newcastle–Bristol £228 → £175, −23 %; Carlisle–Stirling £83 → £66, −20 %; Birmingham–Newcastle £150 → £122, −19 %" loading="lazy"></figure>
+
+<p>Ahora la barra de arriba muestra una parte gris que ocupa la mitad, y en las de abajo el gris es una fracción chica. También queda a la vista que el orden por rebaja no tiene nada que ver con el largo de las barras, porque la barra más larga, Brighton–Manchester, está tercera, y la segunda más larga, Newcastle–Bristol, está entre las que menos bajan. El eje con valores permite comprobar cada barra.</p>
+
+<h2 id="el-precio-de-una-milla">El precio de una milla</h2>
+
+<p>La segunda propuesta va a la variable que decide la rebaja. Si la tarifa con tope es 60 peniques por milla, la distancia de cada ruta es la tarifa nueva dividida por 0,60, y lo que se pagaba antes por cada milla es la tarifa anterior dividida por esa distancia. Por ejemplo, Londres–Bristol pasa a costar 70 libras, que son 117 millas a 60 peniques, y antes costaba 139 libras, es decir, 119 peniques por milla. Con el tope, todas las rutas terminan en 60 peniques por milla, y la rebaja en porcentaje es 1 − 60 ÷ (precio anterior por milla). Para que un pasaje baje a la mitad, la milla tenía que costar 120 peniques.</p>
+
+<figure><img src="figura-3.png" alt="Gráfico de puntos con el precio por milla en peniques, de 50 a 130. Cada ruta tiene un punto azul en 60 (con el tope) unido por una línea gris a un punto naranja con el precio anterior, y el porcentaje de rebaja escrito al lado. De arriba abajo: Londres–Bristol 119 peniques, −50 %; Londres–Manchester 105, −43 %; Brighton–Manchester 102, −41 %; Bournemouth–Birmingham 86, −30 %; Oxford–Newcastle 81, −26 %; Winchester–York 79, −24 %; Londres–Swansea 78, −23 %; Newcastle–Bristol 78, −23 %; Carlisle–Stirling 76, −20 %; Birmingham–Newcastle 74, −19 %. Una línea punteada vertical en 120 peniques marca la mitad" loading="lazy"></figure>
+
+<p>Los puntos azules están todos en 60, porque es lo que impone el tope, y los naranjas muestran de dónde viene cada ruta. Londres–Bristol costaba 119 peniques por milla, prácticamente sobre la línea de la mitad, y Londres–Manchester y Brighton–Manchester, entre 102 y 105. Las otras siete rutas estaban entre 74 y 86 peniques por milla, y por eso bajan entre 19 % y 30 %. Es decir, lo que se reduce casi a la mitad son las rutas más caras por milla, que no son las de los pasajes más caros. Newcastle–Bristol, con un pasaje de 228 libras, costaba 78 peniques por milla, porque son unas 292 millas.</p>
+
+<p>El cálculo supone que la tarifa con tope es exactamente 60 peniques por la distancia que usa el gobierno, redondeada a la libra, lo que deja un margen de alrededor de un penique por milla. Ni la nota de prensa ni el gráfico dicen qué distancia se usa. Un análisis de <i>The Independent</i> que toma las millas de vía da 189 millas entre Londres y Manchester y un tope de 113,40 libras, mientras que el gráfico dice 110, que se corresponde con 183 millas. La forma de la figura no cambia con esa diferencia.</p>
+
+<p>Hay preguntas que ninguna de las dos figuras contesta. Las diez rutas las eligió el gobierno, y todas bajan. En las rutas que ya costaban menos de 60 peniques por milla el tope no cambia nada, y según el mismo análisis de <i>The Independent</i>, entre ellas están algunas muy largas, como Londres–Edimburgo, con un pasaje <i>anytime</i> de 204,80 libras y un tope de 235,80 para sus 393 millas. Tampoco sabemos cómo se reparten los cinco millones de viajes que el gobierno dice que se abaratan, ni cuántos de ellos se hacen hoy con pasajes <i>anytime</i> y cuántos con los pasajes anticipados, mucho más baratos, a los que el tope no se aplica.</p>
