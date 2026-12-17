@@ -1,0 +1,68 @@
+---
+title: "Rosa para el no"
+description: "Un gráfico de barras sobre la infidelidad por edad y por origen, publicado en r/dataisugly: porcentajes que no suman cien, colores que sugieren otra comparación, una pregunta acumulativa leída como si no lo fuera, grupos sin tamaño y dos maneras de rehacerlo."
+pubDate: 2026-12-17
+tags: ["Estadística", "Visualización", "Chartlatanes"]
+---
+<p>El gráfico de esta entrada apareció a fines de 2025 en <a href="https://www.reddit.com/r/dataisugly/">r/dataisugly</a>, el foro de Reddit dedicado a los gráficos mal hechos, en una publicación de u/Reese_HT989. Lleva el título «Fascinating Cheating Demographics» y muestra cómo respondieron distintos grupos de personas a la pregunta «¿Alguna vez engañó a su pareja?», separados por edad y por raza. Por las categorías (blancos, negros, hispanos), la encuesta es de los Estados Unidos.</p>
+
+<figure><img src="figura-1.png" alt="Gráfico original, titulado Fascinating Cheating Demographics. Dos paneles de barras verticales, Age y Race, con una barra celeste para Yes, I have y una rosa para No, I have not. Por edad: 18 a 29, 16 % sí y 68 % no; 30 a 44, 20 % y 65 %; 45 a 64, 22 % y 72 %; 65 y más, 22 % y 70 %. Por raza: White, 18 % y 74 %; Black, 27 % y 56 %; Hispanic, 25 % y 56 %" loading="lazy"></figure>
+
+<p>Empecemos por lo que está bien. Las barras empiezan en cero, cada una tiene su valor escrito arriba y los dos paneles comparten la escala. Medimos las barras en la imagen y la altura es proporcional al porcentaje en todas, a razón de unos 3,7 píxeles por punto, con una diferencia de uno o dos píxeles en las más cortas, así que nada está estirado ni recortado. Ahora bien, el gráfico no dice de dónde salen los datos, ni cuándo se hizo la encuesta, ni a cuántas personas se les preguntó, y buscamos sin éxito una encuesta publicada con estos números. Con eso en mente, veamos el resto.</p>
+
+<h2 id="lo-que-falta-para-cien">Lo que falta para cien</h2>
+
+<p>Si cada persona contestó «sí» o «no», las dos barras de cada grupo deberían sumar 100. Hagamos el cálculo.</p>
+
+<table>
+<thead><tr><th>Grupo</th><th>Sí</th><th>No</th><th>Suma</th><th>Falta</th></tr></thead>
+<tbody>
+<tr><td>18–29</td><td>16</td><td>68</td><td>84</td><td>16</td></tr>
+<tr><td>30–44</td><td>20</td><td>65</td><td>85</td><td>15</td></tr>
+<tr><td>45–64</td><td>22</td><td>72</td><td>94</td><td>6</td></tr>
+<tr><td>65 y más</td><td>22</td><td>70</td><td>92</td><td>8</td></tr>
+<tr><td>Blancos</td><td>18</td><td>74</td><td>92</td><td>8</td></tr>
+<tr><td>Afroamericanos</td><td>27</td><td>56</td><td>83</td><td>17</td></tr>
+<tr><td>Hispanos</td><td>25</td><td>56</td><td>81</td><td>19</td></tr>
+</tbody>
+</table>
+
+<p>En ninguna fila se llega a 100. Lo que falta va del 6 % al 19 % y se corresponde con una tercera respuesta que el gráfico no muestra. No sabemos cuál es, pero en encuestas sobre temas íntimos suele haber una opción del tipo «prefiero no responder», y en esta pregunta en particular también puede haber gente que nunca tuvo pareja. Las dos cosas no son lo mismo, y cambian la manera de leer el resto.</p>
+
+<p>Esa tercera respuesta, además, no se reparte de manera pareja. Entre los menores de 45 años ronda el 15 %, y entre los mayores, el 7 %. Entre los afroamericanos y los hispanos es más del doble que entre los blancos. Es decir, los grupos con menos respuestas «sí» o «no» son justamente los que el gráfico compara, y la comparación depende de cómo se trate a quienes no contestaron. Volveremos sobre esto al final.</p>
+
+<h2 id="rosa-y-celeste">Rosa y celeste</h2>
+
+<p>La elección de colores tampoco ayuda. El celeste y el rosa son, en los Estados Unidos y en la Argentina, los colores asociados a los varones y a las mujeres, y un gráfico sobre infidelidad con barras celestes y rosas invita a buscar una comparación entre varones y mujeres que no está en el gráfico. Hace falta ir a la leyenda, abajo de todo, para enterarse de que el celeste es el «sí» y el rosa, el «no».</p>
+
+<p>Por otra parte, la barra más alta y más llamativa de cada grupo es la del «no», que es la respuesta menos interesante para el título del gráfico. Las barras del «sí» quedan bajas y separadas entre sí por las del «no», de modo que para comparar el «sí» de un grupo de edad con el del siguiente hay que saltar por encima de una barra rosa. Cuando la pregunta es en qué grupo hay más gente que engañó a su pareja, conviene que las barras del «sí» estén juntas y compartan la línea de base.</p>
+
+<h2 id="alguna-vez">«Alguna vez»</h2>
+
+<p>La pregunta es si la persona engañó a su pareja alguna vez en su vida, y una respuesta así se acumula con los años, porque quien engañó a los 25 sigue respondiendo «sí» a los 60, y una persona de 70 años tuvo mucho más tiempo, y en general más parejas, que una de 20 para llegar a ese «sí». Por eso, que el porcentaje suba con la edad es lo esperable aunque todas las generaciones se comportaran igual, y no dice que la gente mayor sea más infiel.</p>
+
+<p>Lo que sí llama la atención es que el porcentaje deje de subir, ya que es del 22 % tanto entre los 45 y los 64 años como de los 65 en adelante. Con una medida acumulativa, eso puede deberse a diferencias entre generaciones, a que las personas mayores recuerden o declaren menos, o simplemente al azar, y el gráfico no tiene información para decidir entre esas explicaciones.</p>
+
+<h2 id="tres-grupos-y-ningun-tamano">Tres grupos y ningún tamaño</h2>
+
+<p>El panel de la derecha muestra tres grupos: blancos, negros e hispanos. En las encuestas de los Estados Unidos, «hispano» se pregunta aparte de la raza (una persona hispana puede ser de cualquier raza), y los encuestadores suelen armar categorías excluyentes del tipo «blanco no hispano», «negro no hispano», «hispano» y «otro». El gráfico no aclara qué hizo, y el grupo «otro» (asiáticos, pueblos originarios, personas de más de una raza) no aparece, de modo que el panel no cubre a todos los encuestados.</p>
+
+<p>Tampoco sabemos cuántas personas hay en cada grupo. Supongamos que fuera una encuesta de mil personas, un tamaño habitual en las encuestas de opinión. Con la composición de la población adulta de ese país, habría unos 120 afroamericanos y unos 160 hispanos, y con esos tamaños el margen de error de un porcentaje cercano al 25 % es de 7 a 8 puntos. La diferencia de 9 puntos entre el 18 % de los blancos y el 27 % de los afroamericanos, en ese caso, estaría apenas por encima del margen de error de una diferencia así (unos 8,5 puntos), y la de 4 puntos entre los dos grupos de edad más jóvenes, por debajo del suyo (unos 7). Son cálculos sobre una encuesta supuesta, pero muestran que, sin el tamaño de cada grupo, no podemos saber cuáles de las diferencias del gráfico son más que ruido.</p>
+
+<h2 id="con-la-tercera-respuesta">Con la tercera respuesta a la vista</h2>
+
+<p>Como lo que falta para cien es parte de la respuesta, lo primero es mostrarlo, igual que el «no sabe» en <a href="../ninguna-poca-algo-mucha/">las escalas de las encuestas de opinión</a>. Con barras al 100 %, el «sí» arranca a la izquierda, en cero, y todos los grupos comparten esa línea de base. El «no» termina a la derecha, en el 100 %, y lo que queda en el medio, en gris, es la tercera respuesta.</p>
+
+<figure><img src="figura-2.png" alt="Barras horizontales al 100 % en dos paneles, Edad y Raza u origen. El sí, en naranja, arranca desde la izquierda; el no, en celeste, termina a la derecha, y en el medio un tramo gris con quienes no respondieron ni sí ni no. Edad: 18 a 29, 16 % sí, 16 sin respuesta, 68 % no; 30 a 44, 20, 15 y 65; 45 a 64, 22, 6 y 72; 65 y más, 22, 8 y 70. Raza u origen: blancos, 18, 8 y 74; afroamericanos, 27, 17 y 56; hispanos, 25, 19 y 56" loading="lazy"></figure>
+
+<p>Las barras son horizontales para que los nombres de los grupos se lean sin girar la cabeza, y el «sí» está en naranja, el color que más se destaca, porque es la respuesta sobre la que trata el gráfico. Los colores ya no se confunden con varones y mujeres, y las palabras del subtítulo funcionan como leyenda. Ahora se ve a primera vista que el tramo gris es ancho en los menores de 45 años y entre los afroamericanos y los hispanos, y angosto en los otros tres grupos.</p>
+
+<h2 id="sobre-quienes-contestaron">Sobre quienes contestaron</h2>
+
+<p>Si la tercera respuesta fuera, en su mayoría, de personas que nunca tuvieron pareja, lo razonable sería calcular el «sí» solo entre quienes contestaron «sí» o «no». Por ejemplo, en el grupo de 18 a 29 años, 16 dividido 84 da 19,0 %. La figura siguiente muestra los dos porcentajes de cada grupo, el del gráfico original y el recalculado.</p>
+
+<figure><img src="figura-3.png" alt="Gráfico de puntos en dos paneles, Edad y Raza u origen, con dos puntos por grupo unidos por una línea gris: el porcentaje de sí sobre el total, en naranja claro, y sobre quienes respondieron sí o no, en naranja. Edad: 18 a 29, 16 y 19,0; 30 a 44, 20 y 23,5; 45 a 64, 22 y 23,4; 65 y más, 22 y 23,9. Raza u origen: blancos, 18 y 19,6; afroamericanos, 27 y 32,5; hispanos, 25 y 30,9" loading="lazy"></figure>
+
+<p>Con el recálculo, los tres grupos de 30 años en adelante quedan prácticamente iguales (entre 23,4 % y 23,9 %), y la diferencia por edad se reduce a la que hay entre el grupo más joven y el resto. Con el origen pasa lo contrario, y la distancia entre blancos y afroamericanos sube de 9 a casi 13 puntos, porque los grupos con más «sí» son también los que tienen más respuestas faltantes.</p>
+
+<p>Si, en cambio, la tercera respuesta fuera «prefiero no responder», el recálculo supondría que quienes no contestaron se parecen a quienes sí lo hicieron, y en una pregunta sobre infidelidad eso es mucho suponer. Ninguno de los dos porcentajes es el correcto mientras no sepamos qué opción eligieron esas personas, y por eso conviene mostrar la tercera respuesta antes de comparar los grupos, como en la figura anterior. Para que un gráfico así se pueda leer, además, harían falta la fuente, la redacción exacta de la pregunta y el tamaño de cada grupo.</p>
