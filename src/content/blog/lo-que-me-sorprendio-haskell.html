@@ -1,0 +1,161 @@
+---
+title: "Lo que me sorprendió de Haskell viniendo de mí"
+description: "Cuarta entrada de la serie sobre lenguajes que aprendí por fuera del trabajo. Haskell, mirado desde Clojure: la aplicación parcial automática, el pattern matching y las clases de tipos."
+pubDate: 2026-05-07
+tags: ["Haskell", "Clojure", "Julia"]
+---
+<p>Esta es la cuarta entrada de la serie sobre lenguajes que fui aprendiendo por fuera del trabajo, mirados desde lo que uso a diario: el ecosistema TeX (LaTeX, ConTeXt, MetaPost), Julia y R. Las anteriores fueron sobre <a href="../lo-que-me-sorprendio-marimo/">marimo</a>, <a href="../lo-que-me-sorprendio-lilypond/">LilyPond</a> y <a href="../lo-que-me-sorprendio-clojure/">Clojure</a>.</p>
+
+<p>Esta vez le toca a Haskell, que, igual que Clojure, aprendí para entretenerme. Llegué a él después de Clojure y lo miré con esos ojos, así que en esta entrada la comparación principal es con Clojure, y Julia aparece solo de vez en cuando. Lo aprendí con <em>¡Aprende Haskell por el bien de todos!</em>, la traducción al español de <em>Learn You a Haskell for Great Good!</em>, de Miran Lipovača, que también se puede leer gratis en línea.</p>
+
+<p>Haskell es un lenguaje funcional, como Clojure, pero con dos diferencias grandes. Tiene tipos estáticos (el compilador verifica los tipos de todo el programa antes de ejecutarlo, y casi siempre los deduce solo) y es puro, es decir, una función no puede modificar nada ni leer un archivo salvo que su tipo lo declare. La primera versión del lenguaje la publicó un comité en 1990, y su nombre homenajea al lógico Haskell Curry, que vuelve a aparecer enseguida. Todos los ejemplos están probados con GHC 9.10.3, el compilador más usado.</p>
+
+<h2>Un argumento por vez</h2>
+
+<p>En Haskell, una función se llama escribiendo los argumentos después del nombre, sin paréntesis ni comas:</p>
+
+<pre><code class="language-haskell">max 4 5   -- 5</code></pre>
+
+<p>Lo curioso es que esa expresión es en realidad <code>(max 4) 5</code>. Toda función de Haskell recibe un solo argumento, y <code>max 4</code> es una función que espera otro número y devuelve el mayor entre ese número y 4. Esto se ve en los tipos, que la consola interactiva de GHC muestra con <code>:t</code>:</p>
+
+<pre><code class="language-haskell">ghci&gt; :t max
+max :: Ord a =&gt; a -&gt; a -&gt; a
+ghci&gt; :t max 10
+max 10 :: (Ord a, Num a) =&gt; a -&gt; a</code></pre>
+
+<p>La flecha agrupa a la derecha, así que <code>a -&gt; a -&gt; a</code> se lee <code>a -&gt; (a -&gt; a)</code>, es decir, una función que recibe un <code>a</code> y devuelve otra función. Esta forma de escribir las funciones se llama <em>currificación</em>, justamente por Haskell Curry. Gracias a ella, una función a la que le faltan argumentos se puede pasar directamente a <code>map</code>:</p>
+
+<pre><code class="language-haskell">map (max 10) [3, 12, 7]   -- [10,12,10]</code></pre>
+
+<p>En Clojure lo mismo se escribe con <code>partial</code> o con una función anónima:</p>
+
+<pre><code class="language-clojure">(map (partial max 10) [3 12 7])   ; => (10 12 10)
+(map #(max 10 %) [3 12 7])        ; => (10 12 10)</code></pre>
+
+<p>Clojure no puede hacerlo de forma automática porque muchas de sus funciones aceptan cualquier cantidad de argumentos. <code>(+ 1 2 3)</code> suma tres números, <code>(+)</code> devuelve 0 y <code>(+ 1)</code> devuelve 1, así que Clojure no tiene forma de saber si a una llamada le faltan argumentos. En Haskell, en cambio, la cantidad de argumentos de cada función está fijada en su tipo.</p>
+
+<p>Los operadores tienen su propia forma de aplicación parcial, que se llama <em>sección</em>. Se escribe el operador entre paréntesis con uno solo de sus argumentos, y el lado en que se lo pone importa:</p>
+
+<pre><code class="language-haskell">map (/ 2) [1, 2]                       -- [0.5,1.0]
+map (2 /) [1, 2]                       -- [2.0,1.0]
+filter (`elem` "aeiou") "murcielago"   -- "uieao"</code></pre>
+
+<p>La última línea usa otro recurso del lenguaje, ya que una función de dos argumentos escrita entre acentos graves se convierte en un operador, y entonces también admite secciones. En Clojure, <code>partial</code> siempre fija los primeros argumentos, así que para fijar el segundo hay que volver a la función anónima. <code>(partial / 2)</code> divide 2 por cada número, y <code>#(/ % 2)</code> divide cada número por 2.</p>
+
+<p>Julia queda a mitad de camino. Algunas funciones de la biblioteca estándar tienen una versión de un argumento que devuelve una función, como <code>&gt;(2)</code> o <code>==(3)</code>, de modo que <code>filter(&gt;(2), v)</code> funciona, pero son casos que alguien escribió uno por uno. Para el resto están <code>Base.Fix1</code>, como en <code>map(Base.Fix1(max, 10), v)</code>, y las funciones anónimas.</p>
+
+<p>Con la currificación, la suma de los cuadrados de los pares, que en la <a href="../lo-que-me-sorprendio-clojure/">entrada de Clojure</a> escribíamos con <code>-&gt;&gt;</code>, queda en Haskell como una cadena de funciones aplicadas a medias, sin ninguna función anónima:</p>
+
+<pre><code class="language-haskell">sum . map (^ 2) . filter even $ [1 .. 6]   -- 56</code></pre>
+
+<h2>Según la forma</h2>
+
+<p>Clojure permite desarmar una colección al asignarla, lo que se llama <em>desestructuración</em>:</p>
+
+<pre><code class="language-clojure">(let [[x y &amp; resto] [1 2 3 4]]
+  [x y resto])            ; => [1 2 (3 4)]
+
+(let [{:keys [nombre edad]} {:nombre "Ana"}]
+  [nombre edad])          ; => ["Ana" nil]</code></pre>
+
+<p>La desestructuración les pone nombre a las partes, pero no elige ningún camino. Si falta una parte, como la edad de Ana, el nombre queda en <code>nil</code> y el programa sigue. En Haskell las partes se nombran con patrones, y una función puede tener una ecuación distinta para cada forma que pueden tomar sus argumentos:</p>
+
+<pre><code class="language-haskell">largo :: [a] -&gt; Int
+largo []       = 0
+largo (_ : xs) = 1 + largo xs
+
+largo "banana"   -- 6</code></pre>
+
+<p>La primera línea es la firma de la función. La primera ecuación se aplica a la lista vacía, y la segunda, a una lista que tiene un primer elemento (que no nos interesa, y por eso va el guion bajo) seguido del resto, <code>xs</code>. Haskell prueba las ecuaciones en orden y usa la primera cuyo patrón coincide.</p>
+
+<p>Esto se vuelve más interesante con los tipos que definimos nosotros. Un tipo puede tener varias formas, cada una con sus propios datos, y la función elige qué hacer según la forma que recibe:</p>
+
+<pre><code class="language-haskell">data Figura = Circulo Double | Rectangulo Double Double
+
+area :: Figura -&gt; Double
+area (Circulo r)      = pi * r ^ 2
+area (Rectangulo b h) = b * h</code></pre>
+
+<p>Si más adelante agregamos <code>Triangulo Double Double</code> a <code>Figura</code> y nos olvidamos de actualizar <code>area</code>, el compilador lo avisa cuando se lo pedimos con la opción <code>-Wall</code>:</p>
+
+<pre><code>warning: [GHC-62161] [-Wincomplete-patterns]
+    Pattern match(es) are non-exhaustive
+    In an equation for `area':
+        Patterns of type `Figura' not matched: Triangulo _ _</code></pre>
+
+<p>Es una advertencia, así que el programa compila igual, pero si después le pedimos el área de un triángulo, se detiene con el error <code>Non-exhaustive patterns in function area</code>.</p>
+
+<p>El <code>nil</code> de Clojure también tiene su versión con patrones. Buscar en un mapa de Clojure una clave que no existe devuelve <code>nil</code>, mientras que <code>Map.lookup</code> devuelve un valor de tipo <code>Maybe</code>, que tiene dos formas, <code>Just</code> con el precio adentro o <code>Nothing</code>. Para usar el precio hay que ver cuál de las dos llegó:</p>
+
+<pre><code class="language-haskell">import qualified Data.Map as Map
+
+precios :: Map.Map String Int
+precios = Map.fromList [("alfajor", 850), ("gaseosa", 1200)]
+
+precio :: String -&gt; String
+precio producto = case Map.lookup producto precios of
+  Just p  -&gt; producto ++ " cuesta " ++ show p
+  Nothing -&gt; "no hay " ++ producto
+
+precio "alfajor"   -- "alfajor cuesta 850"
+precio "chicle"    -- "no hay chicle"</code></pre>
+
+<p>Si omitimos la rama de <code>Nothing</code>, <code>-Wall</code> avisa igual que con el triángulo. En Clojure, en cambio, el <code>nil</code> sigue viaje hasta que alguna función no sabe qué hacer con él. (Clojure tiene una biblioteca de pattern matching, core.match, pero no forma parte del lenguaje.)</p>
+
+<h2>Clases sin objetos</h2>
+
+<p>En Clojure, para que una misma función se comporte distinto según el tipo de dato, están los multimétodos y los protocolos. Un protocolo declara un grupo de funciones, y después se lo puede extender a los tipos que queramos, incluso a los que ya existen:</p>
+
+<pre><code class="language-clojure">(defprotocol Describible
+  (describir [x]))
+
+(extend-protocol Describible
+  Boolean (describir [b] (if b "sí" "no"))
+  Long    (describir [n] (if (zero? n) "nada" (str n " unidades"))))
+
+(describir true)   ; => "sí"
+(describir 3)      ; => "3 unidades"</code></pre>
+
+<p>Las clases de tipos de Haskell se escriben de forma muy parecida. El nombre puede confundir a quien viene de la programación orientada a objetos, porque acá una clase es un conjunto de funciones que un tipo puede implementar, y cada implementación es una <em>instancia</em>:</p>
+
+<pre><code class="language-haskell">class Describible a where
+  describir :: a -&gt; String
+
+instance Describible Bool where
+  describir True  = "sí"
+  describir False = "no"
+
+instance Describible Int where
+  describir 0 = "nada"
+  describir n = show n ++ " unidades"</code></pre>
+
+<p>(De paso, las instancias también usan patrones.) La primera diferencia aparece cuando llamamos a la función con un tipo que no tiene implementación. Clojure se entera al ejecutar <code>(describir "hola")</code>:</p>
+
+<pre><code>No implementation of method: :describir of protocol: #'user/Describible
+found for class: java.lang.String</code></pre>
+
+<p>Haskell, en cambio, lo rechaza al compilar:</p>
+
+<pre><code>No instance for `Describible String' arising from a use of `describir'</code></pre>
+
+<p>La segunda diferencia es más profunda. Un protocolo de Clojure elige la implementación según el tipo del primer argumento, así que necesita un argumento para mirar. Una clase de Haskell elige según los tipos, y el compilador los conoce todos antes de ejecutar nada, incluido el tipo del resultado. Por eso una misma función puede comportarse distinto según lo que se espera que devuelva:</p>
+
+<pre><code class="language-haskell">read "42" :: Int      -- 42
+read "42" :: Double   -- 42.0
+minBound :: Int       -- -9223372036854775808
+minBound :: Char      -- '\NUL'</code></pre>
+
+<p><code>read</code> recibe siempre una cadena, y <code>minBound</code> ni siquiera recibe argumentos. Lo que decide es la anotación <code>:: Int</code>, y muchas veces ni hace falta escribirla, porque el compilador deduce el tipo por el contexto. En <code>sum (map read ["1", "2", "3"]) :: Int</code>, el único tipo anotado es el de la suma, y de ahí GHC deduce que cada <code>read</code> tiene que devolver un <code>Int</code>. En Clojure hay que elegir la función a mano (<code>Long/parseLong</code> o <code>Double/parseDouble</code>), y en Julia el tipo se pasa como argumento, como en <code>parse(Int, "42")</code> o <code>typemin(Int)</code>.</p>
+
+<p>Por último, para las clases más comunes no hace falta escribir las instancias, porque el compilador las puede derivar:</p>
+
+<pre><code class="language-haskell">data Color = Rojo | Verde | Azul
+  deriving (Show, Eq, Ord, Enum, Bounded)
+
+Rojo &lt; Azul                         -- True
+succ Rojo                           -- Verde
+[minBound .. maxBound] :: [Color]   -- [Rojo,Verde,Azul]</code></pre>
+
+<p>Con esa segunda línea, los valores de <code>Color</code> se pueden mostrar, comparar, ordenar (en el orden en que escribimos las formas), recorrer de uno en uno y listar de punta a punta.</p>
+
+<p>En la próxima entrada de la serie pasamos a <a href="../lo-que-me-sorprendio-rust/">Rust</a>, cuyos <em>traits</em> se parecen bastante a las clases de tipos.</p>
