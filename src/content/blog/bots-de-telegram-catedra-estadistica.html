@@ -1,6 +1,6 @@
 ---
 title: "Un bot para estudiantes y otro para profes: la cátedra en Telegram"
-description: "Los bots de Telegram de la Cátedra de Estadística, propuestos como herramienta de comunicación de la cátedra con los estudiantes y entre los docentes: uno por materia para los estudiantes y uno para los profes, el mismo código para todos, el contenido en YAML, el cronograma en Google Sheets y una cuenta de clases que no se rompe cuando alguien edita la planilla a mano."
+description: "Los bots de Telegram de la Cátedra de Estadística, propuestos como herramienta de comunicación de la cátedra con los estudiantes y entre los docentes, es decir, uno por materia para los estudiantes y uno para los profes, el mismo código para todos, el contenido en YAML, el cronograma en Google Sheets y una cuenta de clases que no se rompe cuando alguien edita la planilla a mano."
 pubDate: 2026-12-10
 tags: ["Python", "Telegram"]
 ---
@@ -25,18 +25,18 @@ tags: ["Python", "Telegram"]
 <li><code>/recordatorios</code>: todo (clases, parciales y entregas), solo parciales y entregas, o nada.</li>
 </ul>
 
-<p>Hay dos comandos que van en la otra dirección: <code>/preguntar</code>, para mandar una duda sobre los temas de la materia, y <code>/reportar_error</code>, para avisar que un link no anda o que una fecha está mal. Los dos son anónimos: se guarda la fecha, la comisión, la unidad y el texto, sin nombre ni número de chat. Por eso mismo el bot no responde la duda en privado; las consultas van a una planilla y se responden en el aula virtual, donde les sirven a todos.</p>
+<p>Hay dos comandos que van en la otra dirección: <code>/preguntar</code>, para mandar una duda sobre los temas de la materia, y <code>/reportar_error</code>, para avisar que un link no anda o que una fecha está mal. Los dos son anónimos, es decir, se guarda la fecha, la comisión, la unidad y el texto, sin nombre ni número de chat. Por eso mismo el bot no responde la duda en privado. Las consultas van a una planilla y se responden en el aula virtual, donde les sirven a todos.</p>
 
 <p>Por último, las resoluciones de los TP. Quedan ocultas hasta que un profe las publica o hasta su fecha de publicación, que se escribe junto al material. Ese día, a las 9, a los estudiantes con recordatorios activados les llega el aviso.</p>
 
 <h2>El bot de profes</h2>
 
-<p>El bot de profes es para la comunicación dentro de la cátedra. Por él pasan la agenda de tareas compartida, las guías de trabajo, las suspensiones de clases y los avisos de lo que llega de los estudiantes. Solo responde a los docentes cuyo ID de Telegram figura en una lista. Para habilitar a alguien alcanza con que le escriba <code>/start</code>: el bot le responde con su número, y ese número se agrega a la lista (sin reiniciar nada).</p>
+<p>El bot de profes es para la comunicación dentro de la cátedra. Por él pasan la agenda de tareas compartida, las guías de trabajo, las suspensiones de clases y los avisos de lo que llega de los estudiantes. Solo responde a los docentes cuyo ID de Telegram figura en una lista. Para habilitar a alguien alcanza con que le escriba <code>/start</code>. El bot le responde con su número, y ese número se agrega a la lista (sin reiniciar nada).</p>
 
 <p>Su menú está ordenado por uso: primero lo de todos los días, después lo que toca a los estudiantes y al final lo administrativo.</p>
 
 <ul>
-<li><code>/tareas</code>: la agenda de tareas de la cátedra, que vive en una planilla de Google Sheets. Muestra las tareas propias de la más urgente a la menos (las que uno tiene a cargo y las que revisa), permite cambiarles el estado, los encargados, la fecha límite, y filtrarlas. Todos los días le llega a cada docente la lista de lo que venció o está por vencer; con <code>/mis_recordatorios</code> elige a qué hora y con cuántos días de anticipación.</li>
+<li><code>/tareas</code>: la agenda de tareas de la cátedra, que vive en una planilla de Google Sheets. Muestra las tareas propias de la más urgente a la menos (las que uno tiene a cargo y las que revisa), permite cambiarles el estado, los encargados, la fecha límite, y filtrarlas. Todos los días le llega a cada docente la lista de lo que venció o está por vencer, y con <code>/mis_recordatorios</code> elige a qué hora y con cuántos días de anticipación.</li>
 <li><code>/hoy</code>: qué comisiones cursan hoy en cada materia, con su aula, sus docentes y el tema, los feriados y evaluaciones del día, y las tareas propias que vencen. Las comisiones de quien pregunta aparecen con una ⭐.</li>
 <li><code>/guias</code>: los protocolos y guías de trabajo de la cátedra, con un resumen y el enlace al documento completo.</li>
 <li><code>/publicar</code> y <code>/ocultar</code>: los materiales ocultables de cada materia. Al publicar, ofrece avisar a los estudiantes.</li>
@@ -83,7 +83,7 @@ catedra_bots/                      ← el código, compartido</code></pre>
 <p>El cronograma cambia durante el cuatrimestre por un paro, un asueto que se anuncia el día anterior o una clase que se recupera un sábado, y lo mantienen al día los docentes. Por eso una materia puede tomar sus comisiones, sus clases y sus evaluaciones de dos libros de Google Sheets, en lugar del <code>contenido.yaml</code>:</p>
 
 <ul>
-<li>el <strong>calendario académico</strong> de la facultad, uno solo para todas las materias, con los feriados, asuetos y turnos de examen;</li>
+<li>el <strong>calendario académico</strong> de la facultad, uno solo para todas las materias, con los feriados, asuetos y turnos de examen.</li>
 <li>el <strong>cronograma de la materia</strong>, con el plan de clases (clase 1, clase 2, … con su unidad y su tema), los horarios de cada comisión, las evaluaciones y una hoja por comisión con una fila por cada día de clase.</li>
 </ul>
 
@@ -96,7 +96,7 @@ catedra_bots/                      ← el código, compartido</code></pre>
 <tr><td>Clase</td><td>sí</td><td>se da la clase que sigue en el plan</td></tr>
 <tr><td>No hay clase</td><td>no</td><td>feriado, asueto o receso</td></tr>
 <tr><td>Suspendida, se corre</td><td>no</td><td>el tema pasa a la clase siguiente y todo se corre</td></tr>
-<tr><td>Suspendida, se pierde</td><td>sí</td><td>ese tema no se da; el cronograma sigue igual</td></tr>
+<tr><td>Suspendida, se pierde</td><td>sí</td><td>ese tema no se da y el cronograma sigue igual</td></tr>
 <tr><td>Suspendida, se junta con la siguiente</td><td>sí</td><td>la próxima clase da los dos temas</td></tr>
 <tr><td>Suspendida, se recupera</td><td>sí</td><td>se da otro día, en una fila de Recuperación</td></tr>
 <tr><td>Recuperación</td><td>no</td><td>da el tema de la clase que recupera</td></tr>
@@ -123,9 +123,9 @@ for f in orden:
 
 <h2>Suspender desde Telegram</h2>
 
-<p>Desde el bot de profes solo se tocan las suspensiones y las recuperaciones; todo lo demás se edita en la planilla. <code>/suspender</code> pregunta la comisión, el día y qué pasa con la clase, y escribe la fila. Ahora bien, entre que el docente empieza a contestar y termina, otra persona puede haber editado la planilla. Por eso, antes de escribir, el bot la vuelve a leer: si ese día ya no figura como clase, no escribe nada ni avisa a nadie.</p>
+<p>Desde el bot de profes solo se tocan las suspensiones y las recuperaciones, y todo lo demás se edita en la planilla. <code>/suspender</code> pregunta la comisión, el día y qué pasa con la clase, y escribe la fila. Ahora bien, entre que el docente empieza a contestar y termina, otra persona puede haber editado la planilla. Por eso, antes de escribir, el bot la vuelve a leer, y si ese día ya no figura como clase, no escribe nada ni avisa a nadie.</p>
 
-<p>También hay cosas que directamente no deja hacer: suspender un día que ya pasó, un día en que la comisión no cursa, o recuperar en un feriado. Si la recuperación cae en un día que la comisión no cursa, pregunta el horario, y lo entiende escrito como venga: «10 a 12», «9:30 a 11:30», «de 18 a 20 hs». Con las fechas pasa algo parecido: si en diciembre alguien escribe «25/3», el bot entiende el 25 de marzo del año que viene.</p>
+<p>También hay cosas que directamente no deja hacer: suspender un día que ya pasó, un día en que la comisión no cursa, o recuperar en un feriado. Si la recuperación cae en un día que la comisión no cursa, pregunta el horario, y lo entiende escrito como venga: «10 a 12», «9:30 a 11:30», «de 18 a 20 hs». Con las fechas pasa algo parecido. Si en diciembre alguien escribe «25/3», el bot entiende el 25 de marzo del año que viene.</p>
 
 <p>Cuando la suspensión queda escrita, les llega el aviso a los estudiantes de esa comisión que tienen los recordatorios activados, y aparece en su <code>/hoy</code>, su <code>/semana</code> y su calendario.</p>
 
@@ -135,10 +135,10 @@ for f in orden:
 
 <h2>Lo que el bot no guarda</h2>
 
-<p>Por último, sobre la privacidad: el bot no guarda nombres ni mensajes. Solo guarda el número de chat de quienes activaron los recordatorios (con lo que eligieron recibir) y la comisión que eligió cada chat. Las consultas y los reportes de errores, como dijimos, van sin nombre, usuario ni número de chat. De los docentes sí queda registro: el texto de cada suspensión y quién la mandó.</p>
+<p>Por último, sobre la privacidad: el bot no guarda nombres ni mensajes. Solo guarda el número de chat de quienes activaron los recordatorios (con lo que eligieron recibir) y la comisión que eligió cada chat. Las consultas y los reportes de errores, como dijimos, van sin nombre, usuario ni número de chat. De los docentes sí queda registro del texto de cada suspensión y de quién la mandó.</p>
 
 <h2>Estado actual</h2>
 
 <p>Hoy el bot de Estadística para Administradores funciona con el cronograma de la Comisión 1 en la planilla, y el bot de profes funciona con las tareas, las guías, las consultas y las suspensiones. Los bots de Estadística 1, Estadística 2 y Matemática Aplicada funcionan, pero todavía no tienen contenido cargado. Para sumarlos falta cargar su material y sus fechas, y que sus docentes armen el cronograma en la planilla.</p>
 
-<p>Lo que el bot no puede contestar es si el parcial va a ser difícil; para eso sigue estando la clase de consulta.</p>
+<p>Lo que el bot no puede contestar es si el parcial va a ser difícil. Para eso sigue estando la clase de consulta.</p>

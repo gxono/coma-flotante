@@ -4,7 +4,7 @@ description: "Simulación con secuencias perezosas en Clojure: tiradas de un dad
 pubDate: 2026-06-30
 tags: ["Clojure", "Estadística"]
 ---
-<p>¿Cuántas veces hay que tirar un dado para que salgan las seis caras al menos una vez? Las primeras tiradas casi siempre muestran caras nuevas, pero la última cara que falta puede hacerse esperar bastante. Es el problema del coleccionista, y lo vamos a resolver por simulación en Clojure aprovechando una de sus herramientas más útiles: las secuencias perezosas.</p>
+<p>¿Cuántas veces hay que tirar un dado para que salgan las seis caras al menos una vez? Las primeras tiradas casi siempre muestran caras nuevas, pero la última cara que falta puede hacerse esperar bastante. Es el problema del coleccionista, y lo vamos a resolver por simulación en Clojure aprovechando una de sus herramientas más útiles, las secuencias perezosas.</p>
 
 <p>En las <a href="../una-fila-es-un-mapa/">dos</a> <a href="../un-data-frame-con-parentesis/">entradas</a> anteriores ya apareció la pereza de pasada (<code>line-seq</code> no lee el archivo hasta que alguien le pide una línea). Una secuencia perezosa calcula cada elemento recién cuando se lo necesita, y por eso puede ser infinita.</p>
 
@@ -22,7 +22,7 @@ tags: ["Clojure", "Estadística"]
 (take 12 tiradas)   ; =&gt; (6 5 2 1 4 5 6 5 5 1 4 6)
 (take 12 tiradas)   ; =&gt; (6 5 2 1 4 5 6 5 5 1 4 6)</code></pre>
 
-<p><code>repeatedly</code> devuelve la secuencia infinita de llamadas a <code>tirada</code>. Definirla no tira ningún dado; el dado se tira cuando <code>take</code> pide los primeros doce elementos. Notemos además que la segunda vez obtenemos los mismos números. Una secuencia perezosa guarda los elementos que ya calculó, así que <code>tiradas</code> se comporta como un valor fijo: la lista de lo que salió, que se va descubriendo a medida que se la recorre.</p>
+<p><code>repeatedly</code> devuelve la secuencia infinita de llamadas a <code>tirada</code>. Definirla no tira ningún dado, porque el dado se tira cuando <code>take</code> pide los primeros doce elementos. Notemos además que la segunda vez obtenemos los mismos números. Una secuencia perezosa guarda los elementos que ya calculó, así que <code>tiradas</code> se comporta como un valor fijo, es decir, la lista de lo que salió, que se va descubriendo a medida que se la recorre.</p>
 
 <h2>Las caras vistas</h2>
 
@@ -42,7 +42,7 @@ tags: ["Clojure", "Estadística"]
 
 <p>El cálculo funciona porque el conjunto vacío del principio compensa a la tirada que completa la colección, que no se cuenta. En nuestra secuencia, el 3 tardó en aparecer hasta la tirada 16.</p>
 
-<p>Pensemos en lo que hizo la computadora. <code>tiradas-para-completar</code> recibió una secuencia infinita, armó otra secuencia infinita a partir de ella y la cortó con <code>take-while</code>. Ninguna de esas operaciones sabe cuántas tiradas van a hacer falta, y no lo necesita: <code>count</code> va pidiendo elementos, <code>take-while</code> los deja pasar mientras la condición se cumple, y recién entonces se tiran los dados. Así, el programa se escribe casi como el enunciado del problema («tirar hasta que estén todas»), y no se tira ningún dado de más.</p>
+<p>Pensemos en lo que hizo la computadora. <code>tiradas-para-completar</code> recibió una secuencia infinita, armó otra secuencia infinita a partir de ella y la cortó con <code>take-while</code>. Ninguna de esas operaciones sabe cuántas tiradas van a hacer falta, y no lo necesita, porque <code>count</code> va pidiendo elementos, <code>take-while</code> los deja pasar mientras la condición se cumple, y recién entonces se tiran los dados. Así, el programa se escribe casi como el enunciado del problema («tirar hasta que estén todas»), y no se tira ningún dado de más.</p>
 
 <h2>Cien mil coleccionistas</h2>
 

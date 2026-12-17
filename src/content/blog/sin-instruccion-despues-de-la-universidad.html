@@ -17,7 +17,7 @@ tags: ["Julia", "Estadística"]
 <tr><td>7</td><td>Sin instrucción</td></tr>
 </tbody></table>
 
-<p>(Existe también el 9, «no sabe o no responde», pero en este trimestre no aparece.) Notemos dónde quedó «sin instrucción»: en el 7, después de la universidad completa. Si hacemos cualquier cálculo que dependa del orden de los códigos, como «las personas con nivel 4 o más», las personas sin instrucción van a entrar en el grupo de las más educadas.</p>
+<p>(Existe también el 9, «no sabe o no responde», pero en este trimestre no aparece.) Notemos dónde quedó «sin instrucción», en el 7, después de la universidad completa. Si hacemos cualquier cálculo que dependa del orden de los códigos, como «las personas con nivel 4 o más», las personas sin instrucción van a entrar en el grupo de las más educadas.</p>
 
 <h2>Del código al texto</h2>
 
@@ -69,7 +69,7 @@ sort(@by(eph, :nivel, :poblacion = sum(:PONDERA)), :nivel)</code></pre>
 
 <h2>Una variable que sabe su orden</h2>
 
-<p>Eso es una variable categórica, el <code>factor</code> de R, y en Julia la provee CategoricalArrays.jl. La función <code>categorical</code> convierte un vector en categórico; con <code>levels</code> le damos el orden de las categorías y con <code>ordered = true</code> le decimos que ese orden tiene sentido (es una variable ordinal, y no solo nominal):</p>
+<p>Eso es una variable categórica, el <code>factor</code> de R, y en Julia la provee CategoricalArrays.jl. La función <code>categorical</code> convierte un vector en categórico, y con <code>levels</code> le damos el orden de las categorías y con <code>ordered = true</code> le decimos que ese orden tiene sentido (es una variable ordinal, y no solo nominal):</p>
 
 <pre><code class="language-julia">using CategoricalArrays
 
@@ -106,7 +106,7 @@ sort(@by(eph, :nivel, :poblacion = sum(:PONDERA)), :nivel)</code></pre>
 <pre class="output"><code>ERROR: ArgumentError: cannot compare a `CategoricalValue` to value `v` of type `String`:
 wrap `v` using `CategoricalValue(v, catvalue)` or `CategoricalValue(v, catarray)` first</code></pre>
 
-<p>El error es razonable: el texto <code>"Secundario completo"</code>, por sí solo, no sabe en qué lugar del orden está. Hay que convertirlo en un valor de la misma variable categórica, como sugiere el mensaje:</p>
+<p>El error es razonable, porque el texto <code>"Secundario completo"</code>, por sí solo, no sabe en qué lugar del orden está. Hay que convertirlo en un valor de la misma variable categórica, como sugiere el mensaje:</p>
 
 <pre><code class="language-julia">secundario = CategoricalValue("Secundario completo", eph.nivel)
 
@@ -122,7 +122,7 @@ end
 
 100 * con_secundario / total   # 63.83</code></pre>
 
-<p>(Dentro de <code>@chain</code>, el guion bajo <code>_</code> indica dónde va el resultado del paso anterior, cuando no tiene que ir como primer argumento.) Casi dos de cada tres personas de 25 años o más terminaron el secundario. El filtro por edad importa: sin él, entrarían los chicos que todavía están en la escuela, y también los más chicos, que figuran como «sin instrucción». Por eso esa categoría tiene casi dos millones de personas en la tabla de arriba.</p>
+<p>(Dentro de <code>@chain</code>, el guion bajo <code>_</code> indica dónde va el resultado del paso anterior, cuando no tiene que ir como primer argumento.) Casi dos de cada tres personas de 25 años o más terminaron el secundario. El filtro por edad importa, porque sin él, entrarían los chicos que todavía están en la escuela, y también los más chicos, que figuran como «sin instrucción». Por eso esa categoría tiene casi dos millones de personas en la tabla de arriba.</p>
 
 <h2>Recodificar y cortar</h2>
 
@@ -157,7 +157,7 @@ Secundario completo   │ 2872957  2620472
 Superior incompleto   │ 1242904  1066468
 Superior completo     │ 2447696  1622506</code></pre>
 
-<p>Las filas respetan el orden de los niveles; las columnas, como <code>sexo</code> es un vector de textos, van en orden alfabético. Para pasar a porcentajes está <code>prop</code>, y el argumento <code>margins</code> indica sobre qué dimensión se calculan (1 para las filas, 2 para las columnas):</p>
+<p>Las filas respetan el orden de los niveles. Las columnas, como <code>sexo</code> es un vector de textos, van en orden alfabético. Para pasar a porcentajes está <code>prop</code>, y el argumento <code>margins</code> indica sobre qué dimensión se calculan (1 para las filas, 2 para las columnas):</p>
 
 <pre><code class="language-julia">round.(100 .* prop(t; margins = 2), digits = 1)</code></pre>
 

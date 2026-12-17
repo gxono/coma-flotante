@@ -1,12 +1,12 @@
 ---
 title: "Un centímetro para afuera"
-description: "El margen de costura de un molde es una curva paralela. Cuando la curva es convexa, la paralela crece exactamente 2π por unidad de distancia; cuando es cóncava y el margen supera el radio de curvatura, aparecen las colas de golondrina. Curvas de Bézier, curvatura y evolutas en Julia."
+description: "El margen de costura de un molde es una curva paralela. Cuando la curva es convexa, la paralela crece exactamente 2π por unidad de distancia, mientras que cuando es cóncava y el margen supera el radio de curvatura, aparecen las colas de golondrina. Curvas de Bézier, curvatura y evolutas en Julia."
 pubDate: 2026-11-13
 tags: ["Geometría", "Costura", "Julia"]
 ---
-<p>Un molde de costura tiene dos líneas por cada borde. Una es la línea de costura, por donde va a pasar la aguja. La otra es la línea de corte, por donde pasa la tijera, y está a una distancia fija de la primera: el margen de costura, que suele ser de un centímetro. Para dibujar la línea de corte, la indicación habitual es sencilla: correr la línea de costura un centímetro para afuera.</p>
+<p>Un molde de costura tiene dos líneas por cada borde. Una es la línea de costura, por donde va a pasar la aguja. La otra es la línea de corte, por donde pasa la tijera, y está a una distancia fija de la primera, el margen de costura, que suele ser de un centímetro. Para dibujar la línea de corte, la indicación habitual es sencilla: correr la línea de costura un centímetro para afuera.</p>
 
-<p>En un borde recto, eso es exactamente una traslación. En un borde curvo, como un escote o una sisa, la cosa cambia: cada punto se corre un centímetro en la dirección perpendicular a la curva en ese punto, y como esa dirección va cambiando, la curva que resulta no tiene la misma forma que la original. Es lo que en geometría se llama una <i>curva paralela</i>, y tiene algunas propiedades que explican varias de las recetas que se aplican al coser curvas.</p>
+<p>En un borde recto, eso es exactamente una traslación. En un borde curvo, como un escote o una sisa, la cosa cambia, porque cada punto se corre un centímetro en la dirección perpendicular a la curva en ese punto, y como esa dirección va cambiando, la curva que resulta no tiene la misma forma que la original. Es lo que en geometría se llama una <i>curva paralela</i>, y tiene algunas propiedades que explican varias de las recetas que se aplican al coser curvas.</p>
 
 <h2 id="la-curva-francesa-en-una-formula">La curva francesa en una fórmula</h2>
 
@@ -18,7 +18,7 @@ tags: ["Geometría", "Costura", "Julia"]
 
 \[ \kappa = \frac{x'y'' - y'x''}{(x'^2 + y'^2)^{3/2}}, \]
 
-<p>y su inversa, \(1/\kappa\), es el radio de curvatura: el radio del círculo que mejor se ajusta a la curva en ese punto. Con un signo convenido, \(\kappa\) es positiva cuando la curva dobla hacia el lado de la normal.</p>
+<p>y su inversa, \(1/\kappa\), es el radio de curvatura, es decir, el radio del círculo que mejor se ajusta a la curva en ese punto. Con un signo convenido, \(\kappa\) es positiva cuando la curva dobla hacia el lado de la normal.</p>
 
 <pre><code class="language-julia">using LinearAlgebra
 
@@ -40,7 +40,7 @@ radio_mínimo(P)   # 5.125...</code></pre>
 
 <h2 id="hacia-afuera-la-soga">Hacia afuera, la soga</h2>
 
-<p>Empecemos por el caso sencillo: una curva cerrada y convexa, con la paralela trazada hacia afuera. Hace algunas semanas vimos, a propósito de <a href="../la-soga-alrededor-de-la-cintura/">la falda circular</a>, que en ese caso el largo de la paralela a distancia \(\delta\) es</p>
+<p>Empecemos por el caso sencillo, una curva cerrada y convexa, con la paralela trazada hacia afuera. Hace algunas semanas vimos, a propósito de <a href="../la-soga-alrededor-de-la-cintura/">la falda circular</a>, que en ese caso el largo de la paralela a distancia \(\delta\) es</p>
 
 \[ L(\delta) = L + 2\pi\delta, \]
 
@@ -57,11 +57,11 @@ largo(t -> elipse(t, 3)) - largo(t -> elipse(t, 0))   # 18.849555...</code></pre
 
 \[ \theta (R + d) - \theta (R - d) = 2 d \theta. \]
 
-<p>Si la curva es cóncava, como un escote, al margen le falta ese largo, y para que pueda abrirse se le hacen <i>piquetes</i>: pequeños cortes perpendiculares a la costura, que llegan casi hasta ella. Si es convexa, como la punta redondeada de un bolsillo, le sobra, y se le sacan muescas en forma de V. Un escote semicircular con un margen de 1 cm necesita ganar \(2\pi \approx 6{,}3\) cm de borde. Como el cálculo es proporcional a \(d\), rebajar el margen a la mitad antes de hacer los piquetes reduce el problema a la mitad, que es justamente lo que se recomienda hacer.</p>
+<p>Si la curva es cóncava, como un escote, al margen le falta ese largo, y para que pueda abrirse se le hacen <i>piquetes</i>, es decir, pequeños cortes perpendiculares a la costura, que llegan casi hasta ella. Si es convexa, como la punta redondeada de un bolsillo, le sobra, y se le sacan muescas en forma de V. Un escote semicircular con un margen de 1 cm necesita ganar \(2\pi \approx 6{,}3\) cm de borde. Como el cálculo es proporcional a \(d\), rebajar el margen a la mitad antes de hacer los piquetes reduce el problema a la mitad, que es justamente lo que se recomienda hacer.</p>
 
 <h2 id="hacia-adentro-las-colas-de-golondrina">Hacia adentro, las colas de golondrina</h2>
 
-<p>Del lado cóncavo, la paralela a distancia \(d\) de un arco de radio \(R\) es un arco de radio \(R - d\). Mientras \(d\) sea más chico que \(R\), todo marcha bien: la paralela es más curvada que la original, pero sigue siendo una curva razonable. El problema aparece cuando el margen supera el radio de curvatura. En ese caso, \(R - d\) es negativo, y la paralela recorre ese tramo para atrás: se da vuelta, vuelve sobre sí misma y forma un rulo con dos puntas, que en geometría se llama <i>cola de golondrina</i>.</p>
+<p>Del lado cóncavo, la paralela a distancia \(d\) de un arco de radio \(R\) es un arco de radio \(R - d\). Mientras \(d\) sea más chico que \(R\), todo marcha bien, porque la paralela es más curvada que la original, pero sigue siendo una curva razonable. El problema aparece cuando el margen supera el radio de curvatura. En ese caso, \(R - d\) es negativo, y la paralela recorre ese tramo para atrás, es decir, se da vuelta, vuelve sobre sí misma y forma un rulo con dos puntas, que en geometría se llama <i>cola de golondrina</i>.</p>
 
 <p>La velocidad con que se recorre la paralela es la de la curva original multiplicada por \(1 - d\kappa\). Si ese factor es negativo en algún punto, la paralela retrocede ahí. Probemos con el escote y con una curva mucho más cerrada, de 1,5 cm de radio mínimo.</p>
 
@@ -81,8 +81,8 @@ radio_mínimo(U)   # 1.5
 
 <p>Las puntas de las colas de golondrina no aparecen en cualquier lugar. Si para cada punto de la curva marcamos su centro de curvatura, es decir, el punto que está a distancia \(1/\kappa\) en la dirección de la normal, obtenemos otra curva, la <i>evoluta</i>, que estudió Christiaan Huygens en el siglo XVII a propósito de los relojes de péndulo. Una paralela hacia adentro tiene una punta exactamente donde cruza la evoluta.</p>
 
-<p>En la elipse de semiejes 10 y 6, el radio de curvatura va de \(b^2/a = 3{,}6\) en los extremos del eje mayor a \(a^2/b \approx 16{,}7\) en los del eje menor. Una paralela a 2 unidades hacia adentro es una curva suave; una a 4,5 ya supera el radio mínimo y forma dos colas de golondrina, una en cada extremo.</p>
+<p>En la elipse de semiejes 10 y 6, el radio de curvatura va de \(b^2/a = 3{,}6\) en los extremos del eje mayor a \(a^2/b \approx 16{,}7\) en los del eje menor. Una paralela a 2 unidades hacia adentro es una curva suave, mientras que una a 4,5 ya supera el radio mínimo y forma dos colas de golondrina, una en cada extremo.</p>
 
 <figure><img src="figura-2.png" alt="Una elipse con su evoluta, una paralela hacia afuera y dos hacia adentro, la más interna con colas de golondrina en los extremos del eje mayor" loading="lazy"></figure>
 
-<p>Los programas que dibujan moldes tienen que lidiar con esto todo el tiempo: calcular la paralela punto por punto es fácil, pero detectar y recortar los rulos que aparecen en las curvas cerradas es bastante más delicado. Con tijera y tiza, el problema se resuelve solo, porque nadie dibuja a mano un margen que se cruza consigo mismo... aunque sí puede pasar que alguien lo corte.</p>
+<p>Los programas que dibujan moldes tienen que lidiar con esto todo el tiempo, porque calcular la paralela punto por punto es fácil, pero detectar y recortar los rulos que aparecen en las curvas cerradas es bastante más delicado. Con tijera y tiza, el problema se resuelve solo, porque nadie dibuja a mano un margen que se cruza consigo mismo... aunque sí puede pasar que alguien lo corte.</p>

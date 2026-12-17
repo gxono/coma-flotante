@@ -20,7 +20,7 @@ tags: ["Fractales", "Julia"]
 
 \[ \frac1n - \frac{1}{n+1} = \frac{1}{n(n+1)} \approx \frac{1}{n^2}. \]
 
-<p>Mientras esa distancia sea mayor que \(\delta\), cada punto ocupa su propia caja. Eso pasa para \(n\) menor que \(1/\sqrt\delta\), más o menos. A partir de ahí, los puntos están más cerca que el lado de la caja y llenan todo el tramo que va de 0 a \(\sqrt\delta\): ninguna caja de ese tramo queda vacía, y hacen falta \(\sqrt\delta / \delta = 1/\sqrt\delta\) cajas para cubrirlo. En total,</p>
+<p>Mientras esa distancia sea mayor que \(\delta\), cada punto ocupa su propia caja. Eso pasa para \(n\) menor que \(1/\sqrt\delta\), más o menos. A partir de ahí, los puntos están más cerca que el lado de la caja y llenan todo el tramo que va de 0 a \(\sqrt\delta\), es decir, ninguna caja de ese tramo queda vacía, y hacen falta \(\sqrt\delta / \delta = 1/\sqrt\delta\) cajas para cubrirlo. En total,</p>
 
 \[ N(\delta) \approx \frac{1}{\sqrt\delta} + \frac{1}{\sqrt\delta} = \frac{2}{\sqrt\delta} = 2\,\delta^{-1/2}, \]
 
@@ -51,7 +51,7 @@ cajas(1, 1e-6)              # 2000</code></pre>
 
 <h2 id="la-familia-completa">La familia completa</h2>
 
-<p>El mismo razonamiento sirve para los puntos \(1/n^p\), con \(p &gt; 0\). La distancia entre dos puntos consecutivos es aproximadamente \(p/n^{p+1}\), que baja de \(\delta\) cuando \(n\) pasa de \((p/\delta)^{1/(p+1)}\). Hasta ahí hay unos \(\delta^{-1/(p+1)}\) puntos sueltos; desde ahí, el tramo lleno mide \(n^{-p} \approx \delta^{p/(p+1)}\) y necesita \(\delta^{p/(p+1)}/\delta = \delta^{-1/(p+1)}\) cajas. Las dos partes crecen igual, y</p>
+<p>El mismo razonamiento sirve para los puntos \(1/n^p\), con \(p &gt; 0\). La distancia entre dos puntos consecutivos es aproximadamente \(p/n^{p+1}\), que baja de \(\delta\) cuando \(n\) pasa de \((p/\delta)^{1/(p+1)}\). Hasta ahí hay unos \(\delta^{-1/(p+1)}\) puntos sueltos, y desde ahí, el tramo lleno mide \(n^{-p} \approx \delta^{p/(p+1)}\) y necesita \(\delta^{p/(p+1)}/\delta = \delta^{-1/(p+1)}\) cajas. Las dos partes crecen igual, y</p>
 
 \[ D = \frac{1}{1 + p}. \]
 
@@ -77,8 +77,8 @@ end
 
 \[ \sum_{k=1}^\infty \left(\varepsilon\, 2^{-k}\right)^s = \frac{\varepsilon^s}{2^s - 1} \xrightarrow[\varepsilon \to 0]{} 0. \]
 
-<p>Es decir, \(\mathcal H^s(A) = 0\) para todo \(s &gt; 0\), y la dimensión de Hausdorff de \(A\) es 0. La diferencia con el conteo de cajas está en el tamaño de los intervalos: Hausdorff tapa los puntos cercanos al cero con intervalos cada vez más chicos, mientras que las cajas tienen que ser todas del mismo tamaño y no pueden aprovechar que esos puntos son cada vez más «baratos».</p>
+<p>Es decir, \(\mathcal H^s(A) = 0\) para todo \(s &gt; 0\), y la dimensión de Hausdorff de \(A\) es 0. La diferencia con el conteo de cajas está en el tamaño de los intervalos, ya que Hausdorff tapa los puntos cercanos al cero con intervalos cada vez más chicos, mientras que las cajas tienen que ser todas del mismo tamaño y no pueden aprovechar que esos puntos son cada vez más «baratos».</p>
 
-<p>La rareza es todavía más grande con los racionales. La dimensión de cajas de un conjunto es igual a la de su clausura, porque una caja de lado \(\delta\) que toca la clausura toca también al conjunto o a una caja vecina. Los racionales de \([0, 1]\) tienen como clausura todo el intervalo, así que su dimensión de cajas es 1, aunque sean numerables y su dimensión de Hausdorff sea 0. Por eso se dice que la dimensión de cajas no es <i>numerablemente estable</i>: la de Hausdorff cumple \(\dim_H \bigcup_k A_k = \sup_k \dim_H A_k\), y la de cajas no.</p>
+<p>La rareza es todavía más grande con los racionales. La dimensión de cajas de un conjunto es igual a la de su clausura, porque una caja de lado \(\delta\) que toca la clausura toca también al conjunto o a una caja vecina. Los racionales de \([0, 1]\) tienen como clausura todo el intervalo, así que su dimensión de cajas es 1, aunque sean numerables y su dimensión de Hausdorff sea 0. Por eso se dice que la dimensión de cajas no es <i>numerablemente estable</i>, mientras que la de Hausdorff cumple \(\dim_H \bigcup_k A_k = \sup_k \dim_H A_k\), y la de cajas no.</p>
 
 <p>Ahora bien, en la práctica casi siempre se cuentan cajas. La dimensión de Hausdorff no se puede calcular con una cantidad finita de datos (no hay manera de elegir «el cubrimiento más económico» con una imagen o una tabla), mientras que el conteo de cajas se programa en diez líneas. Para los conjuntos autosemejantes que cumplen la condición de Moran, como los de la entrada anterior, las dos dimensiones coinciden. Con los conjuntos de puntos que se amontonan, en cambio, el número que da la regresión depende de la velocidad con que se amontonan, como vimos con los puntos \(1/n^p\), y puede estar muy lejos de la dimensión de Hausdorff.</p>

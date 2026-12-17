@@ -42,7 +42,7 @@ ante un cambio en el precio.
   [#metadata((inciso: inciso.get(), cuerpo: cuerpo)) &lt;respuesta&gt;]
 }</code></pre>
 
-<p>El valor es un diccionario con dos datos: el inciso al que corresponde la respuesta (enseguida vemos de dónde sale) y el cuerpo. El cuerpo es contenido, el mismo tipo de valor que <code>[...]</code> en cualquier otro lugar. Como vimos en <a href="../tarta-de-manzana-otra-vez/">Tarta de manzana, otra vez</a>, Typst evalúa el código del cuerpo al leerlo, pero el árbol de contenido que resulta todavía no tiene forma: se compone donde se lo coloque, con las reglas <code>set</code> y <code>show</code> que rijan allí. Si antes de <code>#mostrar-respuestas()</code> escribimos <code>#set text(fill: blue)</code>, las respuestas salen en azul, aunque al escribirlas no lo estuvieran.</p>
+<p>El valor es un diccionario con dos datos: el inciso al que corresponde la respuesta (enseguida vemos de dónde sale) y el cuerpo. El cuerpo es contenido, el mismo tipo de valor que <code>[...]</code> en cualquier otro lugar. Como vimos en <a href="../tarta-de-manzana-otra-vez/">Tarta de manzana, otra vez</a>, Typst evalúa el código del cuerpo al leerlo, pero el árbol de contenido que resulta todavía no tiene forma, porque se compone donde se lo coloque, con las reglas <code>set</code> y <code>show</code> que rijan allí. Si antes de <code>#mostrar-respuestas()</code> escribimos <code>#set text(fill: blue)</code>, las respuestas salen en azul, aunque al escribirlas no lo estuvieran.</p>
 
 <p>El capítulo, la sección y la página no hace falta guardarlos. Cada elemento que <code>query</code> encuentra trae su ubicación en el documento, y con ella se puede preguntar todo lo demás después.</p>
 
@@ -50,7 +50,7 @@ ante un cambio en el precio.
 
 <p>El inciso es el dato difícil. En LaTeX bastaba con leer <code>\arabic{enumi}</code>, y en ConTeXt, el contador <code>itemgroup:itemize</code>. Las listas numeradas de Typst, en cambio, calculan sus números al componerse y no los dejan en ningún contador que podamos consultar desde afuera.</p>
 
-<p>Ahora bien, hay un lugar donde esos números sí aparecen: la función de numeración. Si en lugar de un patrón como <code>"1."</code> le damos a <code>enum</code> una función, Typst la llama con los números del ítem para obtener su rótulo, y con <code>full: true</code> le pasa los de todos los niveles (para el inciso b del ejercicio 1, <code>1</code> y <code>2</code>). La función devuelve contenido, y nada impide que ese contenido, además del rótulo, lleve una actualización de estado:</p>
+<p>Ahora bien, hay un lugar donde esos números sí aparecen, en la función de numeración. Si en lugar de un patrón como <code>"1."</code> le damos a <code>enum</code> una función, Typst la llama con los números del ítem para obtener su rótulo, y con <code>full: true</code> le pasa los de todos los niveles (para el inciso b del ejercicio 1, <code>1</code> y <code>2</code>). La función devuelve contenido, y nada impide que ese contenido, además del rótulo, lleve una actualización de estado:</p>
 
 <pre><code class="language-typst">#let inciso = state("inciso", ())
 
@@ -69,7 +69,7 @@ ante un cambio en el precio.
 
 <p>La actualización es un elemento invisible, como <code>metadata</code>, y queda en el documento justo donde va el rótulo, antes del texto del ítem. Cualquier respuesta escrita dentro de ese ítem lee el estado después de la actualización, y con <code>inciso.get()</code> obtiene <code>(1, 2)</code>. El rótulo que se ve, en cambio, es solo el del último nivel (<code>b.</code>), porque <code>full: true</code> cambia los números que recibe la función, pero lo que se muestra lo decidimos nosotros.</p>
 
-<p>La regla <code>show</code> resuelve un caso que de otro modo saldría mal. Un estado de Typst no tiene alcance: una vez actualizado, vale hasta la próxima actualización. Si después de la sublista del ejercicio 1 escribimos una respuesta que todavía pertenece al ejercicio 1, sin esa regla el estado seguiría en <code>(1, 2)</code> y el rótulo diría <code>1.b.</code>. La regla compone la lista tal como es y, al terminar, quita el último nivel del estado, que vuelve a <code>(1,)</code>. Es lo que en LaTeX hacía el grupo del entorno y en ConTeXt, <code>\currentitemlevel</code>.</p>
+<p>La regla <code>show</code> resuelve un caso que de otro modo saldría mal. Un estado de Typst no tiene alcance, es decir, una vez actualizado, vale hasta la próxima actualización. Si después de la sublista del ejercicio 1 escribimos una respuesta que todavía pertenece al ejercicio 1, sin esa regla el estado seguiría en <code>(1, 2)</code> y el rótulo diría <code>1.b.</code>. La regla compone la lista tal como es y, al terminar, quita el último nivel del estado, que vuelve a <code>(1,)</code>. Es lo que en LaTeX hacía el grupo del entorno y en ConTeXt, <code>\currentitemlevel</code>.</p>
 
 <h2>El apéndice</h2>
 
@@ -102,9 +102,9 @@ ante un cambio en el precio.
   }
 }</code></pre>
 
-<p>Las dos pasadas siguen ahí, aunque la primera ocupa una sola expresión: <code>measure</code> compone cada rótulo sin colocarlo y devuelve su tamaño, y <code>calc.max</code> se queda con el ancho mayor. Como el tamaño de un texto depende de los estilos activos, <code>measure</code> necesita contexto, y por eso toda la función está envuelta en <code>context</code>.</p>
+<p>Las dos pasadas siguen ahí, aunque la primera ocupa una sola expresión, en la que <code>measure</code> compone cada rótulo sin colocarlo y devuelve su tamaño, y <code>calc.max</code> se queda con el ancho mayor. Como el tamaño de un texto depende de los estilos activos, <code>measure</code> necesita contexto, y por eso toda la función está envuelta en <code>context</code>.</p>
 
-<p>Con la ubicación de cada respuesta, <code>counter(heading).at(...)</code> da los números de los títulos en ese punto (<code>(1, 2)</code> para una respuesta de la sección 1.2) y <code>counter(page).at(...)</code>, el número de página. Comparar las secciones como arreglos completos evita el problema que en LaTeX resolvían las comparaciones encadenadas: <code>(1, 1)</code> y <code>(2, 1)</code> son distintos aunque coincidan en la sección. Y como la ubicación es un destino válido para <code>link</code>, cada encabezado del apéndice lleva de vuelta a sus ejercicios.</p>
+<p>Con la ubicación de cada respuesta, <code>counter(heading).at(...)</code> da los números de los títulos en ese punto (<code>(1, 2)</code> para una respuesta de la sección 1.2) y <code>counter(page).at(...)</code>, el número de página. Comparar las secciones como arreglos completos evita el problema que en LaTeX resolvían las comparaciones encadenadas, porque <code>(1, 1)</code> y <code>(2, 1)</code> son distintos aunque coincidan en la sección. Y como la ubicación es un destino válido para <code>link</code>, cada encabezado del apéndice lleva de vuelta a sus ejercicios.</p>
 
 <p>Queda una pregunta: ¿cómo puede <code>query</code> encontrar respuestas, si cuando Typst llega al apéndice todavía no terminó de componer el documento? La respuesta está en <a href="../cinco-intentos/">Cinco intentos</a>. Typst compone el documento varias veces, y en cada vuelta las consultas ven lo que dejó la anterior. En la primera, <code>query</code> no encuentra nada y el apéndice sale vacío. Al terminar, Typst repite la consulta sobre el documento recién compuesto, encuentra las respuestas y, como el resultado cambió, compone otra vez. En la segunda vuelta el apéndice ya tiene todas las respuestas, con las páginas en las que quedaron, y como la consulta repetida da lo mismo, Typst se detiene. Lo mismo vale para el estado del inciso.</p>
 

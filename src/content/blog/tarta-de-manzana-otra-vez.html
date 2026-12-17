@@ -24,7 +24,7 @@ tags: ["Typst", "TeX", "LaTeX"]
 
 <p>Es una secuencia de tres pedazos de texto, y en ninguno aparece el nombre <code>fruta</code>. En términos de TeX, se parece más a <code>\edef</code> que a <code>\def</code>.</p>
 
-<p>Con la función pasa algo parecido. Una función de Typst captura los valores de las variables que usa en el momento en que se define, así que <code>postre-f</code> se quedó con «manzana». Además, el segundo <code>#let fruta</code> no cambia la variable anterior: crea otra con el mismo nombre, que la tapa de ahí en adelante. Y si una función intenta modificar una variable de afuera, Typst no la deja:</p>
+<p>Con la función pasa algo parecido. Una función de Typst captura los valores de las variables que usa en el momento en que se define, así que <code>postre-f</code> se quedó con «manzana». Además, el segundo <code>#let fruta</code> no cambia la variable anterior. Crea otra con el mismo nombre, que la tapa de ahí en adelante. Y si una función intenta modificar una variable de afuera, Typst no la deja:</p>
 
 <pre><code class="language-typst">#let cambiar() = { fruta = "pera" }
 #cambiar()</code></pre>
@@ -39,7 +39,7 @@ tags: ["Typst", "TeX", "LaTeX"]
 
 <h2>Contenido, no tokens</h2>
 
-<p>La otra diferencia está en qué es lo que se guarda. En TeX, una macro guarda tokens, y cuando <code>\section</code> termina de expandirse, lo que queda son cambios de fuente, pegamento, penalizaciones, cajas y una escritura en el archivo <code>.toc</code>; la caja del título no sabe que es un título. En Typst, un bloque de contenido es un árbol de elementos, y cada elemento conserva su tipo y sus campos hasta que se compone:</p>
+<p>La otra diferencia está en qué es lo que se guarda. En TeX, una macro guarda tokens, y cuando <code>\section</code> termina de expandirse, lo que queda son cambios de fuente, pegamento, penalizaciones, cajas y una escritura en el archivo <code>.toc</code>, y la caja del título no sabe que es un título. En Typst, un bloque de contenido es un árbol de elementos, y cada elemento conserva su tipo y sus campos hasta que se compone:</p>
 
 <pre><code class="language-typst">#repr([Hola *mundo*])
 // sequence([Hola], [ ], strong(body: [mundo]))
@@ -47,7 +47,7 @@ tags: ["Typst", "TeX", "LaTeX"]
 #repr(heading(level: 2)[Título])
 // heading(level: 2, body: [Título])</code></pre>
 
-<p>Por eso en Typst no existe el problema de los comandos frágiles que vimos con <code>\protect</code>. El índice busca los títulos entre los elementos del documento y los usa tal cual, sin escribirlos en un archivo auxiliar. También por eso Typst puede exportar a HTML (por ahora, de forma experimental, con <code>--features html</code>): un <code>strong</code> sigue siendo un <code>strong</code> cuando llega la hora de escribir la salida.</p>
+<p>Por eso en Typst no existe el problema de los comandos frágiles que vimos con <code>\protect</code>. El índice busca los títulos entre los elementos del documento y los usa tal cual, sin escribirlos en un archivo auxiliar. También por eso Typst puede exportar a HTML (por ahora, de forma experimental, con <code>--features html</code>), y un <code>strong</code> sigue siendo un <code>strong</code> cuando llega la hora de escribir la salida.</p>
 
 <pre><code class="language-typst">= Hola
 Texto con *negrita*.</code></pre>
@@ -62,7 +62,7 @@ Texto con *negrita*.</code></pre>
 
 <pre><code class="language-latex">\titleformat{\section}{\Large\bfseries\scshape}{\color{azul}\thesection.}{0.4em}{}</code></pre>
 
-<p>En Typst hay dos tipos de reglas. Una regla <code>set</code> fija el valor por defecto de un campo de un elemento, como <code>#set heading(numbering: "1.")</code>. Una regla <code>show</code> le dice a Typst qué hacer cada vez que encuentra un elemento: recibe el elemento, con todos sus campos, y devuelve otro contenido en su lugar. Este es el paso de <em>realización</em> que nombramos en <a href="../una-g-sin-profundidad/">la primera entrada de esta serie</a>.</p>
+<p>En Typst hay dos tipos de reglas. Una regla <code>set</code> fija el valor por defecto de un campo de un elemento, como <code>#set heading(numbering: "1.")</code>. Una regla <code>show</code> le dice a Typst qué hacer cada vez que encuentra un elemento, es decir, recibe el elemento, con todos sus campos, y devuelve otro contenido en su lugar. Este es el paso de <em>realización</em> que nombramos en <a href="../una-g-sin-profundidad/">la primera entrada de esta serie</a>.</p>
 
 <pre><code class="language-typst">#let azul = rgb("#257de0")
 #set heading(numbering: "1.")
@@ -82,7 +82,7 @@ Este párrafo está en #idioma, y TeX se compone con la E caída.
 
 <figure><img src="figura-1.png" alt="Un título numerado, con el número 1 en azul y grande y el texto Expansión y evaluación en versalitas, seguido de un párrafo: Este párrafo está en es, y TeX, con la E bajada, se compone con la E caída. Este, en cambio, dice de" loading="lazy"></figure>
 
-<p>La segunda regla <code>show</code> se aplica a un texto: cada vez que aparece «TeX», Typst pone el logo de la <a href="../una-g-sin-profundidad/">primera entrada</a> (acá, con la medida del ex escrita a mano). En LaTeX, buscar y reemplazar en el texto del documento requiere algo como los filtros de LuaTeX de la <a href="../las-cajas-por-dentro/">entrada sobre nodos</a>.</p>
+<p>La segunda regla <code>show</code> se aplica a un texto, y cada vez que aparece «TeX», Typst pone el logo de la <a href="../una-g-sin-profundidad/">primera entrada</a> (acá, con la medida del ex escrita a mano). En LaTeX, buscar y reemplazar en el texto del documento requiere algo como los filtros de LuaTeX de la <a href="../las-cajas-por-dentro/">entrada sobre nodos</a>.</p>
 
 <p>Las reglas valen desde donde se escriben hasta el final del bloque que las contiene. En el ejemplo, el <code>#set text(lang: "de")</code> vale solo dentro de <code>#[...]</code>. En esto se parecen a las asignaciones de TeX, que son locales al grupo entre llaves en el que se hacen.</p>
 

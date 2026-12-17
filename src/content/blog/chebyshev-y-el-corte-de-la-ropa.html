@@ -10,21 +10,21 @@ tags: ["Geometría", "Costura", "Julia"]
 
 <h2 id="hilos-que-no-se-estiran">Hilos que no se estiran</h2>
 
-<p>Una tela tejida está hecha de dos familias de hilos que se cruzan: el hilo (o urdimbre), que corre a lo largo de la pieza, y la trama, que la atraviesa. Chebyshev modeló la tela como una red con dos supuestos. El primero es que los hilos no se estiran: el tramo de hilo entre dos cruces sucesivos mide siempre lo mismo. El segundo es que, en cada cruce, los hilos pueden girar uno respecto del otro, como las varillas de una tijera.</p>
+<p>Una tela tejida está hecha de dos familias de hilos que se cruzan: el hilo (o urdimbre), que corre a lo largo de la pieza, y la trama, que la atraviesa. Chebyshev modeló la tela como una red con dos supuestos. El primero es que los hilos no se estiran, es decir, el tramo de hilo entre dos cruces sucesivos mide siempre lo mismo. El segundo es que, en cada cruce, los hilos pueden girar uno respecto del otro, como las varillas de una tijera.</p>
 
 <p>Con esos supuestos, cada celda de la red es un rombo de lado fijo \(a\), y lo único que puede cambiar es el ángulo \(\varphi\) entre el hilo y la trama. Las diagonales del rombo miden</p>
 
 \[ d_1 = 2a \cos\frac{\varphi}{2}, \qquad d_2 = 2a \sin\frac{\varphi}{2}. \]
 
-<p>Con la tela en reposo, \(\varphi = 90^\circ\) y las dos diagonales miden \(a\sqrt{2}\). Si tiramos en la dirección de una diagonal, el ángulo se cierra: \(d_1\) crece y \(d_2\) se achica, sin que ningún hilo cambie de largo.</p>
+<p>Con la tela en reposo, \(\varphi = 90^\circ\) y las dos diagonales miden \(a\sqrt{2}\). Si tiramos en la dirección de una diagonal, el ángulo se cierra, es decir, \(d_1\) crece y \(d_2\) se achica, sin que ningún hilo cambie de largo.</p>
 
 <figure><img src="figura-1.png" alt="Cuatro rombos de lado 1 con ángulos de 90, 70, 50 y 30 grados, con sus diagonales" loading="lazy"></figure>
 
-<p>Esa es la explicación del bies. Si tiramos de una tela en la dirección del hilo o de la trama, estamos tirando de hilos que no se estiran, y la tela casi no cede. Si tiramos en diagonal, a 45°, estamos cerrando los rombos, y la tela cede muchísimo. Con un ángulo de 30° entre los hilos, la diagonal larga creció un 37 % y la corta se redujo a menos de la mitad. Por eso las tiras que se usan para terminar escotes y bordes curvos se cortan al bies: son las únicas que pueden seguir una curva sin arrugarse.</p>
+<p>Esa es la explicación del bies. Si tiramos de una tela en la dirección del hilo o de la trama, estamos tirando de hilos que no se estiran, y la tela casi no cede. Si tiramos en diagonal, a 45°, estamos cerrando los rombos, y la tela cede muchísimo. Con un ángulo de 30° entre los hilos, la diagonal larga creció un 37 % y la corta se redujo a menos de la mitad. Por eso las tiras que se usan para terminar escotes y bordes curvos se cortan al bies, porque son las únicas que pueden seguir una curva sin arrugarse.</p>
 
 <h2 id="la-red-sobre-una-esfera">La red sobre una esfera</h2>
 
-<p>Ahora bien, ¿qué pasa si apoyamos una red así sobre una superficie curva? Hoy, a una red de dos familias de curvas que forman celdas de lados iguales sobre una superficie se la llama <i>red de Chebyshev</i>, y construirla es más fácil de lo que parece. Si conocemos dos hilos que se cruzan, uno de cada familia, el resto queda determinado: cada nuevo cruce tiene que estar sobre la superficie y a distancia \(a\) de los dos cruces vecinos ya ubicados, el de abajo y el de la izquierda. Son tres condiciones para tres coordenadas, y salvo por una elección entre dos soluciones, la respuesta es única.</p>
+<p>Ahora bien, ¿qué pasa si apoyamos una red así sobre una superficie curva? Hoy, a una red de dos familias de curvas que forman celdas de lados iguales sobre una superficie se la llama <i>red de Chebyshev</i>, y construirla es más fácil de lo que parece. Si conocemos dos hilos que se cruzan, uno de cada familia, el resto queda determinado, porque cada nuevo cruce tiene que estar sobre la superficie y a distancia \(a\) de los dos cruces vecinos ya ubicados, el de abajo y el de la izquierda. Son tres condiciones para tres coordenadas, y salvo por una elección entre dos soluciones, la respuesta es única.</p>
 
 <p>Pongámoslo a prueba con media esfera de radio 1, como si quisiéramos forrar la mitad de una pelota. Los dos hilos de partida van por el polo, sobre dos meridianos perpendiculares, y los cruces están separados por \(a = 0{,}05\).</p>
 
@@ -67,11 +67,11 @@ end
 # altura 0.41   ángulo 56.3°
 # altura 0.06   ángulo 38.1°</code></pre>
 
-<p>Recorrimos la diagonal de la red, desde el polo (altura 1) hasta casi el ecuador (altura 0). En el polo, los hilos se cruzan en ángulo recto; a medida que bajamos, el ángulo se va cerrando, y cerca del ecuador los hilos se cruzan a 38°. La tela tuvo que deformarse cada vez más para seguir a la esfera.</p>
+<p>Recorrimos la diagonal de la red, desde el polo (altura 1) hasta casi el ecuador (altura 0). En el polo, los hilos se cruzan en ángulo recto. A medida que bajamos, el ángulo se va cerrando, y cerca del ecuador los hilos se cruzan a 38°. La tela tuvo que deformarse cada vez más para seguir a la esfera.</p>
 
 <figure><img src="figura-2.png" alt="La red de Chebyshev sobre media esfera vista desde arriba, coloreada según el ángulo entre los hilos, más cerrado cerca del ecuador sobre las diagonales" loading="lazy"></figure>
 
-<p>Vista desde arriba, la red tiene dos franjas claras sobre los hilos de partida, donde la tela está casi sin deformar, y cuatro zonas oscuras sobre las diagonales, donde los rombos están muy cerrados. Una tela de verdad no puede cerrar sus rombos indefinidamente: en algún momento los hilos se traban unos con otros, y a partir de ahí la tela ya no puede seguir a la superficie sin arrugarse.</p>
+<p>Vista desde arriba, la red tiene dos franjas claras sobre los hilos de partida, donde la tela está casi sin deformar, y cuatro zonas oscuras sobre las diagonales, donde los rombos están muy cerrados. Una tela de verdad no puede cerrar sus rombos indefinidamente, porque en algún momento los hilos se traban unos con otros, y a partir de ahí la tela ya no puede seguir a la superficie sin arrugarse.</p>
 
 <h2 id="el-calculo-de-hazzidakis">El cálculo de Hazzidakis</h2>
 
@@ -93,8 +93,8 @@ end
 # 0.249   0.249
 # 0.553   0.551</code></pre>
 
-<p>Las dos columnas coinciden, salvo por las diferencias que vienen de usar celdas de tamaño finito. La lectura de la fórmula es la siguiente: sobre los hilos de partida, el ángulo se mantiene cerca de 90°, así que todo el ángulo que se pierde en la esquina opuesta al polo es exactamente el área que la red ya cubrió. Un cuarto de la media esfera tiene área \(\pi/2\), que son justo 90°. Para cubrirlo entero, los hilos tendrían que llegar a la esquina con un ángulo de 0°, completamente aplastados uno contra otro, algo que ninguna tela puede hacer.</p>
+<p>Las dos columnas coinciden, salvo por las diferencias que vienen de usar celdas de tamaño finito. La lectura de la fórmula es la siguiente: sobre los hilos de partida, el ángulo se mantiene cerca de 90°, así que todo el ángulo que se pierde en la esquina opuesta al polo es exactamente el área de la superficie que la red ya cubrió. Un cuarto de la media esfera tiene área \(\pi/2\), que son justo 90°. Para cubrirlo entero, los hilos tendrían que llegar a la esquina con un ángulo de 0°, completamente aplastados uno contra otro, algo que ninguna tela puede hacer.</p>
 
-<p>Por eso la ropa no se hace solo estirando la tela. Cuando la curvatura que hay que cubrir es mucha, como en el busto, los hombros o la cadera, se recurre a las pinzas: se corta una cuña de tela y se cose, y la tela forma un cono que concentra la curvatura en su punta. Las pinzas tienen su propia matemática, que dejaremos para otra entrada.</p>
+<p>Por eso la ropa no se hace solo estirando la tela. Cuando la curvatura que hay que cubrir es mucha, como en el busto, los hombros o la cadera, se recurre a las pinzas, es decir, se corta una cuña de tela y se cose, y la tela forma un cono que concentra la curvatura en su punta. Las pinzas tienen su propia matemática, que dejaremos para otra entrada.</p>
 
-<p>Las redes de Chebyshev siguen vivas fuera de la costura. Los <i>gridshells</i>, cubiertas hechas con una grilla de listones de madera que se arma en el piso y después se levanta hasta darle forma de cúpula, son redes de Chebyshev a escala de edificio. El más conocido es la Multihalle de Mannheim, de Frei Otto, de 1975. Los listones tampoco se estiran: solo giran en los cruces, igual que los hilos que imaginó Chebyshev para cortar un traje.</p>
+<p>Las redes de Chebyshev siguen vivas fuera de la costura. Los <i>gridshells</i>, cubiertas hechas con una grilla de listones de madera que se arma en el piso y después se levanta hasta darle forma de cúpula, son redes de Chebyshev a escala de edificio. El más conocido es la Multihalle de Mannheim, de Frei Otto, de 1975. Los listones tampoco se estiran, y solo giran en los cruces, igual que los hilos que imaginó Chebyshev para cortar un traje.</p>

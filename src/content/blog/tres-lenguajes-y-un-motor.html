@@ -51,7 +51,7 @@ context.eTABLE()
 
 <figure><img src="figura-1.png" alt="Tabla de amortización con columnas Período, Interés, Amortización y Saldo para seis períodos; el interés baja de 5000,00 a 938,18, la amortización sube de 14701,75 a 18763,57 y el saldo termina en 0,00" loading="lazy"></figure>
 
-<p>La función <code>context</code> le pasa texto a TeX, y cada macro de ConTeXt está disponible desde Lua con el mismo nombre: <code>context.bTABLE</code> es <code>\bTABLE</code>, la macro de las tablas naturales, y las opciones que en TeX irían entre corchetes se escriben como una tabla de Lua. Los cálculos los hace Lua, con números de doble precisión y sin las limitaciones aritméticas de TeX; el armado de la tabla, con sus columnas y sus filetes, lo sigue haciendo TeX. (Un detalle de ConTeXt que confunde al principio: <code>align=left</code> significa que el borde izquierdo queda irregular, es decir, que los números se alinean a la derecha.)</p>
+<p>La función <code>context</code> le pasa texto a TeX, y cada macro de ConTeXt está disponible desde Lua con el mismo nombre: <code>context.bTABLE</code> es <code>\bTABLE</code>, la macro de las tablas naturales, y las opciones que en TeX irían entre corchetes se escriben como una tabla de Lua. Los cálculos los hace Lua, con números de doble precisión y sin las limitaciones aritméticas de TeX. El armado de la tabla, con sus columnas y sus filetes, lo sigue haciendo TeX. (Un detalle de ConTeXt que confunde al principio: <code>align=left</code> significa que el borde izquierdo queda irregular, es decir, que los números se alinean a la derecha.)</p>
 
 <p>Esto se puede llevar al extremo y escribir el documento entero en Lua. ConTeXt llama a estos archivos CLD (<em>ConTeXt Lua Documents</em>), y se compilan igual que un <code>.tex</code>, con <code>context potencias.cld</code>:</p>
 
@@ -65,11 +65,11 @@ end
 context.stopsection()
 context.stoptext()</code></pre>
 
-<p>Notemos el <code>%d</code>: en Lua 5.4, <code>2^k</code> da un número de punto flotante, y con <code>%s</code> la última línea diría <code>1024.0</code>. Este modo de trabajo resulta útil cuando el documento sale de datos, por ejemplo un informe que se arma a partir de una base de datos o de los resultados de una simulación.</p>
+<p>Notemos el <code>%d</code>, porque en Lua 5.4, <code>2^k</code> da un número de punto flotante, y con <code>%s</code> la última línea diría <code>1024.0</code>. Este modo de trabajo resulta útil cuando el documento sale de datos, por ejemplo un informe que se arma a partir de una base de datos o de los resultados de una simulación.</p>
 
 <h2>Un dibujo que conoce su caja</h2>
 
-<p>El segundo par es TeX con MetaPost. En ConTeXt, cualquier recuadro (<code>\framed</code> y todo lo que se define a partir de él) puede llevar de fondo un dibujo de MetaFun. Ese dibujo se hace después de que TeX compuso el contenido, así que conoce sus medidas: dentro del dibujo, <code>OverlayWidth</code> y <code>OverlayHeight</code> valen el ancho y el alto de la caja.</p>
+<p>El segundo par es TeX con MetaPost. En ConTeXt, cualquier recuadro (<code>\framed</code> y todo lo que se define a partir de él) puede llevar de fondo un dibujo de MetaFun. Ese dibujo se hace después de que TeX compuso el contenido, así que conoce sus medidas, y dentro del dibujo, <code>OverlayWidth</code> y <code>OverlayHeight</code> valen el ancho y el alto de la caja.</p>
 
 <pre><code class="language-context">\mainlanguage[es]
 
@@ -100,13 +100,13 @@ Al principio, casi toda la cuota es interés.}
 
 <figure><img src="figura-2.png" alt="Un párrafo con la fórmula de la cuota del sistema francés dentro de un recuadro gris de bordes levemente torcidos, con una etiqueta roja que dice Para recordar sobre el borde superior" loading="lazy"></figure>
 
-<p>Cada vez que usamos <code>\nota</code>, TeX compone el párrafo y mide la caja; después, MetaPost dibuja un cuadrilátero con esas medidas, con las esquinas corridas al azar hasta 4 pt (<code>randomized 4pt</code>), y el dibujo queda detrás del texto. Como el dibujo se rehace para cada caja, la misma nota sirve para un párrafo de dos líneas o para media página, y cada una sale con las esquinas un poco distintas.</p>
+<p>Cada vez que usamos <code>\nota</code>, TeX compone el párrafo y mide la caja, y después, MetaPost dibuja un cuadrilátero con esas medidas, con las esquinas corridas al azar hasta 4 pt (<code>randomized 4pt</code>), y el dibujo queda detrás del texto. Como el dibujo se rehace para cada caja, la misma nota sirve para un párrafo de dos líneas o para media página, y cada una sale con las esquinas un poco distintas.</p>
 
 <p>La comunicación también va en sentido inverso. <code>textext</code> le pide a TeX que componga un texto, con las fuentes del documento, y se lo devuelve a MetaPost como un dibujo más, con su caja (<code>boundingbox t</code>), que se puede pintar, rotar o recortar como cualquier otro trayecto. Así se escriben, por ejemplo, las etiquetas de un gráfico con la misma tipografía que el texto que lo rodea.</p>
 
 <h2>MetaPost le pide ayuda a Lua</h2>
 
-<p>El tercer par es el menos conocido. MetaPost está pensado para describir geometría (puntos, trayectos, intersecciones, ecuaciones lineales que resuelve solo); para iterar una función miles de veces, Lua es mucho más rápido. Desde MetaFun se puede llamar a una función de Lua con <code>lua.mp.nombre(...)</code>, y lo que la función devuelve con <code>mp.path</code>, <code>mp.numeric</code>, <code>mp.pair</code> o similares vuelve a MetaPost como un valor más.</p>
+<p>El tercer par es el menos conocido. MetaPost está pensado para describir geometría (puntos, trayectos, intersecciones, ecuaciones lineales que resuelve solo), pero para iterar una función miles de veces, Lua es mucho más rápido. Desde MetaFun se puede llamar a una función de Lua con <code>lua.mp.nombre(...)</code>, y lo que la función devuelve con <code>mp.path</code>, <code>mp.numeric</code>, <code>mp.pair</code> o similares vuelve a MetaPost como un valor más.</p>
 
 <p>Dibujemos el diagrama de bifurcación de la función logística, \(x_{k+1} = r\,x_k(1-x_k)\). Para cada \(r\) entre 2,8 y 4 iteramos la función 500 veces desde \(x_0 = 0{,}5\), para olvidarnos del valor inicial, y dibujamos los 150 valores siguientes:</p>
 

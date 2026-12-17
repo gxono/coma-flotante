@@ -4,7 +4,7 @@ description: "En el Censo 2010 hay un 10 % más de personas de 70 años que de 6
 pubDate: 2022-09-14
 tags: ["Estadística", "Julia"]
 ---
-<p>Si le preguntamos a alguien la edad de su abuela, es bastante probable que la respuesta sea «setenta y pico» o, directamente, «setenta». En un censo pasa algo parecido: una persona responde por todo el hogar, y cuando no sabe una edad con exactitud, la redondea. Los números redondos atraen a los demás, y eso deja una marca en los datos que se puede medir.</p>
+<p>Si le preguntamos a alguien la edad de su abuela, es bastante probable que la respuesta sea «setenta y pico» o, directamente, «setenta». En un censo pasa algo parecido, porque una persona responde por todo el hogar, y cuando no sabe una edad con exactitud, la redondea. Los números redondos atraen a los demás, y eso deja una marca en los datos que se puede medir.</p>
 
 <p>En esta entrada vamos a buscar esa marca en la población por edad simple del Censo 2010, que el INDEC publica para el total del país y para cada provincia. Junté esos cuadros en un archivo, <a href="edades-censo-2010.csv">edades-censo-2010.csv</a>, con tres columnas: la jurisdicción, la edad (de 0 a 99 años) y la cantidad de personas.</p>
 
@@ -25,7 +25,7 @@ exceso(x, a) = x[a] / ((x[a-2] + x[a-1] + x[a+1] + x[a+2]) / 4) - 1
 [round(100 * exceso(pais, a), digits = 1) for a in 30:10:90]
 # [4.9, 4.0, 5.7, 7.2, 10.1, 7.3, 4.5]</code></pre>
 
-<p>A los 70 años, el exceso llega al 10 %: hay 240.495 personas de 70 años, cuando el promedio de las cuatro edades vecinas es de unas 218.500. El exceso crece con la edad hasta los 70 y después baja un poco, aunque a esas edades hay cada vez menos personas y la comparación se vuelve más inestable. Las edades terminadas en 5 también sobresalen, pero menos: a los 65, por ejemplo, el exceso es del 6,6 %.</p>
+<p>A los 70 años, el exceso llega al 10 %, ya que hay 240.495 personas de 70 años, cuando el promedio de las cuatro edades vecinas es de unas 218.500. El exceso crece con la edad hasta los 70 y después baja un poco, aunque a esas edades hay cada vez menos personas y la comparación se vuelve más inestable. Las edades terminadas en 5 también sobresalen, pero menos, y a los 65, por ejemplo, el exceso es del 6,6 %.</p>
 
 <p>Ahora bien, no todo pico es un redondeo. La cantidad de nacimientos cambia de un año a otro, y una generación puede ser más grande que sus vecinas por razones que no tienen nada que ver con la forma de declarar la edad. En el gráfico, el pico más alto de todos está en los 14 años, que no es un número redondo. Por eso, el exceso de una sola edad dice poco, y lo que convence es el patrón: las edades terminadas en 0 sobresalen todas, y cada vez más a medida que aumenta la edad.</p>
 
@@ -35,7 +35,7 @@ exceso(x, a) = x[a] / ((x[a-2] + x[a-1] + x[a+1] + x[a+2]) / 4) - 1
 
 <p class="math-display">\[W = 5 \cdot \frac{P_{25} + P_{30} + \cdots + P_{60}}{P_{23} + P_{24} + \cdots + P_{62}} \cdot 100,\]</p>
 
-<p>donde \(P_a\) es la cantidad de personas de \(a\) años. Si las edades se declaran sin preferencias, \(W\) vale alrededor de 100; si todas terminaran en 0 o en 5, valdría 500. Naciones Unidas considera que los datos son muy precisos cuando el índice es menor que 105, bastante precisos entre 105 y 110, aproximados entre 110 y 125, y malos de ahí en adelante.</p>
+<p>donde \(P_a\) es la cantidad de personas de \(a\) años. Si las edades se declaran sin preferencias, \(W\) vale alrededor de 100, y si todas terminaran en 0 o en 5, valdría 500. Naciones Unidas considera que los datos son muy precisos cuando el índice es menor que 105, bastante precisos entre 105 y 110, aproximados entre 110 y 125, y malos de ahí en adelante.</p>
 
 <pre><code class="language-julia">whipple(x, edades) = 500 * sum(x[a] for a in edades if a % 5 == 0) / sum(x[a] for a in edades)
 
@@ -58,7 +58,7 @@ sort(indices, by = last, rev = true)[1:3]
 
 <figure><img src="figura-2.png" alt="Índice de Whipple por provincia, entre 23 y 62 años y entre 63 y 92 años" loading="lazy"></figure>
 
-<p>En todas las jurisdicciones, el índice de las edades altas supera al de las edades centrales. Entre los 23 y los 62 años, ninguna provincia llega a 105; entre los 63 y los 92, lo superan catorce de las veinticuatro jurisdicciones, y Santiago del Estero, Chaco y Formosa se acercan a 108. En el otro extremo están La Pampa y Tierra del Fuego, con índices cercanos a 103 incluso en las edades altas.</p>
+<p>En todas las jurisdicciones, el índice de las edades altas supera al de las edades centrales. Entre los 23 y los 62 años, ninguna provincia llega a 105, mientras que entre los 63 y los 92, lo superan catorce de las veinticuatro jurisdicciones, y Santiago del Estero, Chaco y Formosa se acercan a 108. En el otro extremo están La Pampa y Tierra del Fuego, con índices cercanos a 103 incluso en las edades altas.</p>
 
 <p>Hay un caso que llama la atención: la Ciudad de Buenos Aires tiene el índice más alto de todas entre los 23 y los 62 años. Conviene recordar lo que dijimos antes: el índice no distingue el redondeo de las diferencias reales entre generaciones. En una jurisdicción a la que llega mucha gente a estudiar o a trabajar, la cantidad de personas de cada edad depende también de quiénes llegaron y cuándo, y eso puede mover el índice en cualquier dirección. Con estos datos no tenemos forma de separar una cosa de la otra.</p>
 

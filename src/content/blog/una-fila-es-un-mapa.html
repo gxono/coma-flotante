@@ -6,7 +6,7 @@ tags: ["Clojure", "Estadística"]
 ---
 <p>En la entrada sobre <a href="../lo-que-me-sorprendio-clojure/">lo que me sorprendió de Clojure</a> los ejemplos fueron sumas de cuadrados y letras de «banana». Esta vez veamos qué pasa cuando le damos al lenguaje una tabla de verdad.</p>
 
-<p>En R y en Julia, lo primero que hacemos con una tabla es cargarla en un <em>data frame</em>. Clojure tiene algo parecido (lo veremos en la próxima entrada), pero antes conviene ver hasta dónde se llega con lo que trae el lenguaje de fábrica: vectores, mapas y las funciones que ya conocemos.</p>
+<p>En R y en Julia, lo primero que hacemos con una tabla es cargarla en un <em>data frame</em>. Clojure tiene algo parecido (lo veremos en la próxima entrada), pero antes conviene ver hasta dónde se llega con lo que trae el lenguaje de fábrica, es decir, vectores, mapas y las funciones que ya conocemos.</p>
 
 <p>Los datos son los mismos que usamos para poner a prueba <a href="../la-ley-del-primer-digito/">la ley de Benford</a>: la población y la cantidad de viviendas particulares de los 529 departamentos, partidos y comunas del país, según los resultados provisionales del Censo 2022. El archivo, <a href="../la-ley-del-primer-digito/departamentos-censo-2022.csv">departamentos-censo-2022.csv</a>, tiene cuatro columnas separadas por punto y coma:</p>
 
@@ -28,7 +28,7 @@ Ciudad de Buenos Aires;Comuna 2;158368;109754</code></pre>
      :poblacion    (parse-long poblacion)
      :viviendas    (parse-long viviendas)}))</code></pre>
 
-<p>El vector que sigue al <code>let</code> hace lo que en Clojure se llama <em>desestructuración</em>: toma el vector que devuelve <code>str/split</code> y le asigna un nombre a cada posición. Para leer el archivo completo usamos <code>line-seq</code>, que devuelve las líneas como una secuencia, salteamos el encabezado con <code>rest</code> y convertimos cada línea:</p>
+<p>El vector que sigue al <code>let</code> hace lo que en Clojure se llama <em>desestructuración</em>, es decir, toma el vector que devuelve <code>str/split</code> y le asigna un nombre a cada posición. Para leer el archivo completo usamos <code>line-seq</code>, que devuelve las líneas como una secuencia, salteamos el encabezado con <code>rest</code> y convertimos cada línea:</p>
 
 <pre><code class="language-clojure">(def departamentos
   (with-open [r (io/reader "departamentos-censo-2022.csv")]
@@ -36,7 +36,7 @@ Ciudad de Buenos Aires;Comuna 2;158368;109754</code></pre>
          rest
          (mapv leer-fila))))</code></pre>
 
-<p>Hay un detalle en la última línea. <code>line-seq</code> es perezosa: no lee nada hasta que alguien le pide una línea. Si en lugar de <code>mapv</code> hubiéramos usado <code>map</code>, que también es perezosa, el resultado se armaría recién al consultarlo, cuando <code>with-open</code> ya cerró el archivo. <code>mapv</code> devuelve un vector, y para armarlo tiene que recorrer todas las líneas en ese momento.</p>
+<p>Hay un detalle en la última línea. <code>line-seq</code> es perezosa, es decir, no lee nada hasta que alguien le pide una línea. Si en lugar de <code>mapv</code> hubiéramos usado <code>map</code>, que también es perezosa, el resultado se armaría recién al consultarlo, cuando <code>with-open</code> ya cerró el archivo. <code>mapv</code> devuelve un vector, y para armarlo tiene que recorrer todas las líneas en ese momento.</p>
 
 <h2>Un hueco en Tierra del Fuego</h2>
 
@@ -96,7 +96,7 @@ Tierra del Fuego;Islas del Atlántico Sur;0;</code></pre>
 
 <h2>Agrupar</h2>
 
-<p><code>group-by</code> recibe una función y una colección, y devuelve un mapa: a cada valor de la función le corresponde el vector de los elementos que lo producen. Agrupando por provincia obtenemos un mapa de 24 entradas, cada una con sus departamentos:</p>
+<p><code>group-by</code> recibe una función y una colección, y devuelve un mapa, en el que a cada valor de la función le corresponde el vector de los elementos que lo producen. Agrupando por provincia obtenemos un mapa de 24 entradas, cada una con sus departamentos:</p>
 
 <pre><code class="language-clojure">(def por-provincia (group-by :provincia departamentos))
 
@@ -117,7 +117,7 @@ Tierra del Fuego;Islas del Atlántico Sur;0;</code></pre>
        (map resumir)
        (sort-by :personas-por-vivienda &gt;)))</code></pre>
 
-<p>La única diferencia entre las dos sumas es <code>keep</code> en lugar de <code>map</code>: <code>keep</code> descarta los <code>nil</code>, que en Tierra del Fuego harían fallar a <code>+</code>. Las tres provincias de cada punta quedan así:</p>
+<p>La única diferencia entre las dos sumas es <code>keep</code> en lugar de <code>map</code>, porque <code>keep</code> descarta los <code>nil</code>, que en Tierra del Fuego harían fallar a <code>+</code>. Las tres provincias de cada punta quedan así:</p>
 
 <table>
 <thead><tr><th>Provincia</th><th style="text-align:right">Departamentos</th><th style="text-align:right">Población</th><th style="text-align:right">Personas por vivienda</th></tr></thead>
@@ -162,7 +162,7 @@ Tierra del Fuego;Islas del Atlántico Sur;0;</code></pre>
      (take 3))
 ; =&gt; (["Ciudad de Buenos Aires" 203784] ["Santa Fe" 84920] ["Córdoba" 72260.5])</code></pre>
 
-<p>Notemos que <code>(v m)</code> usa el vector como función: un vector, llamado con un número, devuelve el elemento en esa posición.</p>
+<p>Notemos que <code>(v m)</code> usa el vector como función, ya que un vector, llamado con un número, devuelve el elemento en esa posición.</p>
 
 <h2>Once capitales y cinco San Martín</h2>
 

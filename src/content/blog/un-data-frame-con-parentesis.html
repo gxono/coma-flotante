@@ -4,7 +4,7 @@ description: "tablecloth, la biblioteca de tablas de Clojure: el mismo análisis
 pubDate: 2026-05-19
 tags: ["Clojure", "Estadística", "R"]
 ---
-<p>En la <a href="../una-fila-es-un-mapa/">entrada anterior</a> analizamos los departamentos del Censo 2022 con lo que trae Clojure de fábrica: cada fila era un mapa y la tabla, un vector de mapas. Funcionó, pero tuvimos que escribir a mano la mediana, cuidarnos de los <code>nil</code> en cada suma y conformarnos con imprimir mapas sueltos.</p>
+<p>En la <a href="../una-fila-es-un-mapa/">entrada anterior</a> analizamos los departamentos del Censo 2022 con lo que trae Clojure de fábrica, donde cada fila era un mapa y la tabla, un vector de mapas. Funcionó, pero tuvimos que escribir a mano la mediana, cuidarnos de los <code>nil</code> en cada suma y conformarnos con imprimir mapas sueltos.</p>
 
 <p>Esta vez usamos tablecloth, una biblioteca para manipular tablas cuyo diseño se inspira en dplyr y data.table. Por debajo está tech.ml.dataset, de Chris Nuernberger, que guarda cada columna como un arreglo con tipo (enteros de 32 bits, decimales, textos), igual que un <em>data frame</em> de R o de Julia. Para usarla alcanza con una línea en el <code>deps.edn</code> del proyecto:</p>
 
@@ -40,7 +40,7 @@ tags: ["Clojure", "Estadística", "R"]
 |    :poblacion |    :int32 |      529 |          0 |   0,0 | 87041,02646503 | 1837774,0 |
 |    :viviendas |    :int32 |      527 |          2 | 286,0 | 33738,53889943 |  621047,0 |</code></pre>
 
-<p>Los dos casilleros vacíos de Tierra del Fuego, que en la entrada anterior nos hicieron fallar el programa, ya están contados en <code>:n-missing</code>. (Las comas decimales no son una opción de tablecloth: la tabla usa la configuración regional de la máquina, que en mi caso es la de Argentina.)</p>
+<p>Los dos casilleros vacíos de Tierra del Fuego, que en la entrada anterior nos hicieron fallar el programa, ya están contados en <code>:n-missing</code>. (Las comas decimales no son una opción de tablecloth, porque la tabla usa la configuración regional de la máquina, que en mi caso es la de Argentina.)</p>
 
 <h2>Agrupar y resumir</h2>
 
@@ -74,7 +74,7 @@ tags: ["Clojure", "Estadística", "R"]
 
 <p>Los números coinciden con los de la entrada anterior. Las funciones tienen casi los mismos nombres que en dplyr y van en el mismo orden. Como la tabla entra como primer argumento de cada función, la tubería se arma con <code>-&gt;</code> y no con <code>-&gt;&gt;</code>.</p>
 
-<p>Dentro de <code>aggregate</code>, cada función recibe la tabla de un grupo, y <code>(% :poblacion)</code> extrae la columna: una tabla de tablecloth, igual que un mapa, funciona como función de sus claves. Para sumar usamos <code>dfn/sum</code>, de la biblioteca de funciones numéricas que acompaña a tech.ml.dataset, y no <code>(reduce + ...)</code>. La razón está en los faltantes: <code>reduce</code> recorre la columna y le pasa a <code>+</code> un <code>nil</code> por cada casillero vacío, con lo que el programa se cae con un <code>NullPointerException</code>. <code>dfn/sum</code>, en cambio, sabe qué casilleros están vacíos y los saltea, como haría <code>sum(..., na.rm = TRUE)</code>.</p>
+<p>Dentro de <code>aggregate</code>, cada función recibe la tabla de un grupo, y <code>(% :poblacion)</code> extrae la columna, porque una tabla de tablecloth, igual que un mapa, funciona como función de sus claves. Para sumar usamos <code>dfn/sum</code>, de la biblioteca de funciones numéricas que acompaña a tech.ml.dataset, y no <code>(reduce + ...)</code>. La razón está en los faltantes: <code>reduce</code> recorre la columna y le pasa a <code>+</code> un <code>nil</code> por cada casillero vacío, con lo que el programa se cae con un <code>NullPointerException</code>. <code>dfn/sum</code>, en cambio, sabe qué casilleros están vacíos y los saltea, como haría <code>sum(..., na.rm = TRUE)</code>.</p>
 
 <p>Si preferimos decidir qué hacer con los faltantes antes de resumir, hay funciones para eso:</p>
 
@@ -94,7 +94,7 @@ tags: ["Clojure", "Estadística", "R"]
 |  Buenos Aires |     1 |     258582 |
 |  Buenos Aires |     2 |     261000 |</code></pre>
 
-<p>Queremos calcular el índice de dependencia de cada provincia: cuántas personas menores de 15 años o de 65 años y más hay por cada cien personas de entre 15 y 64. El plan es clasificar cada edad en uno de los tres grupos, sumar por provincia y grupo, poner los grupos como columnas y calcular el cociente:</p>
+<p>Queremos calcular el índice de dependencia de cada provincia, es decir, cuántas personas menores de 15 años o de 65 años y más hay por cada cien personas de entre 15 y 64. El plan es clasificar cada edad en uno de los tres grupos, sumar por provincia y grupo, poner los grupos como columnas y calcular el cociente:</p>
 
 <pre><code class="language-clojure">(defn grupo [edad]
   (cond (&lt; edad 15) :jovenes
@@ -112,7 +112,7 @@ tags: ["Clojure", "Estadística", "R"]
                       (fn [j m a] (* 100 (/ (+ j m) a))))
       (tc/order-by :dependencia :desc)))</code></pre>
 
-<p>El paso central es <code>pivot-&gt;wider</code>, el equivalente de <code>pivot_wider</code> de tidyr: los valores de <code>:grupo</code> pasan a ser nombres de columnas y cada una se llena con la población correspondiente. Hay que tener cuidado con un detalle: las columnas nuevas se llaman exactamente como los valores de <code>:grupo</code>. Si <code>grupo</code> devolviera el texto <code>"jovenes"</code>, la columna se llamaría <code>"jovenes"</code> y <code>map-columns</code> no la encontraría al buscar <code>:jovenes</code>. Por eso la función devuelve palabras clave.</p>
+<p>El paso central es <code>pivot-&gt;wider</code>, el equivalente de <code>pivot_wider</code> de tidyr, y los valores de <code>:grupo</code> pasan a ser nombres de columnas y cada una se llena con la población correspondiente. Hay que tener cuidado con un detalle: las columnas nuevas se llaman exactamente como los valores de <code>:grupo</code>. Si <code>grupo</code> devolviera el texto <code>"jovenes"</code>, la columna se llamaría <code>"jovenes"</code> y <code>map-columns</code> no la encontraría al buscar <code>:jovenes</code>. Por eso la función devuelve palabras clave.</p>
 
 <p>Los dos extremos de la tabla:</p>
 
@@ -170,6 +170,6 @@ tags: ["Clojure", "Estadística", "R"]
 
 <p>Era el total del país, que en el archivo de 2010 viene como una jurisdicción más. En el índice de dependencia lo sacamos a mano con <code>select-rows</code>, y acá la unión lo dejó afuera sola.</p>
 
-<p>Quien viene de dplyr reconoce casi todas las funciones de esta entrada. Además, una tabla de tablecloth es un valor inmutable como cualquier otro de Clojure: se puede guardar en un mapa, pasar por <code>-&gt;</code> o devolver desde una función, y <code>(tc/rows tabla :as-maps)</code> la convierte en un vector de mapas para volver a las herramientas de la entrada anterior.</p>
+<p>Quien viene de dplyr reconoce casi todas las funciones de esta entrada. Además, una tabla de tablecloth es un valor inmutable como cualquier otro de Clojure, así que se puede guardar en un mapa, pasar por <code>-&gt;</code> o devolver desde una función, y <code>(tc/rows tabla :as-maps)</code> la convierte en un vector de mapas para volver a las herramientas de la entrada anterior.</p>
 
 <p>Los ejemplos están probados con Clojure 1.12.4 y tablecloth 7.029.2. En la próxima entrada de Clojure dejamos las tablas y usamos las secuencias perezosas para simular.</p>

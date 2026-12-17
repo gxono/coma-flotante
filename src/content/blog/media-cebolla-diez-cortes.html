@@ -14,7 +14,7 @@ tags: ["Estadística", "Geometría", "Julia"]
 
 <p>Los cortes a lo largo aparecen en esta vista como segmentos que atraviesan el semicírculo. Los cortes perpendiculares, en cambio, son paralelos al plano del dibujo, así que cortan todas las piezas a la misma distancia y no cambian cuánto se parecen entre sí. Por eso alcanza con estudiar las áreas de las piezas en el semicírculo.</p>
 
-<p>Para medir cuánto varían esas áreas usamos el coeficiente de variación: el desvío estándar dividido por la media. Tiene la ventaja de no depender del tamaño de la cebolla ni de la cantidad de piezas, porque mide la dispersión en relación con el tamaño típico. (El área está en una escala de razón, así que el cociente tiene sentido; con <a href="../hoy-hace-el-doble-de-calor/">las temperaturas</a> no pasaba lo mismo).</p>
+<p>Para medir cuánto varían esas áreas usamos el coeficiente de variación, es decir, el desvío estándar dividido por la media. Tiene la ventaja de no depender del tamaño de la cebolla ni de la cantidad de piezas, porque mide la dispersión en relación con el tamaño típico. (El área está en una escala de razón, así que el cociente tiene sentido, mientras que con <a href="../hoy-hace-el-doble-de-calor/">las temperaturas</a> no pasaba lo mismo).</p>
 
 <h2 id="tres-maneras">Tres maneras de cortar</h2>
 
@@ -22,11 +22,11 @@ tags: ["Estadística", "Geometría", "Julia"]
 
 <figure><img src="figura-1.png" alt="Tres semicírculos con diez capas concéntricas. En el primero, diez cortes verticales; las piezas de los extremos, junto a la tabla, son las más oscuras, y el coeficiente de variación es 45,9 %. En el segundo, diez cortes que convergen en el centro; las piezas de las capas externas son más oscuras que las internas, y el coeficiente es 57,7 %. En el tercero, los cortes apuntan a un punto 0,8 radios debajo de la tabla; los colores son más uniformes y el coeficiente es 35,9 %" loading="lazy"></figure>
 
-<p>Con los cortes hacia el centro, todas las piezas de una misma capa son iguales, pero las capas no lo son entre sí. Cada pieza es un trozo de corona circular, y su área es proporcional a \(k^2 - (k-1)^2 = 2k - 1\). Las áreas de las capas, de adentro hacia afuera, son proporcionales a los números impares 1, 3, 5, …, 19: las piezas de la capa exterior son 19 veces más grandes que las del centro. El coeficiente de variación da 57,7 %, el peor de los tres.</p>
+<p>Con los cortes hacia el centro, todas las piezas de una misma capa son iguales, pero las capas no lo son entre sí. Cada pieza es un trozo de corona circular, y su área es proporcional a \(k^2 - (k-1)^2 = 2k - 1\). Las áreas de las capas, de adentro hacia afuera, son proporcionales a los números impares 1, 3, 5, …, 19, así que las piezas de la capa exterior son 19 veces más grandes que las del centro. El coeficiente de variación da 57,7 %, el peor de los tres.</p>
 
 <p>Con los cortes verticales, las piezas del centro salen razonablemente parejas, y el problema está en los costados. Junto a la tabla, el corte vertical corre casi paralelo a las capas, y las piezas que quedan ahí son largas y chatas. Hay, además, algunas astillas muy chicas en los bordes, donde un corte pasa muy cerca del final de una capa. El coeficiente de variación es 45,9 %.</p>
 
-<p>Los cortes que apuntan debajo de la tabla son un término medio entre los dos anteriores. Cerca del centro de la cebolla se parecen a los radiales, y las piezas internas quedan angostas; hacia afuera se abren menos que los radiales, y las piezas externas no crecen tanto. Con el punto de mira a 0,8 radios por debajo de la tabla, el coeficiente baja a 35,9 %.</p>
+<p>Los cortes que apuntan debajo de la tabla son un término medio entre los dos anteriores. Cerca del centro de la cebolla se parecen a los radiales, y las piezas internas quedan angostas. Hacia afuera se abren menos que los radiales, y las piezas externas no crecen tanto. Con el punto de mira a 0,8 radios por debajo de la tabla, el coeficiente baja a 35,9 %.</p>
 
 <p>Estos números salen de dividir el semicírculo en una grilla fina, asignar cada punto a su capa y a su franja entre dos cortes y sumar el área de cada pieza. En Julia:</p>
 
@@ -63,7 +63,7 @@ cv(piezas(10, 10; h = 0.8))  # 0.359</code></pre>
 
 <h2 id="hacia-donde-apuntar">¿Hacia dónde apuntar?</h2>
 
-<p>El 0,8 no salió de la nada: es la profundidad que da el menor coeficiente de variación con 10 capas y 10 cortes. Para encontrarla, movemos el punto de mira desde el centro de la cebolla (profundidad 0) hasta un radio y medio por debajo de la tabla y calculamos el coeficiente en cada caso.</p>
+<p>El 0,8 no salió de la nada, ya que es la profundidad que da el menor coeficiente de variación con 10 capas y 10 cortes. Para encontrarla, movemos el punto de mira desde el centro de la cebolla (profundidad 0) hasta un radio y medio por debajo de la tabla y calculamos el coeficiente en cada caso.</p>
 
 <figure><img src="figura-2.png" alt="Coeficiente de variación del área de las piezas en función de la profundidad del punto de mira, entre 0 y 1,5 radios. Las tres curvas empiezan en 57,7 %. La de 10 capas y 10 cortes es muy irregular, con saltos, y su mínimo está cerca de 0,8. La de 30 capas y 30 cortes es más suave y más baja. La de infinitas capas y cortes es una curva suave con mínimo en 0,76 radios, cerca del 15 %" loading="lazy"></figure>
 
@@ -75,13 +75,13 @@ cv(piezas(10, 10; h = 0.8))  # 0.359</code></pre>
 A \propto \frac{d}{\cos \beta}.
 \]
 
-<p>El numerador dice que las piezas lejanas al punto de mira son más grandes, porque los cortes se separan a medida que se alejan de donde convergen. El denominador dice que las piezas donde el corte atraviesa la capa en diagonal son más grandes, porque se estiran. Si el punto de mira está en el centro de la cebolla, el corte sigue siempre la dirección del radio, \(\cos\beta = 1\) y \(d = r\): el área es proporcional a la distancia al centro. Como hay la misma cantidad de piezas en cada capa, esa distancia se distribuye de manera uniforme entre 0 y 1 cuando elegimos una pieza al azar, y el coeficiente de variación de una uniforme en \([0, 1]\) es \(1/\sqrt{3} \approx 57{,}7\,\%\). Es el valor con el que empiezan las tres curvas.</p>
+<p>El numerador dice que las piezas lejanas al punto de mira son más grandes, porque los cortes se separan a medida que se alejan de donde convergen. El denominador dice que las piezas donde el corte atraviesa la capa en diagonal son más grandes, porque se estiran. Si el punto de mira está en el centro de la cebolla, el corte sigue siempre la dirección del radio, \(\cos\beta = 1\) y \(d = r\), y el área es proporcional a la distancia al centro. Como hay la misma cantidad de piezas en cada capa, esa distancia se distribuye de manera uniforme entre 0 y 1 cuando elegimos una pieza al azar, y el coeficiente de variación de una uniforme en \([0, 1]\) es \(1/\sqrt{3} \approx 57{,}7\,\%\). Es el valor con el que empiezan las tres curvas.</p>
 
-<p>Al bajar el punto de mira, \(d\) varía menos, porque todas las piezas quedan más o menos igual de lejos de un punto que está debajo de la tabla, pero los cortes empiezan a cruzar las capas en diagonal y \(\cos\beta\) se achica. La profundidad óptima equilibra los dos efectos. Notemos también que la curva es bastante chata alrededor del mínimo: entre 0,5 y 1,1 radios, el coeficiente no se aleja más de tres puntos del óptimo. Cuando el punto de mira se va muy abajo, los cortes se vuelven casi verticales, y la curva sube.</p>
+<p>Al bajar el punto de mira, \(d\) varía menos, porque todas las piezas quedan más o menos igual de lejos de un punto que está debajo de la tabla, pero los cortes empiezan a cruzar las capas en diagonal y \(\cos\beta\) se achica. La profundidad óptima equilibra los dos efectos. Notemos también que la curva es bastante chata alrededor del mínimo, es decir, entre 0,5 y 1,1 radios, el coeficiente no se aleja más de tres puntos del óptimo. Cuando el punto de mira se va muy abajo, los cortes se vuelven casi verticales, y la curva sube.</p>
 
 <h2 id="contar-o-pesar">Contar piezas o pesar cebolla</h2>
 
-<p>Hasta acá tratamos a todas las piezas por igual: el coeficiente de variación se calculó sobre la lista de áreas, una por pieza. Pero podríamos hacer otra pregunta: si tomamos un gramo de cebolla cortada al azar, ¿en qué tamaño de pieza está? Las piezas grandes tienen más cebolla, así que en esta segunda cuenta pesan más. Es el mismo fenómeno que hace que <a href="../el-colectivo-que-pasa-cada-diez-minutos/">el pasajero promedio espere en un intervalo más largo que el intervalo promedio</a>: elegir al azar dentro de la cebolla favorece a las piezas grandes, como llegar a la parada en un momento al azar favorece a los intervalos largos.</p>
+<p>Hasta acá tratamos a todas las piezas por igual, ya que el coeficiente de variación se calculó sobre la lista de áreas, una por pieza. Pero podríamos hacer otra pregunta: si tomamos un gramo de cebolla cortada al azar, ¿en qué tamaño de pieza está? Las piezas grandes tienen más cebolla, así que en esta segunda cuenta pesan más. Es el mismo fenómeno que hace que <a href="../el-colectivo-que-pasa-cada-diez-minutos/">el pasajero promedio espere en un intervalo más largo que el intervalo promedio</a>: elegir al azar dentro de la cebolla favorece a las piezas grandes, como llegar a la parada en un momento al azar favorece a los intervalos largos.</p>
 
 <figure><img src="figura-3.png" alt="Dos curvas del coeficiente de variación en función de la profundidad del punto de mira, para infinitas capas y cortes. Contando piezas, la curva empieza en 57,7 % y tiene el mínimo en 0,76 radios. Pesando cebolla, empieza en 35,4 %, tiene el mínimo en 0,61 radios y sube más rápido después" loading="lazy"></figure>
 

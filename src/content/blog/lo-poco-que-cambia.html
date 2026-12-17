@@ -4,7 +4,7 @@ description: "Estado y concurrencia en Clojure: átomos con swap!, por qué cuat
 pubDate: 2026-11-10
 tags: ["Clojure", "Julia"]
 ---
-<p>En <a href="../lo-que-me-sorprendio-clojure/">lo que me sorprendió de Clojure</a> vimos que las colecciones no se modifican: <code>conj</code> y <code>assoc</code> devuelven colecciones nuevas y las viejas quedan como estaban. Ahora bien, un programa real necesita que algo cambie: un contador que avanza, un saldo que se actualiza, el estado de una simulación. Clojure no prohíbe el cambio, pero lo encierra en unos pocos lugares, llamados <em>referencias</em>, con reglas claras sobre cómo se modifican. Esas reglas resultan muy útiles cuando varios hilos de ejecución trabajan al mismo tiempo.</p>
+<p>En <a href="../lo-que-me-sorprendio-clojure/">lo que me sorprendió de Clojure</a> vimos que las colecciones no se modifican, ya que <code>conj</code> y <code>assoc</code> devuelven colecciones nuevas y las viejas quedan como estaban. Ahora bien, un programa real necesita que algo cambie: un contador que avanza, un saldo que se actualiza, el estado de una simulación. Clojure no prohíbe el cambio, pero lo encierra en unos pocos lugares, llamados <em>referencias</em>, con reglas claras sobre cómo se modifican. Esas reglas resultan muy útiles cuando varios hilos de ejecución trabajan al mismo tiempo.</p>
 
 <h2>Un átomo</h2>
 
@@ -30,7 +30,7 @@ tags: ["Clojure", "Julia"]
 (run! deref tareas)
 @contador   ; =&gt; 400000</code></pre>
 
-<p>(El <code>doall</code> hace falta porque <code>for</code> es perezoso, como las secuencias de <a href="../hasta-que-salgan-las-seis-caras/">la entrada del dado</a>: sin él, los hilos se lanzarían recién al recorrer la secuencia, uno por uno.)</p>
+<p>(El <code>doall</code> hace falta porque <code>for</code> es perezoso, como las secuencias de <a href="../hasta-que-salgan-las-seis-caras/">la entrada del dado</a>, porque sin él, los hilos se lanzarían recién al recorrer la secuencia, uno por uno.)</p>
 
 <p>El resultado es exactamente 400 000, cosa que no está garantizada en cualquier lenguaje. Hagamos lo mismo en Julia, con cuatro hilos (<code>julia -t 4</code>) y un contador común:</p>
 
@@ -40,7 +40,7 @@ Threads.@threads for i in 1:400_000
 end
 total[]   # 120770, 124559, 127628... cambia en cada ejecución</code></pre>
 
-<p>Se perdieron más de dos tercios de las sumas. <code>total[] += 1</code> son tres pasos (leer el valor, sumarle uno, escribirlo), y cuando dos hilos leen el mismo valor antes de que alguno escriba, uno de los incrementos se pierde. Julia tiene la herramienta para evitarlo, <code>Threads.Atomic</code> con <code>Threads.atomic_add!</code>, que da 400 000; lo que cambia es que hay que acordarse de usarla.</p>
+<p>Se perdieron más de dos tercios de las sumas. <code>total[] += 1</code> son tres pasos (leer el valor, sumarle uno, escribirlo), y cuando dos hilos leen el mismo valor antes de que alguno escriba, uno de los incrementos se pierde. Julia tiene la herramienta para evitarlo, <code>Threads.Atomic</code> con <code>Threads.atomic_add!</code>, que da 400 000. Lo que cambia es que hay que acordarse de usarla.</p>
 
 <h2>Volver a intentar</h2>
 
@@ -72,7 +72,7 @@ total[]   # 120770, 124559, 127628... cambia en cada ejecución</code></pre>
 (swap! stock dec)  ; IllegalStateException: Invalid reference state
 @stock             ; =&gt; 0</code></pre>
 
-<p>El cambio rechazado no deja rastros: el átomo sigue en 0. También se le puede agregar un «vigilante», una función que se ejecuta después de cada cambio y recibe el valor viejo y el nuevo:</p>
+<p>El cambio rechazado no deja rastros, y el átomo sigue en 0. También se le puede agregar un «vigilante», una función que se ejecuta después de cada cambio y recibe el valor viejo y el nuevo:</p>
 
 <pre><code class="language-clojure">(def precio (atom 1000))
 
@@ -86,7 +86,7 @@ total[]   # 120770, 124559, 127628... cambia en cada ejecución</code></pre>
 
 <h2>Una simulación repartida</h2>
 
-<p>Cuando las tareas no comparten nada, ni siquiera hace falta un átomo. Si cada tarea es independiente, <code>pmap</code> funciona como <code>map</code> pero reparte las llamadas entre hilos. Volvamos al dado: cada coleccionista recibe su propia semilla, y un lote reúne cien mil coleccionistas:</p>
+<p>Cuando las tareas no comparten nada, ni siquiera hace falta un átomo. Si cada tarea es independiente, <code>pmap</code> funciona como <code>map</code> pero reparte las llamadas entre hilos. Volvamos al dado. Cada coleccionista recibe su propia semilla, y un lote reúne cien mil coleccionistas:</p>
 
 <pre><code class="language-clojure">(defn tiradas-para-completar [semilla]
   (let [r (java.util.Random. semilla)]
@@ -107,7 +107,7 @@ total[]   # 120770, 124559, 127628... cambia en cada ejecución</code></pre>
 ; "Elapsed time: 1559.1154 msecs"
 ; =&gt; 14.70048125</code></pre>
 
-<p>Con un millón seiscientos mil coleccionistas, el promedio queda en 14,700, prácticamente el valor exacto de 14,7. Cambiar <code>map</code> por <code>pmap</code> bajó el tiempo de casi doce segundos a uno y medio (en una computadora con 32 núcleos lógicos), y el resultado es idéntico hasta el último decimal. Eso último se debe a las semillas: cada coleccionista tiene su propio generador, así que el orden en que los hilos ejecuten los lotes no cambia ningún número. Si todos compartieran un solo generador, como el <code>rng</code> de la entrada del dado, cada ejecución repartiría los números al azar de otra forma entre los coleccionistas, y el resultado cambiaría en los últimos decimales.</p>
+<p>Con un millón seiscientos mil coleccionistas, el promedio queda en 14,700, prácticamente el valor exacto de 14,7. Cambiar <code>map</code> por <code>pmap</code> bajó el tiempo de casi doce segundos a uno y medio (en una computadora con 32 núcleos lógicos), y el resultado es idéntico hasta el último decimal. Eso último se debe a las semillas, ya que cada coleccionista tiene su propio generador, así que el orden en que los hilos ejecuten los lotes no cambia ningún número. Si todos compartieran un solo generador, como el <code>rng</code> de la entrada del dado, cada ejecución repartiría los números al azar de otra forma entre los coleccionistas, y el resultado cambiaría en los últimos decimales.</p>
 
 <h2>Transacciones</h2>
 
@@ -130,7 +130,7 @@ total[]   # 120770, 124559, 127628... cambia en cada ejecución</code></pre>
 ; Fondos insuficientes {:saldo 70000}
 [@caja @banco]   ; =&gt; [70000 100000]</code></pre>
 
-<p>Todo lo que ocurre dentro de <code>dosync</code> se aplica completo o no se aplica: si la transacción falla a mitad de camino, ninguna de las dos refs cambia. Y si dos transacciones chocan, una de ellas se repite, igual que <code>swap!</code>. Lancemos mil transferencias de 10 pesos al mismo tiempo, la mitad en cada dirección:</p>
+<p>Todo lo que ocurre dentro de <code>dosync</code> se aplica completo o no se aplica, es decir, si la transacción falla a mitad de camino, ninguna de las dos refs cambia. Y si dos transacciones chocan, una de ellas se repite, igual que <code>swap!</code>. Lancemos mil transferencias de 10 pesos al mismo tiempo, la mitad en cada dirección:</p>
 
 <pre><code class="language-clojure">(def tareas
   (doall (for [i (range 1000)]

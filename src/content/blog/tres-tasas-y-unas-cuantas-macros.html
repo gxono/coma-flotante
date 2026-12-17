@@ -6,11 +6,11 @@ tags: ["Julia", "Estadística"]
 ---
 <p>En la <a href="../punto-y-coma-coma-decimal/">entrada anterior</a> leímos los microdatos de la EPH del segundo trimestre de 2025 y los dejamos limpios. Ahora vamos a usarlos para lo que el INDEC calcula todos los trimestres: las tasas de actividad, de empleo y de desocupación. Los cálculos son sencillos, y por eso sirven para conocer DataFramesMeta.jl, un paquete que agrega a DataFrames.jl un conjunto de macros para escribir las transformaciones de una manera más cercana a como se escriben en el papel.</p>
 
-<p>Las tres tasas se calculan a partir de la condición de actividad de cada persona, que en la EPH es la columna <code>ESTADO</code>: 1 para las personas ocupadas, 2 para las desocupadas, 3 para las inactivas y 4 para los menores de 10 años (el 0 corresponde a las personas a las que no se les hizo la entrevista individual). Las ocupadas y las desocupadas forman la población económicamente activa. Con eso:</p>
+<p>Las tres tasas se calculan a partir de la condición de actividad de cada persona, que en la EPH es la columna <code>ESTADO</code>: 1 para las personas ocupadas, 2 para las desocupadas, 3 para las inactivas y 4 para los menores de 10 años (el 0 se corresponde con las personas a las que no se les hizo la entrevista individual). Las ocupadas y las desocupadas forman la población económicamente activa. Con eso:</p>
 
 <ul>
-<li>la <strong>tasa de actividad</strong> es el porcentaje de población activa sobre la población total;</li>
-<li>la <strong>tasa de empleo</strong> es el porcentaje de población ocupada sobre la población total;</li>
+<li>la <strong>tasa de actividad</strong> es el porcentaje de población activa sobre la población total.</li>
+<li>la <strong>tasa de empleo</strong> es el porcentaje de población ocupada sobre la población total.</li>
 <li>la <strong>tasa de desocupación</strong> es el porcentaje de población desocupada sobre la población activa.</li>
 </ul>
 
@@ -53,7 +53,7 @@ end
 
 tasa(x, w) = 100 * sum(x .* w) / sum(w)</code></pre>
 
-<p>En <code>@rtransform</code>, <code>:ESTADO</code> es el valor de una fila, un número, y por eso se compara sin punto. La función <code>tasa</code> recibe un vector de verdaderos y falsos y uno de ponderadores: los verdaderos valen 1 al multiplicar, así que <code>sum(x .* w)</code> suma los ponderadores de las filas que cumplen la condición.</p>
+<p>En <code>@rtransform</code>, <code>:ESTADO</code> es el valor de una fila, un número, y por eso se compara sin punto. La función <code>tasa</code> recibe un vector de verdaderos y falsos y uno de ponderadores, y los verdaderos valen 1 al multiplicar, así que <code>sum(x .* w)</code> suma los ponderadores de las filas que cumplen la condición.</p>
 
 <p>Ahora la tasa de actividad por sexo se escribe en una línea con <code>@by</code>, que agrupa y resume a la vez:</p>
 
@@ -66,7 +66,7 @@ tasa(x, w) = 100 * sum(x .* w) / sum(w)</code></pre>
    1 │     1    54.6114
    2 │     2    41.9739</code></pre>
 
-<p>Para la desocupación hay que quedarse antes con la población activa, que es el denominador. Los pasos se encadenan con <code>@chain</code>, que pasa el resultado de cada línea como primer argumento de la siguiente; <code>@rsubset</code> filtra con una condición escrita para una fila:</p>
+<p>Para la desocupación hay que quedarse antes con la población activa, que es el denominador. Los pasos se encadenan con <code>@chain</code>, que pasa el resultado de cada línea como primer argumento de la siguiente, y <code>@rsubset</code> filtra con una condición escrita para una fila:</p>
 
 <pre><code class="language-julia">@chain eph begin
     @rsubset :activo
@@ -111,7 +111,7 @@ tasas(eph, :REGION)</code></pre>
    5 │     43  14125    48.8496  45.2359       7.39759
    6 │     44   5344    45.0454  42.9488       4.65442</code></pre>
 
-<p>Para la desocupación no hizo falta filtrar: <code>:desocupado[:activo]</code> se queda, dentro de cada grupo, con los elementos que corresponden a personas activas, y lo mismo con los ponderadores. Las regiones de la EPH son el Gran Buenos Aires (1), el Noroeste (40), el Noreste (41), Cuyo (42), la región Pampeana (43) y la Patagonia (44). La desocupación del Gran Buenos Aires casi duplica la del Noroeste y la de la Patagonia.</p>
+<p>Para la desocupación no hizo falta filtrar, porque <code>:desocupado[:activo]</code> se queda, dentro de cada grupo, con los elementos que se corresponden con personas activas, y lo mismo con los ponderadores. Las regiones de la EPH son el Gran Buenos Aires (1), el Noroeste (40), el Noreste (41), Cuyo (42), la región Pampeana (43) y la Patagonia (44). La desocupación del Gran Buenos Aires casi duplica la del Noroeste y la de la Patagonia.</p>
 
 <p>Con los aglomerados pasa algo parecido, pero los códigos son 32 y no se recuerdan de memoria. Armemos una tabla con los nombres y unámosla al resultado:</p>
 
@@ -135,7 +135,7 @@ por_aglomerado = @chain tasas(eph, :AGLOMERADO) begin
     @select :nombre :casos :desocupacion
 end</code></pre>
 
-<p><code>@orderby</code> ordena; el signo menos invierte el orden, como <code>desc()</code> en dplyr. <code>@select</code> se queda con las columnas que nombramos. Los cinco primeros y los cinco últimos:</p>
+<p><code>@orderby</code> ordena, y el signo menos invierte el orden, como <code>desc()</code> en dplyr. <code>@select</code> se queda con las columnas que nombramos. Los cinco primeros y los cinco últimos:</p>
 
 <pre class="output"><code> Row │ nombre                            casos  desocupacion
      │ String?                           Int64  Float64
@@ -174,7 +174,7 @@ por_sexo(eph, "ocupado")    # lo mismo: también acepta textos</code></pre>
 
 <h2>Varias columnas de un solo cálculo</h2>
 
-<p>A veces un cálculo intermedio sirve para más de una columna. Si queremos la población activa, la desocupada y la tasa, podemos calcular la primera una sola vez con <code>@astable</code>. Dentro del bloque, las variables comunes (como <code>pea</code>) son auxiliares y no llegan al resultado; las que empiezan con dos puntos se convierten en columnas, y se pueden usar en las líneas siguientes:</p>
+<p>A veces un cálculo intermedio sirve para más de una columna. Si queremos la población activa, la desocupada y la tasa, podemos calcular la primera una sola vez con <code>@astable</code>. Dentro del bloque, las variables comunes (como <code>pea</code>) son auxiliares y no llegan al resultado, mientras que las que empiezan con dos puntos se convierten en columnas, y se pueden usar en las líneas siguientes:</p>
 
 <pre><code class="language-julia">@by eph :REGION @astable begin
     pea = sum(:PONDERA[:activo])
@@ -215,6 +215,6 @@ end</code></pre>
    2 │ 30 a 64   20275    81.2827  76.8472       5.45691
    3 │ 65 y más   6445    15.9404  15.1675       4.84898</code></pre>
 
-<p>Entre los jóvenes de 14 a 29 años, la desocupación es casi el triple que entre los de 30 a 64. (Las tasas por tramo de edad ya no se calculan sobre la población total, sino sobre la de cada tramo; por eso la actividad de 30 a 64 años supera el 80 %.)</p>
+<p>Entre los jóvenes de 14 a 29 años, la desocupación es casi el triple que entre los de 30 a 64. (Las tasas por tramo de edad ya no se calculan sobre la población total, sino sobre la de cada tramo, y por eso la actividad de 30 a 64 años supera el 80 %.)</p>
 
-<p>Los tramos de edad los armamos con un texto, y el orden alfabético coincidió con el orden de las edades porque los textos empiezan con números. Con los niveles educativos no vamos a tener esa suerte: «Sin instrucción» queda, alfabéticamente, después de «Secundario completo». De eso, y de CategoricalArrays.jl, se ocupa la próxima entrada. Los ejemplos están probados con Julia 1.13.4, DataFrames.jl 1.8.3 y DataFramesMeta.jl 0.15.7.</p>
+<p>Los tramos de edad los armamos con un texto, y el orden alfabético coincidió con el orden de las edades porque los textos empiezan con números. Con los niveles educativos no vamos a tener esa suerte, porque «Sin instrucción» queda, alfabéticamente, después de «Secundario completo». De eso, y de CategoricalArrays.jl, se ocupa la próxima entrada. Los ejemplos están probados con Julia 1.13.4, DataFrames.jl 1.8.3 y DataFramesMeta.jl 0.15.7.</p>

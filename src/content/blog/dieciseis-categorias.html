@@ -50,7 +50,7 @@ tags: ["TeX", "LaTeX"]
 
 <h2>Letras y otros caracteres</h2>
 
-<p>La diferencia entre las categorías 11 y 12 parece menor, pero decide cómo se forman los nombres de los comandos. Después de un carácter de escape, TeX junta todas las letras (categoría 11) que siguen, y ahí termina el nombre. Por eso <code>\section2</code> es el comando <code>\section</code> seguido de un <code>2</code>, y por eso los paquetes pueden tener comandos internos con <code>@</code> en el nombre, como <code>\@iiiparbox</code>, que un documento no puede llamar por accidente: en el documento, la <code>@</code> es de categoría 12 y no forma parte de un nombre. <code>\makeatletter</code> no hace nada más que cambiar eso; su definición en <code>latex.ltx</code> es esta:</p>
+<p>La diferencia entre las categorías 11 y 12 parece menor, pero decide cómo se forman los nombres de los comandos. Después de un carácter de escape, TeX junta todas las letras (categoría 11) que siguen, y ahí termina el nombre. Por eso <code>\section2</code> es el comando <code>\section</code> seguido de un <code>2</code>, y por eso los paquetes pueden tener comandos internos con <code>@</code> en el nombre, como <code>\@iiiparbox</code>, que un documento no puede llamar por accidente, porque en el documento, la <code>@</code> es de categoría 12 y no forma parte de un nombre. <code>\makeatletter</code> no hace nada más que cambiar eso, y su definición en <code>latex.ltx</code> es esta:</p>
 
 <pre><code class="language-tex">\DeclareRobustCommand\makeatletter{\catcode`\@11\relax}
 \DeclareRobustCommand\makeatother{\catcode`\@12\relax}</code></pre>
@@ -66,7 +66,7 @@ tags: ["TeX", "LaTeX"]
 <pre><code class="language-latex">\typeout{\the\catcode`\&lt;}   % 13
 \typeout{\meaning&lt;}          % macro:-&gt;\active@prefix &lt;\active@char&lt;</code></pre>
 
-<p>Este es el origen del problema de las <a href="../flechas-tikz-babel-espanol/">flechas de TikZ con babel en español</a>: TikZ espera un <code>&gt;</code> de categoría 12 para dibujar la punta de la flecha y se encuentra con un carácter activo.</p>
+<p>Este es el origen del problema de las <a href="../flechas-tikz-babel-espanol/">flechas de TikZ con babel en español</a>, donde TikZ espera un <code>&gt;</code> de categoría 12 para dibujar la punta de la flecha y se encuentra con un carácter activo.</p>
 
 <h2>Las categorías se fijan al leer</h2>
 
@@ -77,17 +77,17 @@ tags: ["TeX", "LaTeX"]
 
 <pre><code class="language-tex">! Misplaced alignment tab character &amp;.</code></pre>
 
-<p>Cuando <code>\prueba</code> cambia la categoría de <code>&amp;</code>, el argumento ya fue leído: el <code>&amp;</code> de <code>a &amp; b</code> es un token de categoría 4, que solo tiene sentido dentro de una tabla.</p>
+<p>Cuando <code>\prueba</code> cambia la categoría de <code>&amp;</code>, el argumento ya fue leído, es decir, el <code>&amp;</code> de <code>a &amp; b</code> es un token de categoría 4, que solo tiene sentido dentro de una tabla.</p>
 
-<p>Esto es lo que le pasa a <code>\verb</code>. Para imprimir su contenido tal cual, <code>\verb</code> cambia la categoría de todos los caracteres especiales a 12 y recién después lee el texto. Fuera de un argumento, funciona: cuando lee <code>\x</code>, la barra ya es un carácter común. Pero el argumento de <code>\footnote</code> se lee entero antes de que <code>\verb</code> haga nada, y en esa lectura <code>\x</code> ya se convirtió en un comando. Cuando <code>\verb</code> cambia las categorías, ya no hay caracteres que cambiar, solo tokens. Si el contenido son letras comunes, como en <code>\footnote{\verb|abc|}</code>, el resultado coincide de casualidad, y por eso el error parece aparecer y desaparecer. En el argumento de <code>\textbf</code> o de <code>\section</code>, LaTeX lo detecta y avisa directamente:</p>
+<p>Esto es lo que le pasa a <code>\verb</code>. Para imprimir su contenido tal cual, <code>\verb</code> cambia la categoría de todos los caracteres especiales a 12 y recién después lee el texto. Fuera de un argumento, funciona, porque cuando lee <code>\x</code>, la barra ya es un carácter común. Pero el argumento de <code>\footnote</code> se lee entero antes de que <code>\verb</code> haga nada, y en esa lectura <code>\x</code> ya se convirtió en un comando. Cuando <code>\verb</code> cambia las categorías, ya no hay caracteres que cambiar, solo tokens. Si el contenido son letras comunes, como en <code>\footnote{\verb|abc|}</code>, el resultado coincide de casualidad, y por eso el error parece aparecer y desaparecer. En el argumento de <code>\textbf</code> o de <code>\section</code>, LaTeX lo detecta y avisa directamente:</p>
 
 <pre><code class="language-tex">! LaTeX Error: \verb illegal in argument.</code></pre>
 
-<p>Hay varias salidas. Si se trata de imprimir un comando, alcanza con <code>\texttt{\textbackslash section}</code>, o con <code>\texttt{\detokenize{\section}}</code>, que convierte los tokens otra vez en caracteres de categoría 12 (aunque deja un espacio después del nombre del comando: imprime <code>\section</code> seguido de un espacio). El paquete <code>fancyvrb</code> permite guardar un texto verbatim fuera del argumento, con <code>\SaveVerb</code>, y usarlo adentro, con <code>\UseVerb</code>. Y el paquete <code>cprotect</code> resuelve el problema de raíz: <code>\cprotect\footnote{\verb|\section|}</code> escribe el argumento en un archivo auxiliar antes de leerlo, para que TeX lo lea después con las categorías que correspondan.</p>
+<p>Hay varias salidas. Si se trata de imprimir un comando, alcanza con <code>\texttt{\textbackslash section}</code>, o con <code>\texttt{\detokenize{\section}}</code>, que convierte los tokens otra vez en caracteres de categoría 12 (aunque deja un espacio después del nombre del comando, es decir, imprime <code>\section</code> seguido de un espacio). El paquete <code>fancyvrb</code> permite guardar un texto verbatim fuera del argumento, con <code>\SaveVerb</code>, y usarlo adentro, con <code>\UseVerb</code>. Y el paquete <code>cprotect</code> resuelve el problema de raíz: <code>\cprotect\footnote{\verb|\section|}</code> escribe el argumento en un archivo auxiliar antes de leerlo, para que TeX lo lea después con las categorías que correspondan.</p>
 
 <h2>Leer otra vez</h2>
 
-<p>e-TeX agregó una manera de volver a leer tokens con las categorías actuales: <code>\scantokens</code>. Convierte sus tokens en texto, como si lo escribiera en un archivo, y lo vuelve a leer. Con eso podemos arreglar el ejemplo de <code>\prueba</code>:</p>
+<p>e-TeX agregó una manera de volver a leer tokens con las categorías actuales, <code>\scantokens</code>. Convierte sus tokens en texto, como si lo escribiera en un archivo, y lo vuelve a leer. Con eso podemos arreglar el ejemplo de <code>\prueba</code>:</p>
 
 <pre><code class="language-latex">\newcommand\conamp[1]{%
   \begingroup\catcode`\&amp;=12\relax\scantokens{#1}\endgroup}

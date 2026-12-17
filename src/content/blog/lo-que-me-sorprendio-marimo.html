@@ -6,7 +6,7 @@ tags: ["Python", "marimo", "Julia", "Pluto"]
 ---
 <p>Con esta entrada empiezo una serie sobre lenguajes que fui aprendiendo por fuera del trabajo. En el día a día uso el ecosistema TeX (LaTeX, ConTeXt, MetaPost), Julia y R, así que voy a mirar cada cosa nueva desde ahí: qué se parece a lo que ya conocía y qué me sorprendió. Empiezo por marimo, que más que un lenguaje es un tipo de cuaderno interactivo para Python.</p>
 
-<p>Llegué a marimo por curiosidad. Conocía la excelente fama que tiene Pluto como cuaderno reactivo para Julia, y quería saber si existía algo así en Python. Existía, y sus autores no lo esconden: en el README de marimo, entre sus fuentes de inspiración, la primera que nombran es Pluto.jl (junto con ObservableHQ y los ensayos de Bret Victor).</p>
+<p>Llegué a marimo por curiosidad. Conocía la excelente fama que tiene Pluto como cuaderno reactivo para Julia, y quería saber si existía algo así en Python. Existía, y sus autores no lo esconden, ya que en el README de marimo, entre sus fuentes de inspiración, la primera que nombran es Pluto.jl (junto con ObservableHQ y los ensayos de Bret Victor).</p>
 
 <p>marimo lo crearon Akshay Agrawal y Myles Scolnick. Los ejemplos de esta entrada están probados con marimo 0.26.1 y Python 3.13.</p>
 
@@ -14,7 +14,7 @@ tags: ["Python", "marimo", "Julia", "Pluto"]
 
 <p>En un cuaderno de Jupyter las celdas se ejecutan en el orden en que el usuario las va corriendo, y el resultado depende de esa historia. Si cambiamos el valor de una variable y no volvemos a correr las celdas que la usan, el cuaderno muestra resultados viejos, calculados con el valor anterior.</p>
 
-<p>Pluto resuelve esto con un grafo: mira qué variables define cada celda y cuáles usa, y cuando una celda cambia vuelve a ejecutar todas las que dependen de ella. marimo hace lo mismo. Y se ve en el propio archivo, porque un cuaderno de marimo se guarda como un script de Python común, donde cada celda es una función: los parámetros son las variables que la celda usa y lo que devuelve son las que define.</p>
+<p>Pluto resuelve esto con un grafo, es decir, mira qué variables define cada celda y cuáles usa, y cuando una celda cambia vuelve a ejecutar todas las que dependen de ella. marimo hace lo mismo. Y se ve en el propio archivo, porque un cuaderno de marimo se guarda como un script de Python común, donde cada celda es una función, y los parámetros son las variables que la celda usa y lo que devuelve son las que define.</p>
 
 <pre><code class="language-python">import marimo
 
@@ -44,7 +44,7 @@ def _(muestra, statistics):
 if __name__ == "__main__":
     app.run()</code></pre>
 
-<p>Estas funciones las escribe marimo: en el editor uno ve solo el cuerpo de cada celda. Si cambiamos el 30 por un 300 en la segunda celda, marimo vuelve a ejecutar la tercera sin que se lo pidamos. Y como es un archivo <code>.py</code>, se puede correr desde la terminal con <code>python cuaderno.py</code>. Pluto hace algo parecido: sus cuadernos son archivos <code>.jl</code> que Julia puede ejecutar, con el orden de las celdas anotado en comentarios al final.</p>
+<p>Estas funciones las escribe marimo, ya que en el editor uno ve solo el cuerpo de cada celda. Si cambiamos el 30 por un 300 en la segunda celda, marimo vuelve a ejecutar la tercera sin que se lo pidamos. Y como es un archivo <code>.py</code>, se puede correr desde la terminal con <code>python cuaderno.py</code>. Pluto hace algo parecido, ya que sus cuadernos son archivos <code>.jl</code> que Julia puede ejecutar, con el orden de las celdas anotado en comentarios al final.</p>
 
 <h2>Cada variable, en una sola celda</h2>
 
@@ -56,7 +56,7 @@ if __name__ == "__main__":
 
 <pre><code>marimo._ast.errors.MultipleDefinitionError: This app can't be run because it has multiple definitions of the name x</code></pre>
 
-<p>Ahora bien, en un cuaderno es común necesitar variables auxiliares (un acumulador, el índice de un ciclo) que se repiten en varias celdas. En Pluto, cada celda tiene una sola expresión; si queremos escribir varias líneas las envolvemos en un bloque <code>begin ... end</code>, y si no queremos que sus variables se vean afuera usamos <code>let ... end</code>. En marimo una celda puede tener todas las líneas que queramos, y las variables auxiliares se marcan con un guion bajo adelante: las que empiezan con <code>_</code> son locales a la celda y no entran en el grafo. Así, estas dos celdas conviven sin problema:</p>
+<p>Ahora bien, en un cuaderno es común necesitar variables auxiliares (un acumulador, el índice de un ciclo) que se repiten en varias celdas. En Pluto, cada celda tiene una sola expresión, y si queremos escribir varias líneas las envolvemos en un bloque <code>begin ... end</code>, y si no queremos que sus variables se vean afuera usamos <code>let ... end</code>. En marimo una celda puede tener todas las líneas que queramos, y las variables auxiliares se marcan con un guion bajo adelante, es decir, las que empiezan con <code>_</code> son locales a la celda y no entran en el grafo. Así, estas dos celdas conviven sin problema:</p>
 
 <pre><code class="language-python">_total = 0
 for _i in range(10):

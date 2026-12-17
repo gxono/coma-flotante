@@ -18,9 +18,9 @@ tags: ["TeX", "LaTeX"]
 
 <h2>Cómo lee TeX</h2>
 
-<p>En el capítulo 7 del <em>TeXbook</em>, Knuth describe a TeX como si tuviera un aparato digestivo. Los ojos leen los caracteres del archivo, y la boca los agrupa en <em>tokens</em>: cada token es un carácter con su categoría (letra, llave, signo de parámetro, etc.) o el nombre de un comando, como <code>\fruta</code>. A lo largo del libro aparecen también el esófago (<em>gullet</em>), donde se expanden las macros, y el estómago, donde se ejecutan los comandos primitivos: los que componen texto, arman cajas o asignan valores.</p>
+<p>En el capítulo 7 del <em>TeXbook</em>, Knuth describe a TeX como si tuviera un aparato digestivo. Los ojos leen los caracteres del archivo, y la boca los agrupa en <em>tokens</em>, y cada token es un carácter con su categoría (letra, llave, signo de parámetro, etc.) o el nombre de un comando, como <code>\fruta</code>. A lo largo del libro aparecen también el esófago (<em>gullet</em>), donde se expanden las macros, y el estómago, donde se ejecutan los comandos primitivos, es decir, los que componen texto, arman cajas o asignan valores.</p>
 
-<p>Una macro vive en el esófago. Cuando TeX encuentra <code>\postre</code>, lo reemplaza por su texto de reemplazo, <code>tarta de \fruta</code>, y sigue leyendo desde ahí. Encuentra <code>\fruta</code> y lo reemplaza por lo que valga <em>en ese momento</em>. A ese reemplazo se lo llama expandir la macro. <code>\def</code>, en cambio, es un primitivo del estómago: guarda los tokens tal como están, sin expandir nada. Con <code>\meaning</code> podemos ver qué guardó:</p>
+<p>Una macro vive en el esófago. Cuando TeX encuentra <code>\postre</code>, lo reemplaza por su texto de reemplazo, <code>tarta de \fruta</code>, y sigue leyendo desde ahí. Encuentra <code>\fruta</code> y lo reemplaza por lo que valga <em>en ese momento</em>. A ese reemplazo se lo llama expandir la macro. <code>\def</code>, en cambio, es un primitivo del estómago, que guarda los tokens tal como están, sin expandir nada. Con <code>\meaning</code> podemos ver qué guardó:</p>
 
 <pre><code class="language-latex">\typeout{\meaning\postre}      % macro:->tarta de \fruta
 \typeout{\meaning\postrefijo}  % macro:->tarta de manzana</code></pre>
@@ -29,7 +29,7 @@ tags: ["TeX", "LaTeX"]
 
 <h2>Parámetros</h2>
 
-<p>Una macro puede recibir hasta nueve parámetros, <code>#1</code> a <code>#9</code>. Lo que suele sorprender es que los parámetros no tienen por qué ir entre llaves: TeX acepta cualquier patrón y lo compara token por token con lo que viene en el texto.</p>
+<p>Una macro puede recibir hasta nueve parámetros, <code>#1</code> a <code>#9</code>. Lo que suele sorprender es que los parámetros no tienen por qué ir entre llaves, ya que TeX acepta cualquier patrón y lo compara token por token con lo que viene en el texto.</p>
 
 <pre><code class="language-latex">\def\fecha#1/#2/#3.{día #1 del mes #2 del año #3}
 
@@ -63,13 +63,13 @@ tags: ["TeX", "LaTeX"]
 
 Primero: \primero\lista\fin. Y sigue el párrafo, con una coma, hasta el final.</code></pre>
 
-<p>Así escrito, esto no funciona, porque <code>\primero</code> busca su primer parámetro hasta la primera coma, pero no expande lo que lee: ve el token <code>\lista</code>, no lo que hay adentro. La primera coma que encuentra es la del párrafo, así que <code>#1</code> resulta ser <code>\lista\fin. Y sigue el párrafo</code>, y <code>#2</code> se queda buscando un <code>\fin</code> que no aparece hasta que termina el párrafo:</p>
+<p>Así escrito, esto no funciona, porque <code>\primero</code> busca su primer parámetro hasta la primera coma, pero no expande lo que lee, es decir, ve el token <code>\lista</code>, no lo que hay adentro. La primera coma que encuentra es la del párrafo, así que <code>#1</code> resulta ser <code>\lista\fin. Y sigue el párrafo</code>, y <code>#2</code> se queda buscando un <code>\fin</code> que no aparece hasta que termina el párrafo:</p>
 
 <pre><code class="language-tex">Runaway argument?
  con una coma, hasta el final.
 ! Paragraph ended before \primero was complete.</code></pre>
 
-<p>Lo que necesitamos es que <code>\lista</code> se expanda <em>antes</em> de que <code>\primero</code> lea sus parámetros. Para eso está <code>\expandafter</code>: toma el token que le sigue, lo deja a un lado, expande una vez el siguiente y vuelve a poner el primero delante del resultado.</p>
+<p>Lo que necesitamos es que <code>\lista</code> se expanda <em>antes</em> de que <code>\primero</code> lea sus parámetros. Para eso está <code>\expandafter</code>, que toma el token que le sigue, lo deja a un lado, expande una vez el siguiente y vuelve a poner el primero delante del resultado.</p>
 
 <pre><code class="language-latex">\expandafter\primero\lista\fin   % a</code></pre>
 
@@ -88,7 +88,7 @@ Primero: \primero\lista\fin. Y sigue el párrafo, con una coma, hasta el final.<
 <pre><code class="language-latex">\expandafter\def\csname capitulo-3\endcsname{Tres}
 \csname capitulo-3\endcsname   % Tres</code></pre>
 
-<p>Así guarda LaTeX las etiquetas de <code>\label</code>, por ejemplo: cada una se convierte en una macro cuyo nombre empieza con <code>r@</code> seguido de la etiqueta, y que se define al leer el archivo <code>.aux</code>.</p>
+<p>Así guarda LaTeX las etiquetas de <code>\label</code>, por ejemplo. Cada una se convierte en una macro cuyo nombre empieza con <code>r@</code> seguido de la etiqueta, y que se define al leer el archivo <code>.aux</code>.</p>
 
 <h2>Frágil y robusto</h2>
 
@@ -98,7 +98,7 @@ Primero: \primero\lista\fin. Y sigue el párrafo, con una coma, hasta el final.<
 
 <pre><code class="language-tex">! Illegal parameter number in definition of \q.</code></pre>
 
-<p><code>\textbf</code> es una macro que, por dentro, hace asignaciones y usa otras macros con parámetros. Las asignaciones no se ejecutan dentro de un <code>\edef</code> (solo se expande), y lo que queda de esa expansión a medias son tokens que no tienen sentido dentro de una definición; en este caso, TeX se queja de un número de parámetro. Es el viejo problema de los comandos frágiles de LaTeX, que aparecía al poner ciertos comandos en el argumento de <code>\section</code> o de <code>\caption</code>, porque ese texto se escribe en el archivo <code>.aux</code> y en el camino se expande.</p>
+<p><code>\textbf</code> es una macro que, por dentro, hace asignaciones y usa otras macros con parámetros. Las asignaciones no se ejecutan dentro de un <code>\edef</code> (solo se expande), y lo que queda de esa expansión a medias son tokens que no tienen sentido dentro de una definición, y en este caso, TeX se queja de un número de parámetro. Es el viejo problema de los comandos frágiles de LaTeX, que aparecía al poner ciertos comandos en el argumento de <code>\section</code> o de <code>\caption</code>, porque ese texto se escribe en el archivo <code>.aux</code> y en el camino se expande.</p>
 
 <p>La solución de LaTeX es <code>\protect</code>, junto con una variante de <code>\edef</code> que lo respeta:</p>
 
@@ -106,7 +106,7 @@ Primero: \primero\lista\fin. Y sigue el párrafo, con una coma, hasta el final.<
 \protected@edef\q{\textbf{hola}}   % macro:->\protect \textbf {hola}
 \makeatother</code></pre>
 
-<p>Los comandos definidos con <code>\DeclareRobustCommand</code> o con <code>\NewDocumentCommand</code> ya se protegen solos (los primeros, con <code>\protect</code>; los segundos, con <code>\protected</code>), y por eso el problema de los comandos frágiles aparece cada vez menos.</p>
+<p>Los comandos definidos con <code>\DeclareRobustCommand</code> o con <code>\NewDocumentCommand</code> ya se protegen solos (los primeros, con <code>\protect</code>, y los segundos, con <code>\protected</code>), y por eso el problema de los comandos frágiles aparece cada vez menos.</p>
 
 <h2>Expansión con nombre propio</h2>
 
@@ -117,4 +117,4 @@ Primero: \primero\lista\fin. Y sigue el párrafo, con una coma, hasta el final.<
 \exp_args:No \tl_head:n {\l_tmpa_tl}   % a
 \ExplSyntaxOff</code></pre>
 
-<p><code>\exp_args:No</code> deja pasar el primer argumento sin tocarlo (la <code>N</code>), expande una vez el segundo (la <code>o</code>) y llama a <code>\tl_head:n</code> con el resultado. Por dentro, es la misma cadena de <code>\expandafter</code> que escribimos a mano; pero ahora tiene un nombre, y se lee bastante mejor que tres <code>\expandafter</code> seguidos... al menos después de acostumbrarse a los dos puntos y a los guiones bajos.</p>
+<p><code>\exp_args:No</code> deja pasar el primer argumento sin tocarlo (la <code>N</code>), expande una vez el segundo (la <code>o</code>) y llama a <code>\tl_head:n</code> con el resultado. Por dentro, es la misma cadena de <code>\expandafter</code> que escribimos a mano, pero ahora tiene un nombre, y se lee bastante mejor que tres <code>\expandafter</code> seguidos... al menos después de acostumbrarse a los dos puntos y a los guiones bajos.</p>

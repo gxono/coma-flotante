@@ -25,7 +25,7 @@ p2 = parcial()
 mean(p1), mean(p2)  # (6.01, 6.06)
 cor(p1, p2)         # 0.62</code></pre>
 
-<p>Los dos parciales tienen prácticamente el mismo promedio y una correlación de 0,62: quien sabe más tiende a sacar más en los dos, pero no siempre la misma nota. Notemos que en esta simulación no hay tutoría, ni confianza excesiva, ni aprendizaje entre un parcial y otro. Cada estudiante rinde el segundo parcial exactamente con la misma habilidad que el primero.</p>
+<p>Los dos parciales tienen prácticamente el mismo promedio y una correlación de 0,62, es decir, quien sabe más tiende a sacar más en los dos, pero no siempre la misma nota. Notemos que en esta simulación no hay tutoría, ni confianza excesiva, ni aprendizaje entre un parcial y otro. Cada estudiante rinde el segundo parcial exactamente con la misma habilidad que el primero.</p>
 
 <h2 id="los-de-abajo-suben">Los de abajo suben</h2>
 
@@ -41,7 +41,7 @@ mean(p1[mejores]), mean(p2[mejores])  # (9.44, 8.13)</code></pre>
 
 <figure><img src="figura-1.png" alt="Notas del primer y del segundo parcial de cada estudiante, con el promedio del segundo según la nota del primero" loading="lazy"></figure>
 
-<p>El gráfico muestra lo que pasa. Cada punto es un estudiante, y la línea azul une los promedios del segundo parcial para cada nota del primero. Si todos repitieran su nota, la línea azul coincidiría con la diagonal punteada. En cambio, queda por encima de la diagonal a la izquierda y por debajo a la derecha: la línea está «aplastada» hacia el promedio general, que anda por 6.</p>
+<p>El gráfico muestra lo que pasa. Cada punto es un estudiante, y la línea azul une los promedios del segundo parcial para cada nota del primero. Si todos repitieran su nota, la línea azul coincidiría con la diagonal punteada. En cambio, queda por encima de la diagonal a la izquierda y por debajo a la derecha, es decir, la línea está «aplastada» hacia el promedio general, que anda por 6.</p>
 
 <h2 id="por-que-pasa">Por qué pasa</h2>
 

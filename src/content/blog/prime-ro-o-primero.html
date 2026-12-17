@@ -22,17 +22,17 @@ Para cortar un párrafo en líneas, el programa no decide línea por línea. ...
 #set par(justify: true)
 #block(width: 6.2cm)[Para cortar un párrafo en líneas, el programa no decide línea por línea. ...]</code></pre>
 
-<p>Para medir cuánto se estiró cada línea no podemos usar el filtro de Lua de <a href="../las-cajas-por-dentro/">la entrada sobre nodos</a>, porque en Typst no hay nodos que recorrer. Lo que sí podemos hacer es medir los dos PDF de la misma manera. <code>pdftotext -bbox-layout</code>, de Poppler, escribe la posición de cada palabra; la distancia entre una palabra y la siguiente es el ancho que terminó teniendo el espacio. Si el espacio natural mide 3,33 pt, puede estirarse 1,67 pt y encogerse 1,11 pt (en las dos fuentes, como vimos), la razón de una línea es lo que creció su espacio dividido por 1,67, o lo que se achicó dividido por 1,11. Es la misma razón que TeX guarda en <code>glue_set</code>.</p>
+<p>Para medir cuánto se estiró cada línea no podemos usar el filtro de Lua de <a href="../las-cajas-por-dentro/">la entrada sobre nodos</a>, porque en Typst no hay nodos que recorrer. Lo que sí podemos hacer es medir los dos PDF de la misma manera. <code>pdftotext -bbox-layout</code>, de Poppler, escribe la posición de cada palabra, y la distancia entre una palabra y la siguiente es el ancho que terminó teniendo el espacio. Si el espacio natural mide 3,33 pt, puede estirarse 1,67 pt y encogerse 1,11 pt (en las dos fuentes, como vimos), la razón de una línea es lo que creció su espacio dividido por 1,67, o lo que se achicó dividido por 1,11. Es la misma razón que TeX guarda en <code>glue_set</code>.</p>
 
 <figure><img src="figura-1.png" alt="El mismo párrafo compuesto tres veces, con cada línea coloreada según la razón de sus espacios: azul si se estiraron y naranja si se encogieron, con la razón anotada a la derecha. LuaLaTeX corta pro-grama, Prime-ro y párra-fo, y su línea más estirada tiene razón 0,82. Typst con el corte optimizado corta solo pro-grama, y deja una línea con razón 1,69 y otra con 1,05. Typst con el corte simple corta cinco palabras y tiene varias líneas con razón mayor que 1,4" loading="lazy"></figure>
 
-<p>Las dos versiones se parecen bastante: de catorce líneas, once terminan en el mismo lugar. Pero hay dos diferencias. LaTeX corta tres palabras con guion (<em>pro-grama</em>, <em>Prime-ro</em> y <em>párra-fo</em>), y ninguna de sus líneas se estira más de 0,82. Typst corta solo una, y a cambio tiene una línea con razón 1,69: «anota todos los lugares donde podría», con espacios de 6,15 pt, casi el doble de lo normal. El tercer panel muestra el corte simple de Typst (<code>par(linebreaks: "simple")</code>), que llena cada línea con todo lo que entra, sin mirar las siguientes, como hacen la mayoría de los procesadores de texto; da cinco cortes con guion y varias líneas muy estiradas.</p>
+<p>Las dos versiones se parecen bastante, ya que de catorce líneas, once terminan en el mismo lugar. Pero hay dos diferencias. LaTeX corta tres palabras con guion (<em>pro-grama</em>, <em>Prime-ro</em> y <em>párra-fo</em>), y ninguna de sus líneas se estira más de 0,82. Typst corta solo una, y a cambio tiene una línea con razón 1,69: «anota todos los lugares donde podría», con espacios de 6,15 pt, casi el doble de lo normal. El tercer panel muestra el corte simple de Typst (<code>par(linebreaks: "simple")</code>), que llena cada línea con todo lo que entra, sin mirar las siguientes, como hacen la mayoría de los procesadores de texto, y da cinco cortes con guion y varias líneas muy estiradas.</p>
 
 <p>Para entender por qué cada programa eligió lo que eligió, hay que ver cuánto le cuesta a cada uno una línea.</p>
 
 <h2>Cuánto cuesta una línea en TeX</h2>
 
-<p>El algoritmo de Knuth y Plass recorre todos los lugares donde se puede cortar (los espacios y los guiones posibles) y, entre todas las formas de cortar el párrafo, elige la que tiene el menor costo total, que es la suma de los costos de cada línea. Para no probar todas las combinaciones una por una, usa programación dinámica: para cada corte posible guarda la mejor forma de llegar hasta él.</p>
+<p>El algoritmo de Knuth y Plass recorre todos los lugares donde se puede cortar (los espacios y los guiones posibles) y, entre todas las formas de cortar el párrafo, elige la que tiene el menor costo total, que es la suma de los costos de cada línea. Para no probar todas las combinaciones una por una, usa programación dinámica, es decir, para cada corte posible guarda la mejor forma de llegar hasta él.</p>
 
 <p>En TeX, el costo de una línea se llama <em>deméritos</em> y se calcula a partir de su maldad, \(b = 100\,r^3\) (la vimos en <a href="../ancho-alto-y-profundidad/">la primera entrada sobre TeX</a>), y de la penalización \(p\) del lugar donde se corta:</p>
 
@@ -40,7 +40,7 @@ Para cortar un párrafo en líneas, el programa no decide línea por línea. ...
 
 <p>donde \(l\) es <code>\linepenalty</code>, que vale 10. Cortar en un guion tiene una penalización <code>\hyphenpenalty</code> de 50. Además, hay deméritos extra por dos líneas seguidas que terminan en guion (<code>\doublehyphendemerits</code>, 10 000), por un guion en la penúltima línea (<code>\finalhyphendemerits</code>, 5000) y por dos líneas seguidas muy distintas, una muy apretada y otra muy floja (<code>\adjdemerits</code>, 10 000).</p>
 
-<p>Pero antes de calcular deméritos, TeX descarta algunas líneas. Una línea cuya maldad supere <code>\tolerance</code>, que en LaTeX vale 200, no es candidata. Y lo hace en dos pasadas: primero intenta cortar el párrafo sin guiones, con un límite más estricto, <code>\pretolerance</code> (100 en LaTeX); si no lo logra, separa las palabras en sílabas y vuelve a intentar con <code>\tolerance</code>. La línea de Typst con razón 1,69 tiene, para TeX, una maldad de \(100 \cdot 1{,}69^3 \approx 483\), que supera 200. Esa línea no es candidata para TeX, y por eso cortó <em>Prime-ro</em>.</p>
+<p>Pero antes de calcular deméritos, TeX descarta algunas líneas. Una línea cuya maldad supere <code>\tolerance</code>, que en LaTeX vale 200, no es candidata. Y lo hace en dos pasadas: primero intenta cortar el párrafo sin guiones, con un límite más estricto, <code>\pretolerance</code> (100 en LaTeX), y si no lo logra, separa las palabras en sílabas y vuelve a intentar con <code>\tolerance</code>. La línea de Typst con razón 1,69 tiene, para TeX, una maldad de \(100 \cdot 1{,}69^3 \approx 483\), que supera 200. Esa línea no es candidata para TeX, y por eso cortó <em>Prime-ro</em>.</p>
 
 <h2>Cuánto cuesta una línea en Typst</h2>
 
@@ -57,9 +57,9 @@ const DEFAULT_RUNT_COST: Cost = 100.0;</code></pre>
 
 \[ c = (1 + b + p)^2. \]
 
-<p>La maldad es la misma, \(b = 100\,|r|^3\), y \(p\) suma las penalizaciones. La de un guion es 135, y crece un 15 % por cada letra que le falte a alguno de los dos pedazos para llegar a cinco; en <em>Prime-ro</em>, a «ro» le faltan tres, así que cortar ahí cuesta \(135 \cdot 1{,}45 \approx 196\). Dos líneas seguidas terminadas en guion suman otros 135, y una última línea con una sola palabra (un <em>runt</em>) suma 100.</p>
+<p>La maldad es la misma, \(b = 100\,|r|^3\), y \(p\) suma las penalizaciones. La de un guion es 135, y crece un 15 % por cada letra que le falte a alguno de los dos pedazos para llegar a cinco. En <em>Prime-ro</em>, a «ro» le faltan tres, así que cortar ahí cuesta \(135 \cdot 1{,}45 \approx 196\). Dos líneas seguidas terminadas en guion suman otros 135, y una última línea con una sola palabra (un <em>runt</em>) suma 100.</p>
 
-<p>Hay dos diferencias más, y son las que explican la línea floja. Typst no tiene un equivalente de <code>\tolerance</code>: cualquier línea que no haya que encoger más de lo permitido es candidata, por más estirada que esté. Y cuando los espacios ya crecieron todo lo previsto (\(r = 1\)), la razón sigue creciendo más despacio: Typst reparte lo que falta entre los espacios de la línea y lo mide en medios em,</p>
+<p>Hay dos diferencias más, y son las que explican la línea floja. Typst no tiene un equivalente de <code>\tolerance</code>, así que cualquier línea que no haya que encoger más de lo permitido es candidata, por más estirada que esté. Y cuando los espacios ya crecieron todo lo previsto (\(r = 1\)), la razón sigue creciendo más despacio, porque Typst reparte lo que falta entre los espacios de la línea y lo mide en medios em,</p>
 
 \[ r = 1 + \frac{\text{lo que falta por espacio}}{\text{medio em}}. \]
 
@@ -75,7 +75,7 @@ const DEFAULT_RUNT_COST: Cost = 100.0;</code></pre>
 </tbody>
 </table>
 
-<p>(Actualización del 13 de diciembre de 2026: en la primera versión de esta entrada, la línea con guion tenía razón 0,43 y un costo total de unos 42 000. Ese 0,43 incluía el guion que Typst deja colgar en el margen <em>después</em> de cortar las líneas, y que estira un poco más los espacios de esa línea; lo contamos en <a href="../hasta-donde-llega-el-margen/">la entrada sobre microtype</a>. Para el algoritmo de corte, la razón es 0,24, la que se mide compilando con <code>overhang: false</code>. La conclusión no cambia. Por el mismo motivo, en la figura, las líneas de Typst que terminan en guion o en punto aparecen un poco más estiradas que en LaTeX.)</p>
+<p>(Actualización del 13 de diciembre de 2026: en la primera versión de esta entrada, la línea con guion tenía razón 0,43 y un costo total de unos 42 000. Ese 0,43 incluía el guion que Typst deja colgar en el margen <em>después</em> de cortar las líneas, y que estira un poco más los espacios de esa línea, y lo contamos en <a href="../hasta-donde-llega-el-margen/">la entrada sobre microtype</a>. Para el algoritmo de corte, la razón es 0,24, la que se mide compilando con <code>overhang: false</code>. La conclusión no cambia. Por el mismo motivo, en la figura, las líneas de Typst que terminan en guion o en punto aparecen un poco más estiradas que en LaTeX.)</p>
 
 <p>Al elevar al cuadrado, el guion pesa mucho, y la línea floja sale más barata. Lo mismo pasa al final del párrafo, donde Typst prefiere no cortar <em>párra-fo</em>.</p>
 
@@ -84,8 +84,8 @@ const DEFAULT_RUNT_COST: Cost = 100.0;</code></pre>
 <p>En LaTeX, el corte de párrafos se ajusta con los parámetros que nombramos (<code>\tolerance</code>, <code>\hyphenpenalty</code> y compañía), con <code>\emergencystretch</code>, que agrega una tercera pasada con estiramiento extra, y con <code>\looseness</code>, que pide un párrafo con una línea más o una menos. En Typst, las perillas son menos y están en tres lugares:</p>
 
 <ul>
-<li><code>par.linebreaks</code> elige entre <code>"simple"</code> y <code>"optimized"</code>; por defecto se usa el optimizado si el párrafo está justificado.</li>
-<li><code>text.hyphenate</code> activa la separación en sílabas; por defecto, también solo si el párrafo está justificado.</li>
+<li><code>par.linebreaks</code> elige entre <code>"simple"</code> y <code>"optimized"</code>. Por defecto se usa el optimizado si el párrafo está justificado.</li>
+<li><code>text.hyphenate</code> activa la separación en sílabas. Por defecto, también solo si el párrafo está justificado.</li>
 <li><code>text.costs</code> multiplica los costos: <code>hyphenation</code> y <code>runt</code> para el corte de líneas, y <code>widow</code> y <code>orphan</code> para las viudas y huérfanas al cortar páginas.</li>
 </ul>
 

@@ -8,7 +8,7 @@ tags: ["TeX", "LaTeX", "Lua"]
 
 <h2>Línea por línea</h2>
 
-<p>La manera más directa de cortar un párrafo es ir línea por línea: se ponen palabras mientras entren y, cuando la siguiente ya no entra, se corta y se empieza otra línea. Es lo que hacen, con algunas variantes, muchos procesadores de texto. Se lo llama corte <em>voraz</em>, porque cada línea se queda con todo lo que puede sin pensar en las que vienen después.</p>
+<p>La manera más directa de cortar un párrafo es ir línea por línea, es decir, se ponen palabras mientras entren y, cuando la siguiente ya no entra, se corta y se empieza otra línea. Es lo que hacen, con algunas variantes, muchos procesadores de texto. Se lo llama corte <em>voraz</em>, porque cada línea se queda con todo lo que puede sin pensar en las que vienen después.</p>
 
 <p>Para comparar, podemos hacer que TeX corte así. En la <a href="../las-cajas-por-dentro/">entrada sobre nodos</a> vimos que LuaTeX permite modificar un párrafo antes de que TeX lo corte, con el callback <code>pre_linebreak_filter</code>. Este filtro recorre el párrafo, va sumando el ancho de las palabras y, cuando la siguiente ya no entra (aun encogiendo todos los espacios de la línea), inserta una penalización de \(-10\,000\) en el espacio anterior, que obliga a TeX a cortar ahí:</p>
 
@@ -56,15 +56,15 @@ luatexbase.add_to_callback("pre_linebreak_filter", voraz, "corte voraz")</code><
 
 <figure><img src="figura-2.png" alt="El mismo párrafo de diez líneas compuesto de tres maneras. Con el corte voraz, la cuarta línea se encoge hasta menos 0,85 para que entre la palabra Así, y la quinta queda estirada a más 3,35. Con Knuth y Plass sin guiones, Así pasa a la quinta línea y las dos quedan en más 1,10 y más 1,04. Con guiones, ninguna línea pasa de más 1,17" loading="lazy"></figure>
 
-<p>Las dos primeras columnas coinciden en todas las líneas, salvo en la cuarta y la quinta. El corte voraz mete la palabra «Así» en la cuarta línea, encogiendo sus espacios casi al máximo (\(-0{,}85\)), y deja la quinta con «empezó TeX. Uno de sus primeros», que es demasiado corta y tiene que estirarse 3,35 veces lo previsto. Su maldad es de 3758, y TeX avisa con un <code>Underfull \hbox</code>. El algoritmo de TeX pasa «Así» a la línea siguiente: la cuarta queda algo estirada (\(+1{,}10\)) y la quinta también (\(+1{,}04\)), pero ninguna de las dos llama la atención. Para tomar esa decisión hay que mirar la cuarta línea y la quinta juntas, y eso es lo que el corte voraz no hace.</p>
+<p>Las dos primeras columnas coinciden en todas las líneas, salvo en la cuarta y la quinta. El corte voraz mete la palabra «Así» en la cuarta línea, encogiendo sus espacios casi al máximo (\(-0{,}85\)), y deja la quinta con «empezó TeX. Uno de sus primeros», que es demasiado corta y tiene que estirarse 3,35 veces lo previsto. Su maldad es de 3758, y TeX avisa con un <code>Underfull \hbox</code>. El algoritmo de TeX pasa «Así» a la línea siguiente, y la cuarta queda algo estirada (\(+1{,}10\)) y la quinta también (\(+1{,}04\)), pero ninguna de las dos llama la atención. Para tomar esa decisión hay que mirar la cuarta línea y la quinta juntas, y eso es lo que el corte voraz no hace.</p>
 
 <h2>Todo el párrafo a la vez</h2>
 
 <p>El algoritmo de TeX lo publicaron Donald Knuth y Michael Plass en 1981, en el artículo «Breaking Paragraphs into Lines» (<em>Software: Practice and Experience</em>, vol. 11, págs. 1119-1184). Su idea es considerar todas las maneras posibles de cortar el párrafo y elegir la mejor.</p>
 
-<p>Dicho así parece imposible, porque un párrafo de diez líneas tiene una cantidad enorme de cortes posibles. Pero el problema tiene una estructura que lo simplifica. Los lugares donde se puede cortar una línea son pocos: un espacio entre palabras, un punto donde se puede dividir una palabra, una penalización, el final de una fórmula. Y el costo de cada línea depende solo de dónde empieza y dónde termina. Entonces se puede pensar el párrafo como un grafo cuyos vértices son los cortes posibles, donde cada arista es una línea y tiene un costo, y buscar el camino más barato desde el principio hasta el final del párrafo. Es un problema de camino mínimo, que se resuelve con programación dinámica: TeX recorre el párrafo una sola vez y, para cada corte posible, guarda la mejor manera de llegar hasta él desde el principio.</p>
+<p>Dicho así parece imposible, porque un párrafo de diez líneas tiene una cantidad enorme de cortes posibles. Pero el problema tiene una estructura que lo simplifica. Los lugares donde se puede cortar una línea son pocos: un espacio entre palabras, un punto donde se puede dividir una palabra, una penalización, el final de una fórmula. Y el costo de cada línea depende solo de dónde empieza y dónde termina. Entonces se puede pensar el párrafo como un grafo cuyos vértices son los cortes posibles, donde cada arista es una línea y tiene un costo, y buscar el camino más barato desde el principio hasta el final del párrafo. Es un problema de camino mínimo, que se resuelve con programación dinámica, es decir, TeX recorre el párrafo una sola vez y, para cada corte posible, guarda la mejor manera de llegar hasta él desde el principio.</p>
 
-<p>Para que esto sea rápido, TeX solo considera las líneas <em>factibles</em>: las que tienen una maldad menor o igual que <code>\tolerance</code>. Una línea demasiado estirada se descarta, y una que no entra ni encogiendo todos sus espacios también; con eso, la cantidad de cortes que hay que tener en cuenta en cada momento (los <em>nodos activos</em>) se mantiene chica.</p>
+<p>Para que esto sea rápido, TeX solo considera las líneas <em>factibles</em>, es decir, las que tienen una maldad menor o igual que <code>\tolerance</code>. Una línea demasiado estirada se descarta, y una que no entra ni encogiendo todos sus espacios también, y con eso, la cantidad de cortes que hay que tener en cuenta en cada momento (los <em>nodos activos</em>) se mantiene chica.</p>
 
 <h2>Deméritos</h2>
 
@@ -91,7 +91,7 @@ luatexbase.add_to_callback("pre_linebreak_filter", voraz, "corte voraz")</code><
 </tbody>
 </table>
 
-<p>En el párrafo de la figura, los deméritos totales son 14 670 450 con el corte voraz, 482 007 con el algoritmo de TeX sin dividir palabras y 110 504 dividiéndolas. Para la comparación, en las dos primeras columnas pusimos <code>\hyphenpenalty=10000</code>, que prohíbe dividir palabras, y <code>\tolerance=10000</code>, que hace factible cualquier línea, como en el corte voraz (además de <code>\pretolerance=-1</code>, que saltea la primera pasada; ya vamos a ver qué es eso).</p>
+<p>En el párrafo de la figura, los deméritos totales son 14 670 450 con el corte voraz, 482 007 con el algoritmo de TeX sin dividir palabras y 110 504 dividiéndolas. Para la comparación, en las dos primeras columnas pusimos <code>\hyphenpenalty=10000</code>, que prohíbe dividir palabras, y <code>\tolerance=10000</code>, que hace factible cualquier línea, como en el corte voraz (además de <code>\pretolerance=-1</code>, que saltea la primera pasada, y ya vamos a ver qué es eso).</p>
 
 <h2>Leer la traza</h2>
 
@@ -104,7 +104,7 @@ Uno de sus primeros problemas fue decidir dónde cortar cada línea de un
 párrafo, y la respuesta que encontró junto con Michael Plass sigue funcionando.
 \end{minipage}</code></pre>
 
-<p>(Dentro de una <code>minipage</code>, LaTeX aplica <code>\sloppy</code>, que sube <code>\tolerance</code> a 9999 y <code>\emergencystretch</code> a 3 em; <code>\fussy</code> devuelve los valores de la tabla.) El resultado es este:</p>
+<p>(Dentro de una <code>minipage</code>, LaTeX aplica <code>\sloppy</code>, que sube <code>\tolerance</code> a 9999 y <code>\emergencystretch</code> a 3 em, y <code>\fussy</code> devuelve los valores de la tabla.) El resultado es este:</p>
 
 <figure><img src="figura-1.png" alt="El párrafo corto en cuatro líneas: la primera termina en deci- con razón más 0,03, la segunda en párrafo con menos 0,77, la tercera en Mi- con menos 0,66, y la cuarta es chael Plass sigue funcionando" loading="lazy"></figure>
 
@@ -149,7 +149,7 @@ chael Plass si-gue fun-cio-nan-do.
 
 <p>Veamos cómo se lee. El texto sin arroba es el párrafo, con los puntos donde se puede dividir cada palabra marcados con guiones. Cada línea que empieza con una arroba es una línea factible: <code>@\discretionary via @0</code> quiere decir que se puede cortar en ese punto de división, empezando la línea en el corte 0 (el principio del párrafo), con maldad <code>b</code>, penalización <code>p</code> y deméritos <code>d</code>. Las líneas que empiezan con <code>@@</code> son los cortes que TeX guarda: <code>@@2: line 1.2- t=2600 -&gt; @0</code> dice que el corte 2 termina la línea 1, que esa línea es de clase 2 (decente), que termina en una palabra dividida (el guion final), que la mejor manera de llegar hasta ahí cuesta 2600 deméritos en total y que viene del corte 0. Cuando un corte se puede alcanzar desde varios anteriores, TeX guarda solo el más barato.</p>
 
-<p>Los cálculos se pueden hacer a mano. Cortar en «deci-» tiene maldad 0, así que cuesta \((10 + 0)^2 + 50^2 = 2600\). Cortar en «pá-» viniendo del corte 2 tiene maldad 187 y cuesta \((10 + 187)^2 + 50^2 = 41\,309\), más 10 000 de <code>\doublehyphendemerits</code> (la línea anterior también terminaba en «deci-») y otros 10 000 de <code>\adjdemerits</code>, porque se pasa de una línea decente (clase 2) a una muy holgada (clase 0): en total, 61 309. El final del párrafo, viniendo del corte 6, cuesta 100 por la línea, más 5000 de <code>\finalhyphendemerits</code> (la penúltima línea terminaría en «jun-») y 10 000 de <code>\adjdemerits</code> (de muy holgada a decente).</p>
+<p>Los cálculos se pueden hacer a mano. Cortar en «deci-» tiene maldad 0, así que cuesta \((10 + 0)^2 + 50^2 = 2600\). Cortar en «pá-» viniendo del corte 2 tiene maldad 187 y cuesta \((10 + 187)^2 + 50^2 = 41\,309\), más 10 000 de <code>\doublehyphendemerits</code> (la línea anterior también terminaba en «deci-») y otros 10 000 de <code>\adjdemerits</code>, porque se pasa de una línea decente (clase 2) a una muy holgada (clase 0), en total, 61 309. El final del párrafo, viniendo del corte 6, cuesta 100 por la línea, más 5000 de <code>\finalhyphendemerits</code> (la penúltima línea terminaría en «jun-») y 10 000 de <code>\adjdemerits</code> (de muy holgada a decente).</p>
 
 <p>Al final, de los cuatro caminos que llegan al <code>\par</code>, el más barato es el que viene del corte 9, con 14 669 deméritos. Siguiendo las flechas hacia atrás (9, 5, 2 y 0) se obtienen las cuatro líneas de la figura. Notemos que, con tal de evitar una línea muy holgada, TeX no tuvo problema en partir «Mi-chael». (Las reglas de división son las del español, y no hacen excepciones con los nombres propios.)</p>
 

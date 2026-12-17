@@ -4,7 +4,7 @@ description: "Un repaso por todo lo que trajo pgf-go este año: partidas SGF, pr
 pubDate: 2026-12-10
 tags: ["LaTeX", "Go"]
 ---
-<p>Cuando salió la <a href="../pgf-go-diagramas-de-go-en-latex/">primera versión de pgf-go</a>, en marzo de 2025, cerré la entrada diciendo que leer archivos SGF quedaba «para más adelante». Pues bien, ese «más adelante» llegó este año, y no vino solo: entre octubre y noviembre salieron cuatro versiones (13, 23 y 30 de octubre, y 27 de noviembre) que cambiaron el paquete casi por completo. El changelog de 2026 tiene casi mil líneas, así que en esta entrada me voy a limitar a lo más importante. Quien quiera el detalle completo lo encuentra en <a href="https://ctan.org/pkg/pgf-go">CTAN</a>, junto con los manuales en español y en inglés (este último, finalmente, completo).</p>
+<p>Cuando salió la <a href="../pgf-go-diagramas-de-go-en-latex/">primera versión de pgf-go</a>, en marzo de 2025, cerré la entrada diciendo que leer archivos SGF quedaba «para más adelante». Pues bien, ese «más adelante» llegó este año, y no vino solo, ya que entre octubre y noviembre salieron cuatro versiones (13, 23 y 30 de octubre, y 27 de noviembre) que cambiaron el paquete casi por completo. El changelog de 2026 tiene casi mil líneas, así que en esta entrada me voy a limitar a lo más importante. Quien quiera el detalle completo lo encuentra en <a href="https://ctan.org/pkg/pgf-go">CTAN</a>, junto con los manuales en español y en inglés (este último, finalmente, completo).</p>
 
 <h2>Primero, por dentro</h2>
 
@@ -34,7 +34,7 @@ tags: ["LaTeX", "Go"]
 
 <figure><img src="figura-1.png" alt="La partida Maeda–Segoe de 1940 en cinco diagramas de 19×19 numerados, con el resultado al final" loading="lazy"></figure>
 
-<p>Con <code>\pgfgodefinesgf</code> la ruta del archivo se escribe una sola vez y después alcanza con su nombre. Ahora bien, <code>\sgfdiagrams</code> hace bastante más que cortar la partida: dibuja las variantes como diagramas propios («Diagrama 3a»), pone los comentarios debajo o al costado de cada tablero, escribe el resultado en palabras («Black wins by resignation») y, si el archivo marca el territorio, el puntaje de cada jugador.</p>
+<p>Con <code>\pgfgodefinesgf</code> la ruta del archivo se escribe una sola vez y después alcanza con su nombre. Ahora bien, <code>\sgfdiagrams</code> hace bastante más que cortar la partida, ya que dibuja las variantes como diagramas propios («Diagrama 3a»), pone los comentarios debajo o al costado de cada tablero, escribe el resultado en palabras («Black wins by resignation») y, si el archivo marca el territorio, el puntaje de cada jugador.</p>
 
 <p>Además, lee archivos en las codificaciones chinas, japonesas y coreanas (GBK, Big5, Shift_JIS, EUC-KR...), los diagramas en ASCII de Sensei's Library y, con el entorno <code>pgfgosgf</code>, archivos escritos dentro del mismo documento.</p>
 
@@ -55,7 +55,7 @@ tags: ["LaTeX", "Go"]
 
 <h2>Capturas y territorio</h2>
 
-<p>Con la opción <code>captures</code>, las piedras capturadas desaparecen del tablero (o quedan atenuadas, según se prefiera). Y con <code>\territory{auto}</code> pgf-go encuentra el territorio de cada jugador; <code>\pgfgoscore</code> lo cuenta:</p>
+<p>Con la opción <code>captures</code>, las piedras capturadas desaparecen del tablero (o quedan atenuadas, según se prefiera). Y con <code>\territory{auto}</code> pgf-go encuentra el territorio de cada jugador, y <code>\pgfgoscore</code> lo cuenta:</p>
 
 <pre><code class="language-latex">\begin{goban}[sgf size = game, captures]
 	\sgf[marks = false, numbers = false]{game}
@@ -138,7 +138,7 @@ Black plays at the corner, \pgfgoview{one}{A1}.
 
 <h2>Y además, más rápido</h2>
 
-<p>A pesar de todo lo que se agregó, el paquete es más rápido: un tablero de 19×19 lleno ahora compila en un tercio del tiempo con LuaLaTeX, y los 900 problemas de una colección de Cho Chikun pasaron de 214 a unos 85 segundos. Y con la opción <code>pages</code>, cada <code>goban</code> del documento puede salir como una imagen suelta (SVG, PNG o PDF), lista para usar en una página web.</p>
+<p>A pesar de todo lo que se agregó, el paquete es más rápido, ya que un tablero de 19×19 lleno ahora compila en un tercio del tiempo con LuaLaTeX, y los 900 problemas de una colección de Cho Chikun pasaron de 214 a unos 85 segundos. Y con la opción <code>pages</code>, cada <code>goban</code> del documento puede salir como una imagen suelta (SVG, PNG o PDF), lista para usar en una página web.</p>
 
 <h2>Qué sigue</h2>
 

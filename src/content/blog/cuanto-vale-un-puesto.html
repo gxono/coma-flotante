@@ -8,7 +8,7 @@ tags: ["Estadística", "Julia"]
 
 <h2 id="un-ano-cualquiera">Un año cualquiera</h2>
 
-<p>Supongamos que veinte escuelas rinden una misma evaluación cada año y que se las ordena por el promedio de sus alumnos. Supongamos, además, que las escuelas son bastante parecidas: su rendimiento verdadero (el promedio que obtendrían si pudiéramos evaluar infinitos alumnos) va de 60 a 66 puntos sobre 100, en saltos iguales. Cada año se evalúa a 30 alumnos por escuela, y el puntaje de cada alumno varía alrededor del de su escuela con un desvío de 15 puntos.</p>
+<p>Supongamos que veinte escuelas rinden una misma evaluación cada año y que se las ordena por el promedio de sus alumnos. Supongamos, además, que las escuelas son bastante parecidas, es decir, su rendimiento verdadero (el promedio que obtendrían si pudiéramos evaluar infinitos alumnos) va de 60 a 66 puntos sobre 100, en saltos iguales. Cada año se evalúa a 30 alumnos por escuela, y el puntaje de cada alumno varía alrededor del de su escuela con un desvío de 15 puntos.</p>
 
 <pre><code class="language-julia">using Random, Statistics
 Random.seed!(2025)
@@ -22,7 +22,7 @@ round.(sort(anio, rev = true), digits = 1)
 # 70.2, 68.9, 67.5, 65.4, 65.3, 65.2, 64.8, 64.3, 64.1, 63.7,
 # 63.7, 63.3, 63.2, 62.5, 62.3, 61.3, 61.2, 61.0, 60.6, 56.5</code></pre>
 
-<p>La función <code>puesto</code> devuelve el lugar que ocupa cada escuela en el ranking (<code>sortperm</code> da el orden y <code>invperm</code> lo invierte). Veamos qué dice este año. La escuela que salió primera es, en realidad, la segunda mejor; la que salió segunda es la octava, y la tercera es la cuarta. Además, entre el cuarto y el sexto puesto hay dos décimas de punto, mientras que entre el primero y el segundo hay más de un punto. El ranking trata esas dos distancias como si fueran iguales, porque en un ranking todas las distancias valen un puesto.</p>
+<p>La función <code>puesto</code> devuelve el lugar que ocupa cada escuela en el ranking (<code>sortperm</code> da el orden y <code>invperm</code> lo invierte). Veamos qué dice este año. La escuela que salió primera es, en realidad, la segunda mejor, la que salió segunda es la octava, y la tercera es la cuarta. Además, entre el cuarto y el sexto puesto hay dos décimas de punto, mientras que entre el primero y el segundo hay más de un punto. El ranking trata esas dos distancias como si fueran iguales, porque en un ranking todas las distancias valen un puesto.</p>
 
 <p>Dicho de otro modo, el puntaje es una medida <i>cardinal</i> (tiene sentido restar, decir cuánto más tiene uno que otro) y el puesto es una medida <i>ordinal</i> (solo tiene sentido comparar). Pasar de una a otra no es un error en sí mismo, pero permite elegir la que más convenga: «la escuela X está en el puesto 15 de 20» suena peor que «la escuela X está a dos puntos de la quinta», aunque las dos frases describan los mismos datos.</p>
 
@@ -37,7 +37,7 @@ quantile(puestos[20, :], [0.05, 0.5, 0.95])  # 1, 4, 14
 quantile(puestos[10, :], [0.05, 0.5, 0.95])  # 2, 11, 19
 mean(puestos[1, :] .&lt;= 10)                  # 0.13</code></pre>
 
-<p>Las filas de la matriz <code>puestos</code> siguen el orden de <code>verdadero</code>, así que la fila 20 es la mejor escuela y la fila 1, la peor. La mejor escuela queda entre las tres primeras solo en el 44&nbsp;% de los años; en más de la mitad de los años sale cuarta o peor, y en uno de cada veinte queda del puesto 14 para abajo. Una escuela del medio de la tabla puede terminar en cualquier lugar entre el 2 y el 19. Y la peor de todas se cuela entre las diez primeras en el 13&nbsp;% de los años.</p>
+<p>Las filas de la matriz <code>puestos</code> siguen el orden de <code>verdadero</code>, así que la fila 20 es la mejor escuela y la fila 1, la peor. La mejor escuela queda entre las tres primeras solo en el 44&nbsp;% de los años. En más de la mitad de los años sale cuarta o peor, y en uno de cada veinte queda del puesto 14 para abajo. Una escuela del medio de la tabla puede terminar en cualquier lugar entre el 2 y el 19. Y la peor de todas se cuela entre las diez primeras en el 13&nbsp;% de los años.</p>
 
 <p>El gráfico siguiente resume la simulación. Para cada escuela, ordenada por su puesto verdadero, el punto marca la mediana de sus puestos y la barra, el intervalo donde cayó el 90&nbsp;% de las veces.</p>
 

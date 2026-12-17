@@ -4,7 +4,7 @@ description: "Si a una serie de números al azar se le aplica un promedio móvil
 pubDate: 2022-06-28
 tags: ["Estadística", "Julia"]
 ---
-<p>Cuando estudiamos series de tiempo, una de las primeras herramientas que aparece es el promedio móvil. Sirve para suavizar la serie: al promediar cada dato con sus vecinos, se atenúan las fluctuaciones irregulares y, si el promedio abarca un año completo, también desaparece la estacionalidad. Lo que queda es la tendencia y el ciclo, que es justamente lo que queremos ver. Ahora bien, el promedio móvil tiene un efecto secundario que conviene conocer: puede fabricar ciclos donde no hay ninguno.</p>
+<p>Cuando estudiamos series de tiempo, una de las primeras herramientas que aparece es el promedio móvil. Sirve para suavizar la serie, ya que al promediar cada dato con sus vecinos, se atenúan las fluctuaciones irregulares y, si el promedio abarca un año completo, también desaparece la estacionalidad. Lo que queda es la tendencia y el ciclo, que es justamente lo que queremos ver. Ahora bien, el promedio móvil tiene un efecto secundario que conviene conocer, es decir, puede fabricar ciclos donde no hay ninguno.</p>
 
 <h2 id="ruido-suavizado">Ruido suavizado</h2>
 
@@ -24,7 +24,7 @@ length(dos_veces)  # 240</code></pre>
 
 <figure><img src="figura-1.png" alt="Ruido aleatorio, su promedio móvil de 12 meses y el promedio móvil aplicado dos veces, a lo largo de veinte años" loading="lazy"></figure>
 
-<p>El primer panel es ruido: los valores saltan de un mes a otro sin ningún patrón. En el segundo ya se ven ondas, y en el tercero hay algo que cualquiera describiría como un ciclo: cinco o seis fases de expansión y de contracción en veinte años, cada una de unos tres o cuatro años, con picos y valles bastante regulares. Si le pusiéramos de título «Producción industrial, desvío respecto de la tendencia», nadie sospecharía nada. Las zonas grises, que marcan los tramos en los que la serie es negativa, se parecen mucho a las bandas con que se marcan las recesiones en los gráficos económicos.</p>
+<p>El primer panel es ruido, es decir, los valores saltan de un mes a otro sin ningún patrón. En el segundo ya se ven ondas, y en el tercero hay algo que cualquiera describiría como un ciclo, con cinco o seis fases de expansión y de contracción en veinte años, cada una de unos tres o cuatro años, con picos y valles bastante regulares. Si le pusiéramos de título «Producción industrial, desvío respecto de la tendencia», nadie sospecharía nada. Las zonas grises, que marcan los tramos en los que la serie es negativa, se parecen mucho a las bandas con que se marcan las recesiones en los gráficos económicos.</p>
 
 <h2 id="de-donde-salen">De dónde salen las ondas</h2>
 
@@ -36,9 +36,9 @@ length(dos_veces)  # 240</code></pre>
 [round(autocor(suave, h), digits = 2) for h in (1, 6, 12)]      # [0.88, 0.4, -0.24]
 [round(autocor(dos_veces, h), digits = 2) for h in (1, 6, 12)]  # [0.99, 0.61, -0.07]</code></pre>
 
-<p>El ruido no tiene autocorrelación: lo que pasa un mes no dice nada del siguiente. El promedio móvil, en cambio, tiene una autocorrelación de casi 0,9 a un mes de distancia. En teoría, para un promedio de \(k\) datos independientes, la autocorrelación a distancia \(h &lt; k\) es \((k-h)/k\), así que para \(k = 12\) y \(h = 1\) vale \(11/12 \approx 0{,}92\). Una serie que cambia despacio y que vuelve una y otra vez a su media tiene que subir y bajar en ondas largas, y eso es lo que vemos como un ciclo. El segundo promedio refuerza el efecto, y las ondas se vuelven más suaves y más regulares.</p>
+<p>El ruido no tiene autocorrelación, es decir, lo que pasa un mes no dice nada del siguiente. El promedio móvil, en cambio, tiene una autocorrelación de casi 0,9 a un mes de distancia. En teoría, para un promedio de \(k\) datos independientes, la autocorrelación a distancia \(h &lt; k\) es \((k-h)/k\), así que para \(k = 12\) y \(h = 1\) vale \(11/12 \approx 0{,}92\). Una serie que cambia despacio y que vuelve una y otra vez a su media tiene que subir y bajar en ondas largas, y eso es lo que vemos como un ciclo. El segundo promedio refuerza el efecto, y las ondas se vuelven más suaves y más regulares.</p>
 
-<p>Ninguno de los ciclos del gráfico existe en los datos originales. Los fabricó el promedio, y su duración depende de cuántos datos promediamos: con un promedio de 24 meses, las ondas serían más largas.</p>
+<p>Ninguno de los ciclos del gráfico existe en los datos originales. Los fabricó el promedio, y su duración depende de cuántos datos promediamos, y con un promedio de 24 meses, las ondas serían más largas.</p>
 
 <h2 id="slutsky">Slutsky y la lotería</h2>
 

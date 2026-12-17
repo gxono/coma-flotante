@@ -32,11 +32,11 @@ end</code></pre>
 <pre><code class="language-julia">conteo(espera, 42, 12)  # [44, 53, 58, 105, 12]
 conteo(espera, 44, 12)  # [58, 41, 80, 87, 5]</code></pre>
 
-<p>Empezando en 42, las frecuencias crecen hasta la cuarta clase y después caen: una sola joroba, con una cola larga hacia la izquierda. Empezando en 44, la segunda clase tiene menos datos que la primera y que la tercera: dos jorobas.</p>
+<p>Empezando en 42, las frecuencias crecen hasta la cuarta clase y después caen, con una sola joroba, con una cola larga hacia la izquierda. Empezando en 44, la segunda clase tiene menos datos que la primera y que la tercera, y aparecen dos jorobas.</p>
 
 <figure><img src="figura-1.png" alt="Dos histogramas de los mismos datos con clases de 12 minutos, uno empezando en 42 y otro en 44" loading="lazy"></figure>
 
-<p>Las rayas debajo de cada histograma marcan los datos, y son exactamente las mismas en los dos gráficos. Notemos que el primer histograma no es incorrecto: cada barra cuenta bien los datos de su clase. El problema es que, con clases anchas, cada barra junta datos de zonas con densidades muy distintas, y el resultado depende de por dónde pase el corte. Correr el origen dos minutos alcanzó para que el valle entre las dos jorobas, que está alrededor de los 65 minutos, quedara partido en dos clases (de 54 a 66 y de 66 a 78) y se rellenara con los datos de los costados.</p>
+<p>Las rayas debajo de cada histograma marcan los datos, y son exactamente las mismas en los dos gráficos. Notemos que el primer histograma no es incorrecto, ya que cada barra cuenta bien los datos de su clase. El problema es que, con clases anchas, cada barra junta datos de zonas con densidades muy distintas, y el resultado depende de por dónde pase el corte. Correr el origen dos minutos alcanzó para que el valle entre las dos jorobas, que está alrededor de los 65 minutos, quedara partido en dos clases (de 54 a 66 y de 66 a 78) y se rellenara con los datos de los costados.</p>
 
 <h2 id="cuantas-clases">¿Cuántas clases?</h2>
 
@@ -52,12 +52,12 @@ conteo(espera, 44, 12)  # [58, 41, 80, 87, 5]</code></pre>
 
 <figure><img src="figura-2.png" alt="Cuatro histogramas de los mismos datos con clases de 18, 6, 3 y 1 minuto" loading="lazy"></figure>
 
-<p>Con tres clases de 18 minutos, el histograma no dice casi nada. Con las nueve de Sturges, las dos jorobas se ven con claridad. Con clases de 3 minutos aparecen más detalles, y con una clase por minuto el histograma se vuelve un peine, con dientes que suben y bajan por puro azar: en ese gráfico, la diferencia entre los 15 datos de los 78 minutos y los 10 de los 79 no significa nada.</p>
+<p>Con tres clases de 18 minutos, el histograma no dice casi nada. Con las nueve de Sturges, las dos jorobas se ven con claridad. Con clases de 3 minutos aparecen más detalles, y con una clase por minuto el histograma se vuelve un peine, con dientes que suben y bajan por puro azar, y en ese gráfico, la diferencia entre los 15 datos de los 78 minutos y los 10 de los 79 no significa nada.</p>
 
 <p>En este caso, Sturges eligió bien. Sin embargo, la regla tiene un supuesto: Sturges la dedujo pensando en datos con una distribución parecida a la normal, y la cantidad de clases que propone crece muy despacio con \(n\). Para mil datos recomienda 11 clases, y para un millón, apenas 21. Con muestras grandes, eso suele ser demasiado poco para ver detalles que los datos sí permiten ver. Por eso los programas de estadística suelen ofrecer otras reglas, como la de Freedman y Diaconis, que fija el ancho en \(2\,\mathrm{RIC}\,/\sqrt[3]{n}\) (donde RIC es el rango intercuartílico) y, por lo tanto, achica las clases a medida que crece la muestra.</p>
 
 <h2 id="entonces">Entonces, ¿qué hacemos?</h2>
 
-<p>Ninguna regla resuelve el problema del origen, porque todas fijan el ancho y no el punto de partida. Lo más sano es no quedarse con un solo histograma: probar dos o tres anchos y correr un poco el origen. Si la forma se mantiene, podemos confiar en ella. Si una joroba aparece y desaparece según el corte, conviene mirarla con desconfianza, o directamente usar otra herramienta, como una estimación de densidad, que no depende de dónde se ubiquen los cortes. El diagrama de caja tampoco tiene cortes, pero no sirve para esto: resume los datos en cinco números y es incapaz de mostrar dos jorobas.</p>
+<p>Ninguna regla resuelve el problema del origen, porque todas fijan el ancho y no el punto de partida. Lo más sano es no quedarse con un solo histograma: probar dos o tres anchos y correr un poco el origen. Si la forma se mantiene, podemos confiar en ella. Si una joroba aparece y desaparece según el corte, conviene mirarla con desconfianza, o directamente usar otra herramienta, como una estimación de densidad, que no depende de dónde se ubiquen los cortes. El diagrama de caja tampoco tiene cortes, pero no sirve para esto, porque resume los datos en cinco números y es incapaz de mostrar dos jorobas.</p>
 
 <p>Old Faithful, por su parte, sigue haciendo erupción sin enterarse de cuántas clases usamos para dibujarlo.</p>

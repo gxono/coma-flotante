@@ -12,7 +12,7 @@ tags: ["Costura", "Estadística", "Julia"]
 
 <p>En la versión más simple, cada pieza se reemplaza por el rectángulo que la envuelve, y la pregunta es: dados unos rectángulos y una franja de ancho \(W\), ¿cuál es el menor largo \(L\) en el que entran todos sin superponerse ni girar? Es el <i>problema de empaquetamiento en franja</i> (<i>strip packing</i>), y aun con rectángulos es NP-difícil. Es decir, no se conoce ningún algoritmo que lo resuelva de manera exacta en un tiempo razonable para cualquier cantidad de piezas, y se sospecha fuertemente que no existe.</p>
 
-<p>Lo que sí hay son cotas y heurísticas. La cota más sencilla es la del área: como las piezas no se superponen, el área de la tela usada tiene que ser al menos la suma \(A\) de las áreas de las piezas, y por lo tanto</p>
+<p>Lo que sí hay son cotas y heurísticas. La cota más sencilla es la del área. Como las piezas no se superponen, el área de la tela usada tiene que ser al menos la suma \(A\) de las áreas de las piezas, y por lo tanto</p>
 
 \[ L \geq \frac{A}{W}. \]
 
@@ -36,11 +36,11 @@ piezas = [
 W = 150
 cota = sum(a * l for (a, l) in piezas) / W   # 130.266...</code></pre>
 
-<p>Ningún tendido de estas piezas puede usar menos de 130,3 cm de tela. Esa cota, en general, no se alcanza: haría falta que las piezas encajaran sin dejar ningún hueco.</p>
+<p>Ningún tendido de estas piezas puede usar menos de 130,3 cm de tela. Esa cota, en general, no se alcanza, porque haría falta que las piezas encajaran sin dejar ningún hueco.</p>
 
 <h2 id="dos-heuristicas">Dos heurísticas</h2>
 
-<p>La primera heurística es la de los <i>estantes</i>, y es la que uno aplicaría casi sin pensar. Se ordenan las piezas de la más larga a la más corta y se van ubicando en estantes: franjas que atraviesan la tela de orillo a orillo. Cada pieza va en el primer estante donde todavía queda lugar, y si no entra en ninguno, se abre un estante nuevo a continuación del último. Para esta heurística se sabe, desde un trabajo de Coffman, Garey, Johnson y Tarjan de 1980, que el largo que usa nunca supera 1,7 veces el óptimo, más el largo de la pieza más larga.</p>
+<p>La primera heurística es la de los <i>estantes</i>, y es la que uno aplicaría casi sin pensar. Se ordenan las piezas de la más larga a la más corta y se van ubicando en estantes, es decir, en franjas que atraviesan la tela de orillo a orillo. Cada pieza va en el primer estante donde todavía queda lugar, y si no entra en ninguno, se abre un estante nuevo a continuación del último. Para esta heurística se sabe, desde un trabajo de Coffman, Garey, Johnson y Tarjan de 1980, que el largo que usa nunca supera 1,7 veces el óptimo, más el largo de la pieza más larga.</p>
 
 <p>La segunda es la del <i>horizonte</i>. Dividimos el ancho de la tela en franjas de un centímetro y anotamos hasta dónde está ocupada cada una. Cada pieza, a medida que llega, se ubica en la posición donde queda más cerca del comienzo de la tela, apoyada sobre lo que ya está puesto.</p>
 
@@ -77,7 +77,7 @@ end
 estantes(piezas, W)[1]                                    # 172
 horizonte(sort(piezas, by = last, rev = true), W)[1]      # 170</code></pre>
 
-<p>Las dos heurísticas dan resultados parecidos: 172 y 170 cm, unos 40 cm por encima de la cota. Con la tela usada, el aprovechamiento (el área de las piezas sobre el área de tela) ronda el 76 %.</p>
+<p>Las dos heurísticas dan resultados parecidos, 172 y 170 cm, unos 40 cm por encima de la cota. Con la tela usada, el aprovechamiento (el área de las piezas sobre el área de tela) ronda el 76 %.</p>
 
 <h2 id="diez-mil-ordenes-al-azar">Diez mil órdenes al azar</h2>
 
@@ -92,14 +92,14 @@ count(==(minimum(largos)), largos)   # 2</code></pre>
 
 <figure><img src="figura-2.png" alt="Histograma de los largos de tela que usa la heurística del horizonte en diez mil órdenes al azar, con la cota de área en 130 cm, la heurística de estantes en 172 cm y el mejor resultado en 148 cm" loading="lazy"></figure>
 
-<p>La distribución es bastante asimétrica, con una cola larga hacia la derecha: hay órdenes muy malos, que llegan a usar más de dos metros y medio de tela, porque las piezas grandes quedan para el final y ya no tienen dónde ir. La mediana, 183 cm, es peor que las dos heurísticas con las piezas ordenadas. Pero en el otro extremo aparecen unos pocos órdenes muy buenos: el mejor usa 148 cm, 22 cm menos que el horizonte con las piezas ordenadas. Solo 2 de los 10 000 órdenes llegaron a ese valor, así que con cien intentos lo más probable habría sido no encontrarlo.</p>
+<p>La distribución es bastante asimétrica, con una cola larga hacia la derecha, ya que hay órdenes muy malos, que llegan a usar más de dos metros y medio de tela, porque las piezas grandes quedan para el final y ya no tienen dónde ir. La mediana, 183 cm, es peor que las dos heurísticas con las piezas ordenadas. Pero en el otro extremo aparecen unos pocos órdenes muy buenos, y el mejor usa 148 cm, 22 cm menos que el horizonte con las piezas ordenadas. Solo 2 de los 10 000 órdenes llegaron a ese valor, así que con cien intentos lo más probable habría sido no encontrarlo.</p>
 
 <figure><img src="figura-1.png" alt="Dos tendidos de la misma camisa sobre una tela de 150 cm: el de estantes usa 172 cm y deja un hueco grande; el mejor de diez mil órdenes al azar usa 148 cm" loading="lazy"></figure>
 
-<p>Comparando los dos tendidos se ve de dónde sale la diferencia. El de estantes deja un hueco grande en el segundo estante: ese estante tiene el largo de las mangas, 64 cm, pero comparte el ancho con un canesú de apenas 14 cm de largo, y lo que queda a continuación del canesú no se usa. El mejor tendido aleatorio cubre casi todo el ancho de la tela con piezas grandes y deja las chicas para el final, donde entran una al lado de la otra. Con 148 cm de tela, el aprovechamiento sube al 88 %.</p>
+<p>Comparando los dos tendidos se ve de dónde sale la diferencia. El de estantes deja un hueco grande en el segundo estante, porque ese estante tiene el largo de las mangas, 64 cm, pero comparte el ancho con un canesú de apenas 14 cm de largo, y lo que queda a continuación del canesú no se usa. El mejor tendido aleatorio cubre casi todo el ancho de la tela con piezas grandes y deja las chicas para el final, donde entran una al lado de la otra. Con 148 cm de tela, el aprovechamiento sube al 88 %.</p>
 
 <h2 id="lo-que-falta">Lo que falta</h2>
 
-<p>Este modelo deja afuera varias cosas que, en la práctica, importan mucho. Las piezas reales no son rectángulos: un delantero tiene la curva del escote y la de la sisa, y una manga tiene la copa, así que dos piezas pueden encastrarse donde sus rectángulos se superponen. Eso permite tendidos más cortos que los que vimos, pero también vuelve el problema bastante más difícil de programar. Además, muchas piezas se cortan con la tela doblada al medio, apoyadas contra el doblez, y en la industria se tienden muchas prendas a la vez, en varios talles, lo que ofrece muchas más combinaciones para llenar huecos.</p>
+<p>Este modelo deja afuera varias cosas que, en la práctica, importan mucho. Las piezas reales no son rectángulos, ya que un delantero tiene la curva del escote y la de la sisa, y una manga tiene la copa, así que dos piezas pueden encastrarse donde sus rectángulos se superponen. Eso permite tendidos más cortos que los que vimos, pero también vuelve el problema bastante más difícil de programar. Además, muchas piezas se cortan con la tela doblada al medio, apoyadas contra el doblez, y en la industria se tienden muchas prendas a la vez, en varios talles, lo que ofrece muchas más combinaciones para llenar huecos.</p>
 
 <p>Los programas profesionales de tendido trabajan con las formas reales de las piezas y combinan heurísticas como estas con métodos de búsqueda local, que van mejorando una solución de a poco. Para una sola camisa, la conclusión es más modesta: vale la pena probar varios órdenes antes de comprar la tela. A mano, sobre el piso, lo que suele funcionar es acomodar primero las piezas grandes y dejar las chicas para los huecos, que es una versión de la heurística de los estantes... con la ventaja de que quien acomoda puede encastrar las curvas.</p>

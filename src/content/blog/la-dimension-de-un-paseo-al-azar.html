@@ -14,7 +14,7 @@ tags: ["Fractales", "Estadística", "Julia"]
 
 \[ \operatorname{E}\left[(B_H(t) - B_H(s))^2\right] = |t - s|^{2H}. \]
 
-<p>De ahí sale la covarianza, \(\operatorname{Cov}(B_H(t), B_H(s)) = \tfrac12\left(t^{2H} + s^{2H} - |t-s|^{2H}\right)\). Con \(H = \tfrac12\) es el browniano común, cuyos incrementos son independientes. Con \(H \neq \tfrac12\), los incrementos están correlacionados. Por ejemplo, la correlación entre dos incrementos consecutivos de igual largo es \(2^{2H-1} - 1\): con \(H = 0{,}7\) vale 0,32 (a una subida le suele seguir otra subida) y con \(H = 0{,}3\) vale \(-0{,}24\) (a una subida le suele seguir una bajada).</p>
+<p>De ahí sale la covarianza, \(\operatorname{Cov}(B_H(t), B_H(s)) = \tfrac12\left(t^{2H} + s^{2H} - |t-s|^{2H}\right)\). Con \(H = \tfrac12\) es el browniano común, cuyos incrementos son independientes. Con \(H \neq \tfrac12\), los incrementos están correlacionados. Por ejemplo, la correlación entre dos incrementos consecutivos de igual largo es \(2^{2H-1} - 1\), que con \(H = 0{,}7\) vale 0,32 (a una subida le suele seguir otra subida) y con \(H = 0{,}3\) vale \(-0{,}24\) (a una subida le suele seguir una bajada).</p>
 
 <p>Para simular \(B_H\) en \(n\) instantes alcanza con armar la matriz de covarianzas, calcular su factorización de Cholesky \(\Sigma = LL^\top\) y multiplicar \(L\) por un vector de normales independientes. No es el método más rápido (hay métodos basados en la transformada de Fourier que lo son mucho más), pero con 4096 instantes funciona sin problemas.</p>
 
@@ -37,7 +37,7 @@ camino(L, rng) = [0; L * randn(rng, size(L, 1))]</code></pre>
 
 \[ N(\delta) \approx \frac1\delta \cdot \frac{\delta^H}{\delta} = \delta^{-(2 - H)}. \]
 
-<p>La dimensión del gráfico es \(D = 2 - H\): 1,5 para el browniano común, y más cerca de 2 cuanto más chico es \(H\). Este cálculo es solo una heurística, pero el resultado es un teorema: con probabilidad 1, tanto la dimensión de cajas como la de Hausdorff del gráfico valen \(2 - H\).</p>
+<p>La dimensión del gráfico es \(D = 2 - H\), es decir, 1,5 para el browniano común, y más cerca de 2 cuanto más chico es \(H\). Este cálculo es solo una heurística, pero el resultado es un teorema: con probabilidad 1, tanto la dimensión de cajas como la de Hausdorff del gráfico valen \(2 - H\).</p>
 
 <p>Esto nos da también una forma de estimar \(H\). El <i>variograma</i>, el promedio de los cuadrados de los incrementos a distancia \(k\), es proporcional a \(k^{2H}\), así que la pendiente de su logaritmo contra \(\log k\) es \(2H\).</p>
 
@@ -62,7 +62,7 @@ end
 
 <h2 id="los-ceros">Los ceros</h2>
 
-<p>Hay otro fractal escondido en el paseo: el conjunto de instantes en que el camino vale cero. Como \(B_H(0) = 0\) y el camino es muy irregular, cerca de cada cero hay infinitos ceros más, amontonados como los puntos de un conjunto de Cantor. Su dimensión es \(1 - H\); para el browniano común, \(\tfrac12\).</p>
+<p>Hay otro fractal escondido en el paseo, el conjunto de instantes en que el camino vale cero. Como \(B_H(0) = 0\) y el camino es muy irregular, cerca de cada cero hay infinitos ceros más, amontonados como los puntos de un conjunto de Cantor. Su dimensión es \(1 - H\), y para el browniano común, \(\tfrac12\).</p>
 
 <p>Para el browniano común podemos comprobarlo con un paseo al azar de muchos pasos, que se simula con una suma acumulada de normales. Partimos el tiempo en bloques de \(k\) pasos, contamos cuántos bloques contienen un cambio de signo y miramos cómo cambia esa cantidad con \(k\).</p>
 
@@ -79,4 +79,4 @@ caminos = [cumsum([0; randn(rng, 2^20)]) for _ in 1:100]
 z = [mean(bloques_con_ceros(B, k) for B in caminos) for k in ks]
 pendiente(-log.(ks), log.(z))       # 0.4724…</code></pre>
 
-<p>La estimación da 0,47, un poco por debajo de \(\tfrac12\). Si en lugar de una sola regresión calculamos la pendiente entre cada par de valores consecutivos de \(k\), se ve que crece de 0,42 a 0,51 a medida que los bloques se agrandan: con bloques chicos, el paseo discreto todavía no se parece lo suficiente a un browniano. El paseo solo registra un cero cuando cambia de signo entre un paso y el siguiente; un browniano que pasara por esos mismos valores tendría, además, ceros escondidos entre los pasos, y por eso con bloques chicos se cuentan menos bloques con ceros de los que corresponderían.</p>
+<p>La estimación da 0,47, un poco por debajo de \(\tfrac12\). Si en lugar de una sola regresión calculamos la pendiente entre cada par de valores consecutivos de \(k\), se ve que crece de 0,42 a 0,51 a medida que los bloques se agrandan, porque con bloques chicos, el paseo discreto todavía no se parece lo suficiente a un browniano. El paseo solo registra un cero cuando cambia de signo entre un paso y el siguiente, mientras que un browniano que pasara por esos mismos valores tendría, además, ceros escondidos entre los pasos, y por eso con bloques chicos se cuentan menos bloques con ceros de los que corresponderían.</p>

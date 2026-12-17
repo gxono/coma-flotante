@@ -4,13 +4,13 @@ description: "El espectro multifractal f(α) de la cascada binomial: qué es el 
 pubDate: 2018-06-13
 tags: ["Fractales", "Julia"]
 ---
-<p>En <a href="../una-medida-con-muchas-dimensiones/">la entrada sobre la cascada binomial</a> describimos una medida con una familia entera de dimensiones \(D_q\), una para cada valor de \(q\), y quedó pendiente otra forma de mirar lo mismo: el <i>espectro multifractal</i> \(f(\alpha)\). Las dimensiones \(D_q\) resumen cómo se reparte la masa con una lupa que favorece los intervalos llenos o los vacíos; el espectro, en cambio, mira punto por punto cuán concentrada está la masa y agrupa los puntos según esa concentración.</p>
+<p>En <a href="../una-medida-con-muchas-dimensiones/">la entrada sobre la cascada binomial</a> describimos una medida con una familia entera de dimensiones \(D_q\), una para cada valor de \(q\), y quedó pendiente otra forma de mirar lo mismo, el <i>espectro multifractal</i> \(f(\alpha)\). Las dimensiones \(D_q\) resumen cómo se reparte la masa con una lupa que favorece los intervalos llenos o los vacíos. El espectro, en cambio, mira punto por punto cuán concentrada está la masa y agrupa los puntos según esa concentración.</p>
 
 <p>Recordemos la construcción: el intervalo \([0, 1]\) le da una proporción \(p = 0{,}3\) de su masa a la mitad izquierda y \(1 - p = 0{,}7\) a la derecha, cada mitad hace lo mismo con sus dos mitades, y así sucesivamente.</p>
 
 <h2 id="un-exponente-en-cada-punto">Un exponente en cada punto</h2>
 
-<p>Tomemos un punto \(x\) y llamemos \(I_n(x)\) al intervalo de largo \(2^{-n}\) que lo contiene. Para una medida repartida de manera uniforme, la masa de \(I_n(x)\) es \(2^{-n}\); para una medida concentrada en un punto, es 1. En general, se define el <i>exponente local</i> (o exponente de Hölder) de la medida en \(x\) como el número \(\alpha(x)\) que hace que</p>
+<p>Tomemos un punto \(x\) y llamemos \(I_n(x)\) al intervalo de largo \(2^{-n}\) que lo contiene. Para una medida repartida de manera uniforme, la masa de \(I_n(x)\) es \(2^{-n}\), y para una medida concentrada en un punto, es 1. En general, se define el <i>exponente local</i> (o exponente de Hölder) de la medida en \(x\) como el número \(\alpha(x)\) que hace que</p>
 
 \[ \mu\left(I_n(x)\right) \approx \left(2^{-n}\right)^{\alpha(x)}. \]
 
@@ -18,7 +18,7 @@ tags: ["Fractales", "Julia"]
 
 \[ \alpha = -c \log_2 p - (1 - c) \log_2 (1-p). \]
 
-<p>El exponente depende solo de la proporción de ceros. Va desde \(-\log_2 0{,}7 \approx 0{,}515\), en los puntos con todas las cifras iguales a 1 (como el extremo derecho del intervalo), hasta \(-\log_2 0{,}3 \approx 1{,}737\), en los puntos con todas las cifras iguales a 0. Un punto elegido al azar de manera uniforme tiene la mitad de ceros y la mitad de unos, y su exponente es \(\alpha_0 \approx 1{,}126\), mayor que 1: en la mayor parte del intervalo hay menos masa de la que habría con un reparto uniforme. Un punto elegido al azar según la masa tiene un 30 % de ceros, y su exponente es la entropía \(H(0{,}3) \approx 0{,}881\), que es justamente la dimensión de información \(D_1\).</p>
+<p>El exponente depende solo de la proporción de ceros. Va desde \(-\log_2 0{,}7 \approx 0{,}515\), en los puntos con todas las cifras iguales a 1 (como el extremo derecho del intervalo), hasta \(-\log_2 0{,}3 \approx 1{,}737\), en los puntos con todas las cifras iguales a 0. Un punto elegido al azar de manera uniforme tiene la mitad de ceros y la mitad de unos, y su exponente es \(\alpha_0 \approx 1{,}126\), mayor que 1, es decir, en la mayor parte del intervalo hay menos masa de la que habría con un reparto uniforme. Un punto elegido al azar según la masa tiene un 30 % de ceros, y su exponente es la entropía \(H(0{,}3) \approx 0{,}881\), que es justamente la dimensión de información \(D_1\).</p>
 
 <p>Ahora agrupemos los puntos según su exponente. El conjunto \(E_\alpha\) de los puntos con exponente \(\alpha\) es el conjunto de los números con una proporción \(c\) de ceros, y ya vimos que, por el resultado de Besicovitch y Eggleston, su dimensión es \(H(c)\). Esa dimensión, vista como función de \(\alpha\), es el espectro:</p>
 
@@ -26,11 +26,11 @@ tags: ["Fractales", "Julia"]
 
 <figure><img src="figura-1.png" alt="Espectro multifractal de la cascada binomial para p igual a 0,3 y 0,4: dos arcos con máximo 1; el de 0,3 va de 0,515 a 1,737 y toca la diagonal en 0,881; las estimaciones caen sobre la curva salvo para q negativo" loading="lazy"></figure>
 
-<p>La curva tiene forma de arco. Vale 0 en los extremos, porque los puntos con todas las cifras iguales son muy pocos, y llega a 1 en \(\alpha_0\), porque casi todos los puntos (en el sentido de la longitud) tienen la mitad de ceros. Además toca la diagonal \(f(\alpha) = \alpha\) en un único punto, \(\alpha = f(\alpha) = D_1\): el conjunto donde se concentra la masa tiene una dimensión igual a su exponente. Cuanto más se aleja \(p\) de \(\tfrac12\), más ancho es el arco; con \(p = \tfrac12\) la medida es uniforme y el arco se reduce a un punto, \((1, 1)\).</p>
+<p>La curva tiene forma de arco. Vale 0 en los extremos, porque los puntos con todas las cifras iguales son muy pocos, y llega a 1 en \(\alpha_0\), porque casi todos los puntos (en el sentido de la longitud) tienen la mitad de ceros. Además toca la diagonal \(f(\alpha) = \alpha\) en un único punto, \(\alpha = f(\alpha) = D_1\), es decir, el conjunto donde se concentra la masa tiene una dimensión igual a su exponente. Cuanto más se aleja \(p\) de \(\tfrac12\), más ancho es el arco, y con \(p = \tfrac12\) la medida es uniforme y el arco se reduce a un punto, \((1, 1)\).</p>
 
 <h2 id="la-transformada-de-legendre">La transformada de Legendre</h2>
 
-<p>¿Qué tiene que ver \(f(\alpha)\) con las dimensiones \(D_q\)? Llamemos \(\tau(q) = (q - 1) D_q\), de manera que \(\sum_i \mu_i^q \approx \delta^{\tau(q)}\) cuando los intervalos tienen largo \(\delta\). Agrupemos los intervalos según su exponente: los que tienen exponente cerca de \(\alpha\) son unos \(\delta^{-f(\alpha)}\) (por la definición de dimensión), y cada uno tiene masa \(\delta^\alpha\). Entonces</p>
+<p>¿Qué tiene que ver \(f(\alpha)\) con las dimensiones \(D_q\)? Llamemos \(\tau(q) = (q - 1) D_q\), de manera que \(\sum_i \mu_i^q \approx \delta^{\tau(q)}\) cuando los intervalos tienen largo \(\delta\). Agrupemos los intervalos según su exponente. Los que tienen exponente cerca de \(\alpha\) son unos \(\delta^{-f(\alpha)}\) (por la definición de dimensión), y cada uno tiene masa \(\delta^\alpha\). Entonces</p>
 
 \[ \sum_i \mu_i^q \approx \sum_\alpha \delta^{-f(\alpha)}\, \delta^{q\alpha} = \sum_\alpha \delta^{\,q\alpha - f(\alpha)}. \]
 
@@ -38,7 +38,7 @@ tags: ["Fractales", "Julia"]
 
 \[ \tau(q) = \min_\alpha \left(q\alpha - f(\alpha)\right), \qquad f(\alpha) = \min_q \left(q\alpha - \tau(q)\right). \]
 
-<p>Esta relación se llama <i>transformada de Legendre</i>, la misma que en termodinámica relaciona la energía libre con la entropía (y la analogía no es casual: \(q\) cumple el papel de la inversa de la temperatura). El mínimo se alcanza donde \(\alpha = \tau'(q)\), de modo que cada valor de \(q\) elige un exponente. Con \(q = 0\) se elige el máximo del espectro, \(f = D_0 = 1\); con \(q = 1\), el punto de contacto con la diagonal, \(\alpha = f = D_1\); con \(q\) grande, los exponentes chicos, donde la masa está concentrada; con \(q\) negativo, los grandes. En la cascada, el exponente elegido por \(q\) es el de los puntos con proporción de ceros</p>
+<p>Esta relación se llama <i>transformada de Legendre</i>, la misma que en termodinámica relaciona la energía libre con la entropía (y la analogía no es casual, ya que \(q\) cumple el papel de la inversa de la temperatura). El mínimo se alcanza donde \(\alpha = \tau'(q)\), de modo que cada valor de \(q\) elige un exponente. Con \(q = 0\) se elige el máximo del espectro, \(f = D_0 = 1\). Con \(q = 1\), el punto de contacto con la diagonal, \(\alpha = f = D_1\). Con \(q\) grande, los exponentes chicos, donde la masa está concentrada, y con \(q\) negativo, los grandes. En la cascada, el exponente elegido por \(q\) es el de los puntos con proporción de ceros</p>
 
 \[ c(q) = \frac{p^q}{p^q + (1-p)^q}. \]
 
@@ -46,7 +46,7 @@ tags: ["Fractales", "Julia"]
 
 <h2 id="estimar-sin-derivar">Estimar sin derivar</h2>
 
-<p>Con datos, la transformada de Legendre es incómoda: hay que estimar \(\tau(q)\), derivarla numéricamente y combinar las dos cosas, y los errores se amplifican en cada paso. En 1989, Ashvin Chhabra y Roderick Jensen propusieron un camino directo. Para cada \(q\) se arma una medida nueva, la medida «vista con la lupa \(q\)»,</p>
+<p>Con datos, la transformada de Legendre es incómoda, porque hay que estimar \(\tau(q)\), derivarla numéricamente y combinar las dos cosas, y los errores se amplifican en cada paso. En 1989, Ashvin Chhabra y Roderick Jensen propusieron un camino directo. Para cada \(q\) se arma una medida nueva, la medida «vista con la lupa \(q\)»,</p>
 
 \[ \mu_i(q) = \frac{\mu_i^q}{\sum_j \mu_j^q}, \]
 
@@ -54,7 +54,7 @@ tags: ["Fractales", "Julia"]
 
 \[ \alpha(q) = \lim_{\delta \to 0} \frac{\sum_i \mu_i(q) \log \mu_i}{\log \delta}, \qquad f(q) = \lim_{\delta \to 0} \frac{\sum_i \mu_i(q) \log \mu_i(q)}{\log \delta}. \]
 
-<p>El primero es el exponente promedio de los intervalos que la lupa favorece, y el segundo es la dimensión de información de la medida \(\mu(q)\), que se concentra justamente sobre \(E_{\alpha(q)}\). Ninguno necesita derivadas: los dos límites se estiman con una regresión contra \(\log \delta\), igual que las dimensiones \(D_q\). Usamos los mismos diez millones de puntos del juego del caos que en la entrada anterior.</p>
+<p>El primero es el exponente promedio de los intervalos que la lupa favorece, y el segundo es la dimensión de información de la medida \(\mu(q)\), que se concentra justamente sobre \(E_{\alpha(q)}\). Ninguno necesita derivadas, ya que los dos límites se estiman con una regresión contra \(\log \delta\), igual que las dimensiones \(D_q\). Usamos los mismos diez millones de puntos del juego del caos que en la entrada anterior.</p>
 
 <pre><code class="language-julia">using Random, Statistics
 pendiente(x, y) = cov(x, y) / var(x)
@@ -112,7 +112,7 @@ end
 # q = 4: α = 0.556, f = 0.212   (teóricos: 0.554, 0.207)
 # q = 8: α = 0.517, f = 0.014   (teóricos: 0.516, 0.013)</code></pre>
 
-<p>Para \(q\) entre 0 y 2 la coincidencia es de tres cifras, y para \(q = 4\) y \(q = 8\), de dos. Para \(q\) negativo, la lupa favorece los intervalos casi vacíos, que son justamente los que el juego del caos visita poco, y la estimación se descompone: el exponente \(\alpha(q)\) no llega tan lejos como debería, y los puntos estimados quedan por encima del arco teórico. Con \(q = -4\), por ejemplo, el punto estimado tiene \(\alpha = 1{,}679\) y \(f = 0{,}356\), mientras que el arco, en ese mismo \(\alpha\), vale 0,274. Es el mismo problema que tenían las \(D_q\) con \(q\) negativo, ahora más visible.</p>
+<p>Para \(q\) entre 0 y 2 la coincidencia es de tres cifras, y para \(q = 4\) y \(q = 8\), de dos. Para \(q\) negativo, la lupa favorece los intervalos casi vacíos, que son justamente los que el juego del caos visita poco, y la estimación se descompone, es decir, el exponente \(\alpha(q)\) no llega tan lejos como debería, y los puntos estimados quedan por encima del arco teórico. Con \(q = -4\), por ejemplo, el punto estimado tiene \(\alpha = 1{,}679\) y \(f = 0{,}356\), mientras que el arco, en ese mismo \(\alpha\), vale 0,274. Es el mismo problema que tenían las \(D_q\) con \(q\) negativo, ahora más visible.</p>
 
 <h2 id="el-histograma-llega-tarde">El histograma llega tarde</h2>
 
@@ -129,6 +129,6 @@ end
 
 <figure><img src="figura-2.png" alt="Aproximaciones del espectro por el método del histograma con n igual a 10, 40 y 160, todas por debajo del arco límite y acercándose a él lentamente" loading="lazy"></figure>
 
-<p>Con \(n = 160\), es decir, con intervalos de largo \(2^{-160}\), el máximo todavía está 0,025 por debajo de 1, y el valor en \(D_1\), 0,024 por debajo de 0,881. El error viene de la aproximación de Stirling, \(\log_2 \binom{n}{k} = n H(k/n) - \tfrac12 \log_2 n + \cdots\), y es del orden de \(\log(n)/n\). Con datos reales es mucho peor: diez millones de puntos alcanzan, con suerte, para \(n = 20\). El método de Chhabra y Jensen evita el problema porque nunca divide un logaritmo por \(\log \delta\) en una sola escala: usa las pendientes entre escalas, y los términos como \(\tfrac12 \log_2 n\), que cambian despacio, casi no las afectan.</p>
+<p>Con \(n = 160\), es decir, con intervalos de largo \(2^{-160}\), el máximo todavía está 0,025 por debajo de 1, y el valor en \(D_1\), 0,024 por debajo de 0,881. El error viene de la aproximación de Stirling, \(\log_2 \binom{n}{k} = n H(k/n) - \tfrac12 \log_2 n + \cdots\), y es del orden de \(\log(n)/n\). Con datos reales es mucho peor, porque diez millones de puntos alcanzan, con suerte, para \(n = 20\). El método de Chhabra y Jensen evita el problema porque nunca divide un logaritmo por \(\log \delta\) en una sola escala, y usa en cambio las pendientes entre escalas, y los términos como \(\tfrac12 \log_2 n\), que cambian despacio, casi no las afectan.</p>
 
-<p>En 1987, Charles Meneveau y Katepalli Sreenivasan propusieron un modelo para la disipación de energía en un fluido turbulento, el <i>modelo p</i>, que es casi la misma cascada: la única diferencia es que, en cada paso, la mitad que se lleva la proporción mayor se elige al azar. Eso cambia dónde están los picos, pero no el espectro, y con un reparto de 0,7 y 0,3 el espectro del modelo se ajusta muy bien al que se mide en experimentos de turbulencia.</p>
+<p>En 1987, Charles Meneveau y Katepalli Sreenivasan propusieron un modelo para la disipación de energía en un fluido turbulento, el <i>modelo p</i>, que es casi la misma cascada, y la única diferencia es que, en cada paso, la mitad que se lleva la proporción mayor se elige al azar. Eso cambia dónde están los picos, pero no el espectro, y con un reparto de 0,7 y 0,3 el espectro del modelo se ajusta muy bien al que se mide en experimentos de turbulencia.</p>

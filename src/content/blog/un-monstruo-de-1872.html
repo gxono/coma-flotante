@@ -8,7 +8,7 @@ tags: ["Fractales", "Cálculo", "Julia"]
 
 \[ W(x) = \sum_{n=0}^{\infty} a^n \cos(b^n \pi x), \]
 
-<p>con \(0 &lt; a &lt; 1\), \(b\) un entero impar y \(ab &gt; 1 + \tfrac32\pi\). La suma converge uniformemente porque \(a &lt; 1\), así que \(W\) es continua; pero cada término oscila \(b\) veces más rápido que el anterior y, como \(ab &gt; 1\), las pendientes de los términos crecen sin control. Hasta entonces, muchos matemáticos daban por sentado que una función continua tenía que ser derivable salvo en algunos puntos aislados, y el ejemplo no fue bien recibido por todos. Veinte años después, Charles Hermite todavía le escribía a Stieltjes que se apartaba «con espanto y horror de esta plaga lamentable de las funciones continuas que no tienen derivada».</p>
+<p>con \(0 &lt; a &lt; 1\), \(b\) un entero impar y \(ab &gt; 1 + \tfrac32\pi\). La suma converge uniformemente porque \(a &lt; 1\), así que \(W\) es continua, pero cada término oscila \(b\) veces más rápido que el anterior y, como \(ab &gt; 1\), las pendientes de los términos crecen sin control. Hasta entonces, muchos matemáticos daban por sentado que una función continua tenía que ser derivable salvo en algunos puntos aislados, y el ejemplo no fue bien recibido por todos. Veinte años después, Charles Hermite todavía le escribía a Stieltjes que se apartaba «con espanto y horror de esta plaga lamentable de las funciones continuas que no tienen derivada».</p>
 
 <p>Las condiciones de Weierstrass eran más exigentes de lo necesario. En 1916, G. H. Hardy demostró que alcanza con \(ab \ge 1\). En esta entrada vamos a usar la versión que se estudia hoy, con \(\cos(2\pi b^n x)\), que tiene período 1:</p>
 
@@ -20,7 +20,7 @@ tags: ["Fractales", "Cálculo", "Julia"]
 
 \[ W(x) = \cos(2\pi x) + a\,W(bx). \]
 
-<p>Es decir, salvo por un coseno suave, el gráfico de \(W\) sobre \([0, \tfrac1b]\) es el gráfico entero comprimido \(b\) veces a lo ancho y \(1/a\) veces a lo alto. Como \(a &gt; 1/b\), lo alto se achica menos que lo ancho, y cada ampliación muestra oscilaciones relativamente más grandes que la anterior. El gráfico no es autosemejante, porque las escalas horizontal y vertical son distintas; se dice que es <i>autoafín</i>.</p>
+<p>Es decir, salvo por un coseno suave, el gráfico de \(W\) sobre \([0, \tfrac1b]\) es el gráfico entero comprimido \(b\) veces a lo ancho y \(1/a\) veces a lo alto. Como \(a &gt; 1/b\), lo alto se achica menos que lo ancho, y cada ampliación muestra oscilaciones relativamente más grandes que la anterior. El gráfico no es autosemejante, porque las escalas horizontal y vertical son distintas, y se dice que es <i>autoafín</i>.</p>
 
 <figure><img src="figura-1.png" alt="Gráfico de la función de Weierstrass con a igual a 0,7 y b igual a 2 en el intervalo de 0 a 1, y debajo el tramo de 0 a un octavo ampliado, con el mismo aspecto dentado" loading="lazy"></figure>
 
@@ -32,7 +32,7 @@ tags: ["Fractales", "Cálculo", "Julia"]
 
 <h2 id="ciento-cuarenta-y-seis-anos">Ciento cuarenta y seis años</h2>
 
-<p>Para la dimensión de cajas, el razonamiento anterior se puede convertir en una demostración sin demasiado esfuerzo; James Kaplan, John Mallet-Paret y James Yorke lo publicaron en 1984. La dimensión de Hausdorff es mucho más difícil, porque permite cubrir el gráfico con conjuntos de tamaños distintos y no alcanza con contar oscilaciones. Que también vale \(2 + \log a / \log b\) fue una conjetura durante décadas. En 2014, Krzysztof Barański, Balázs Bárány y Julia Romanowska la demostraron para una parte de los valores de \(a\), y Weixiao Shen la completó para todo entero \(b \ge 2\) y todo \(a\) entre \(1/b\) y 1. Su artículo circuló como preprint en 2015 y se publicó este año en <i>Mathematische Zeitschrift</i>, ciento cuarenta y seis años después de la presentación de Weierstrass.</p>
+<p>Para la dimensión de cajas, el razonamiento anterior se puede convertir en una demostración sin demasiado esfuerzo. James Kaplan, John Mallet-Paret y James Yorke lo publicaron en 1984. La dimensión de Hausdorff es mucho más difícil, porque permite cubrir el gráfico con conjuntos de tamaños distintos y no alcanza con contar oscilaciones. Que también vale \(2 + \log a / \log b\) fue una conjetura durante décadas. En 2014, Krzysztof Barański, Balázs Bárány y Julia Romanowska la demostraron para una parte de los valores de \(a\), y Weixiao Shen la completó para todo entero \(b \ge 2\) y todo \(a\) entre \(1/b\) y 1. Su artículo circuló como preprint en 2015 y se publicó este año en <i>Mathematische Zeitschrift</i>, ciento cuarenta y seis años después de la presentación de Weierstrass.</p>
 
 <h2 id="contar-cajas-sobre-una-grilla">Contar cajas sobre una grilla</h2>
 
@@ -73,7 +73,7 @@ end
 # a = 0.7, b = 2: D ≈ 1.473 (teórica 1.485)
 # a = 0.8, b = 2: D ≈ 1.654 (teórica 1.678)</code></pre>
 
-<p>Las estimaciones son buenas, aunque se quedan un poco cortas, y tanto más cortas cuanto más áspero es el gráfico. La razón es que la grilla tiene una resolución finita: entre dos puntos consecutivos, separados por \(2^{-20}\), la función sube y baja, y esas oscilaciones no entran en el cálculo. Cuanto más grande es \(a\), más pesan los términos que oscilan más rápido que la grilla, y más subestima la regresión. La figura muestra lo mismo para dieciséis combinaciones de \(a\) y \(b\).</p>
+<p>Las estimaciones son buenas, aunque se quedan un poco cortas, y tanto más cortas cuanto más áspero es el gráfico. La razón es que la grilla tiene una resolución finita, y entre dos puntos consecutivos, separados por \(2^{-20}\), la función sube y baja, y esas oscilaciones no entran en el cálculo. Cuanto más grande es \(a\), más pesan los términos que oscilan más rápido que la grilla, y más subestima la regresión. La figura muestra lo mismo para dieciséis combinaciones de \(a\) y \(b\).</p>
 
 <figure><img src="figura-2.png" alt="Dimensión estimada contra dimensión según la fórmula, para b igual a 2 y 3 y ocho valores de a: los puntos siguen la diagonal y se quedan por debajo cuando la dimensión pasa de 1,5; la curva de Takagi aparece con 1,050" loading="lazy"></figure>
 
@@ -90,4 +90,4 @@ takagi(x) = sum(tri(2.0^n * x) / 2^n for n in 0:40)
 y = takagi.(x)
 pendiente(js .* log(2), log.([cajas(y, j) for j in js]))     # 1.0498…</code></pre>
 
-<p>La regresión da 1,05: el logaritmo se nota en las escalas que podemos ver, aunque desaparece en el límite. Pero dimensión 1 no quiere decir que la curva sea como un segmento. Una función con gráfico de largo finito es de variación acotada, y Lebesgue demostró que esas funciones son derivables en casi todo punto. Como \(T\) no es derivable en ninguno, su gráfico tiene largo infinito... encerrado en un rectángulo de ancho 1 y alto \(\tfrac23\).</p>
+<p>La regresión da 1,05, porque el logaritmo se nota en las escalas que podemos ver, aunque desaparece en el límite. Pero dimensión 1 no quiere decir que la curva sea como un segmento. Una función con gráfico de largo finito es de variación acotada, y Lebesgue demostró que esas funciones son derivables en casi todo punto. Como \(T\) no es derivable en ninguno, su gráfico tiene largo infinito... encerrado en un rectángulo de ancho 1 y alto \(\tfrac23\).</p>

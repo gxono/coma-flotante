@@ -1,6 +1,6 @@
 ---
 title: "Una función y cinco clases de números"
-description: "Una función de una línea para el valor actual neto, usada sin cambios con decimales, fracciones exactas, precisión arbitraria, números duales de ForwardDiff para calcular la TIR por Newton y mediciones con incertidumbre de Measurements.jl; dónde falla la combinación y por qué en Julia el código genérico no es más lento."
+description: "Una función de una línea para el valor actual neto, usada sin cambios con decimales, fracciones exactas, precisión arbitraria, números duales de ForwardDiff para calcular la TIR por Newton y mediciones con incertidumbre de Measurements.jl, y después, dónde falla la combinación y por qué en Julia el código genérico no es más lento."
 pubDate: 2026-11-17
 tags: ["Julia", "Python", "R"]
 ---
@@ -18,7 +18,7 @@ flujos = [-1000.0, 300.0, 400.0, 500.0]
 van(0.10, flujos)   # -21.04
 van(0.08, flujos)   # 17.63</code></pre>
 
-<p>Al 10 % anual, el proyecto no conviene; al 8 %, sí. La TIR está en algún lugar entre las dos tasas. Notemos que en la función no hay ningún tipo: no dice que la tasa sea un número decimal ni que los flujos sean un vector de decimales. Vamos a aprovecharlo.</p>
+<p>Al 10 % anual, el proyecto no conviene, y al 8 %, sí. La TIR está en algún lugar entre las dos tasas. Notemos que en la función no hay ningún tipo, es decir, no dice que la tasa sea un número decimal ni que los flujos sean un vector de decimales. Vamos a aprovecharlo.</p>
 
 <h2>Fracciones y precisión arbitraria</h2>
 
@@ -34,7 +34,7 @@ van(0.08, flujos)   # 17.63</code></pre>
 
 <h2>Derivar sin derivar</h2>
 
-<p>Para encontrar la TIR podemos usar el método de Newton, que necesita la derivada del VAN respecto de la tasa. Podríamos calcularla a mano, pero hay una alternativa: ForwardDiff.jl, un paquete de diferenciación automática. Su idea es pasarle a la función un <em>número dual</em>, un número que lleva consigo, además de su valor, su derivada, y para el que las operaciones aritméticas están definidas siguiendo las reglas de derivación. La función hace su cálculo como siempre y, al final, la derivada sale exacta (no es una aproximación por diferencias finitas):</p>
+<p>Para encontrar la TIR podemos usar el método de Newton, que necesita la derivada del VAN respecto de la tasa. Podríamos calcularla a mano, pero hay una alternativa, ForwardDiff.jl, un paquete de diferenciación automática. Su idea es pasarle a la función un <em>número dual</em>, un número que lleva consigo, además de su valor, su derivada, y para el que las operaciones aritméticas están definidas siguiendo las reglas de derivación. La función hace su cálculo como siempre y, al final, la derivada sale exacta (no es una aproximación por diferencias finitas):</p>
 
 <pre><code class="language-julia">using ForwardDiff
 
@@ -63,7 +63,7 @@ inciertos = [-1000 ± 0, 300 ± 30, 400 ± 40, 500 ± 50]
 van(0.10, inciertos)       # -21.0 ± 57.0
 van(0.10 ± 0.01, flujos)   # -21.0 ± 19.0</code></pre>
 
-<p>Con flujos inciertos, el VAN al 10 % es de \(-21 \pm 57\): el signo, que es lo que decide si el proyecto conviene, queda dentro del margen de error. La incertidumbre en la tasa, en cambio, pesa bastante menos. Otra vez, <code>van</code> no cambió.</p>
+<p>Con flujos inciertos, el VAN al 10 % es de \(-21 \pm 57\), y el signo, que es lo que decide si el proyecto conviene, queda dentro del margen de error. La incertidumbre en la tasa, en cambio, pesa bastante menos. Otra vez, <code>van</code> no cambió.</p>
 
 <h2>Donde la combinación falla</h2>
 
@@ -81,9 +81,9 @@ Candidates:
   /(x::AbstractFloat, y::ForwardDiff.Dual{Ty}) where Ty
     @ ForwardDiff</code></pre>
 
-<p>Dentro de <code>tir</code>, ForwardDiff le pasa a <code>van</code> una tasa dual, y la función tiene que dividir un flujo con incertidumbre por un número dual. Measurements define cómo dividir una medición por cualquier número real; ForwardDiff define cómo dividir cualquier número decimal por un dual. Las dos definiciones sirven, y Julia no tiene forma de decidir cuál es más específica, así que se niega a elegir. Es lo que se llama una ambigüedad de métodos, y es el límite de este mecanismo: dos paquetes se combinan sin esfuerzo mientras sus definiciones no se pisen. Cuando se pisan, alguien tiene que escribir el método para el caso combinado.</p>
+<p>Dentro de <code>tir</code>, ForwardDiff le pasa a <code>van</code> una tasa dual, y la función tiene que dividir un flujo con incertidumbre por un número dual. Measurements define cómo dividir una medición por cualquier número real, y ForwardDiff define cómo dividir cualquier número decimal por un dual. Las dos definiciones sirven, y Julia no tiene forma de decidir cuál es más específica, así que se niega a elegir. Es lo que se llama una ambigüedad de métodos, y es el límite de este mecanismo: dos paquetes se combinan sin esfuerzo mientras sus definiciones no se pisen. Cuando se pisan, alguien tiene que escribir el método para el caso combinado.</p>
 
-<p>Para este caso, Measurements trae una salida: la macro <code>@uncertain</code>, que propaga la incertidumbre a través de cualquier función de números reales, calculando sus derivadas numéricamente.</p>
+<p>Para este caso, Measurements trae una salida, la macro <code>@uncertain</code>, que propaga la incertidumbre a través de cualquier función de números reales, calculando sus derivadas numéricamente.</p>
 
 <pre><code class="language-julia">tir3(a, b, c) = tir([-1000, a, b, c])
 @uncertain tir3(300 ± 30, 400 ± 40, 500 ± 50)   # 0.089 ± 0.03</code></pre>
@@ -92,11 +92,11 @@ Candidates:
 
 <h2>Por qué funciona</h2>
 
-<p>Detrás de todo esto está el despacho múltiple, que ya comparamos con los multimétodos de Clojure en <a href="../que-metodo-le-toca/">otra entrada</a>. Cuando <code>van</code> calcula <code>f / (1 + tasa)</code>, Julia elige qué división ejecutar según los tipos de los dos operandos. Measurements agregó métodos de <code>/</code> para sus mediciones, ForwardDiff para sus duales y Julia trae los de las fracciones y los de precisión arbitraria; <code>van</code> se limita a dividir.</p>
+<p>Detrás de todo esto está el despacho múltiple, que ya comparamos con los multimétodos de Clojure en <a href="../que-metodo-le-toca/">otra entrada</a>. Cuando <code>van</code> calcula <code>f / (1 + tasa)</code>, Julia elige qué división ejecutar según los tipos de los dos operandos. Measurements agregó métodos de <code>/</code> para sus mediciones, ForwardDiff para sus duales y Julia trae los de las fracciones y los de precisión arbitraria, mientras que <code>van</code> se limita a dividir.</p>
 
-<p>Ahora bien, esto no es exclusivo de Julia. En Python, la misma función, escrita con una suma sobre un generador, funciona con fracciones del módulo <code>fractions</code> y con mediciones del paquete <code>uncertainties</code>, porque Python resuelve las operaciones en el momento de ejecutarlas, según el objeto que recibe. La diferencia aparece cuando se quiere velocidad. En Python, la versión rápida de <code>van</code> usaría NumPy, y NumPy trabaja con arreglos de números de máquina: un arreglo de mediciones con incertidumbre se convierte en un arreglo de objetos, que NumPy recorre a la velocidad de Python puro. Y una función escrita con NumPy no se puede derivar con una biblioteca de diferenciación automática como JAX, que pide reescribirla con sus propias versiones de las funciones de NumPy (<code>jax.numpy</code>). Hay que elegir entre el código genérico y el código rápido.</p>
+<p>Ahora bien, esto no es exclusivo de Julia. En Python, la misma función, escrita con una suma sobre un generador, funciona con fracciones del módulo <code>fractions</code> y con mediciones del paquete <code>uncertainties</code>, porque Python resuelve las operaciones en el momento de ejecutarlas, según el objeto que recibe. La diferencia aparece cuando se quiere velocidad. En Python, la versión rápida de <code>van</code> usaría NumPy, y NumPy trabaja con arreglos de números de máquina, así que un arreglo de mediciones con incertidumbre se convierte en un arreglo de objetos, que NumPy recorre a la velocidad de Python puro. Y una función escrita con NumPy no se puede derivar con una biblioteca de diferenciación automática como JAX, que pide reescribirla con sus propias versiones de las funciones de NumPy (<code>jax.numpy</code>). Hay que elegir entre el código genérico y el código rápido.</p>
 
-<p>En Julia esa elección no existe, porque la función se compila para cada combinación de tipos con la que se la llama (como vimos en la entrada anterior). <code>van(0.10, flujos)</code> con decimales tarda unas decenas de nanosegundos, sin reservar memoria, y la versión con mediciones es una versión compilada aparte, específica para mediciones. Por eso los paquetes de Julia suelen escribirse de manera genérica, sin restringir los tipos de los argumentos: no cuesta nada, y cualquier otro paquete puede aprovecharlo.</p>
+<p>En Julia esa elección no existe, porque la función se compila para cada combinación de tipos con la que se la llama (como vimos en la entrada anterior). <code>van(0.10, flujos)</code> con decimales tarda unas decenas de nanosegundos, sin reservar memoria, y la versión con mediciones es una versión compilada aparte, específica para mediciones. Por eso los paquetes de Julia suelen escribirse de manera genérica, sin restringir los tipos de los argumentos, porque no cuesta nada, y cualquier otro paquete puede aprovecharlo.</p>
 
 <p>En R, el sistema S3 elige el método según la clase de un argumento, y hay paquetes que propagan incertidumbres (como <code>errors</code>) o que trabajan con fracciones exactas, pero la mayor parte del código numérico de R termina en funciones escritas en C o en Fortran, que solo conocen los números de máquina.</p>
 

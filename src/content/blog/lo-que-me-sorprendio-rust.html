@@ -6,9 +6,9 @@ tags: ["Rust", "Julia", "R"]
 ---
 <p>Esta es la cuarta entrada de la serie sobre lenguajes que fui aprendiendo por fuera del trabajo, mirados desde lo que uso a diario: el ecosistema TeX (LaTeX, ConTeXt, MetaPost), Julia y R. Las anteriores fueron sobre <a href="../lo-que-me-sorprendio-marimo/">marimo</a>, <a href="../lo-que-me-sorprendio-lilypond/">LilyPond</a> y <a href="../lo-que-me-sorprendio-clojure/">Clojure</a>. Esta vez le toca a Rust.</p>
 
-<p>Aprendí Rust por dos motivos. El primero es Typst, que uso para casi todo lo que escribo: su compilador está escrito en Rust, y sus plugins son módulos de WebAssembly que en general también se escriben en Rust. El segundo es que quería un lenguaje compilado y de bajo nivel para las cosas que en Julia o en R no me convienen. Lo aprendí con el libro oficial, <em>The Rust Programming Language</em>, que se puede leer gratis en línea.</p>
+<p>Aprendí Rust por dos motivos. El primero es Typst, que uso para casi todo lo que escribo, y su compilador está escrito en Rust, y sus plugins son módulos de WebAssembly que en general también se escriben en Rust. El segundo es que quería un lenguaje compilado y de bajo nivel para las cosas que en Julia o en R no me convienen. Lo aprendí con el libro oficial, <em>The Rust Programming Language</em>, que se puede leer gratis en línea.</p>
 
-<p>Rust es un lenguaje de sistemas: compila a código de máquina, no necesita un intérprete ni una máquina virtual, y se usa donde antes se usaban C y C++. Su versión 1.0 salió en 2015, y todos los ejemplos de esta entrada están probados con la versión 1.97.</p>
+<p>Rust es un lenguaje de sistemas, es decir, compila a código de máquina, no necesita un intérprete ni una máquina virtual, y se usa donde antes se usaban C y C++. Su versión 1.0 salió en 2015, y todos los ejemplos de esta entrada están probados con la versión 1.97.</p>
 
 <h2>Todo quieto, salvo pedido</h2>
 
@@ -32,11 +32,11 @@ help: consider making this binding mutable
 2 |     let mut x = 5;
   |         +++</code></pre>
 
-<p>Para que una variable se pueda modificar hay que declararla con <code>let mut</code>. Julia tiene algo parecido en sentido contrario: todo se puede reasignar, y la inmutabilidad hay que pedirla (con <code>const</code> o con un <code>struct</code> sin <code>mutable</code>), y Rust invierte ese orden. En Clojure, como vimos en la entrada anterior, los que no cambian son los valores; en Rust, la restricción está sobre la variable, y con <code>mut</code> se levanta.</p>
+<p>Para que una variable se pueda modificar hay que declararla con <code>let mut</code>. Julia tiene algo parecido en sentido contrario, ya que todo se puede reasignar, y la inmutabilidad hay que pedirla (con <code>const</code> o con un <code>struct</code> sin <code>mutable</code>), y Rust invierte ese orden. En Clojure, como vimos en la entrada anterior, los que no cambian son los valores, mientras que en Rust, la restricción está sobre la variable, y con <code>mut</code> se levanta.</p>
 
 <h2>Cada valor tiene un dueño</h2>
 
-<p>Esta es la idea central de Rust, y no tiene equivalente en Julia ni en R. Los dos tienen un recolector de basura (<em>garbage collector</em>): un proceso que, cada tanto, busca la memoria que ya nadie usa y la libera. Rust no lo tiene. En su lugar, cada valor tiene un único dueño, que es una variable, y cuando el dueño deja de existir, el valor se libera.</p>
+<p>Esta es la idea central de Rust, y no tiene equivalente en Julia ni en R. Los dos tienen un recolector de basura (<em>garbage collector</em>), es decir, un proceso que, cada tanto, busca la memoria que ya nadie usa y la libera. Rust no lo tiene. En su lugar, cada valor tiene un único dueño, que es una variable, y cuando el dueño deja de existir, el valor se libera.</p>
 
 <p>La consecuencia se ve enseguida. En Julia, si escribimos <code>b = a</code>, las dos variables apuntan al mismo vector:</p>
 
@@ -82,7 +82,7 @@ let mut s = String::from("hola");
 let n = largo(&amp;s);   // 4
 agregar(&amp;mut s);     // s vale "hola mundo"</code></pre>
 
-<p>La firma de cada función dice qué hace con lo que recibe: <code>largo</code> solo lo lee y <code>agregar</code> lo modifica. En Julia, la convención del signo de exclamación (<code>push!</code>, <code>sort!</code>) avisa lo mismo, pero es solo una convención; en Rust lo controla el compilador. Y hay una regla más: mientras exista un préstamo para leer, nadie puede modificar el valor. El encargado de verificarlo es el <em>borrow checker</em>:</p>
+<p>La firma de cada función dice qué hace con lo que recibe: <code>largo</code> solo lo lee y <code>agregar</code> lo modifica. En Julia, la convención del signo de exclamación (<code>push!</code>, <code>sort!</code>) avisa lo mismo, pero es solo una convención, mientras que en Rust lo controla el compilador. Y hay una regla más: mientras exista un préstamo para leer, nadie puede modificar el valor. El encargado de verificarlo es el <em>borrow checker</em>:</p>
 
 <pre><code class="language-rust">let mut s = String::from("hola");
 let r = &amp;s;
@@ -93,7 +93,7 @@ println!("{r}");</code></pre>
 
 <h2>Dos clases de texto</h2>
 
-<p>En Julia hay un solo tipo de cadena, <code>String</code>, y en R un vector de caracteres. Rust tiene dos. <code>String</code> es dueña de su texto (lo puede hacer crecer, como hicimos con <code>push_str</code>), y <code>&amp;str</code> es un préstamo: una vista de un pedazo de texto que pertenece a otro.</p>
+<p>En Julia hay un solo tipo de cadena, <code>String</code>, y en R un vector de caracteres. Rust tiene dos. <code>String</code> es dueña de su texto (lo puede hacer crecer, como hicimos con <code>push_str</code>), y <code>&amp;str</code> es un préstamo, es decir, una vista de un pedazo de texto que pertenece a otro.</p>
 
 <pre><code class="language-rust">let s = String::from("hola mundo");
 let saludo: &amp;str = &amp;s[0..4];   // "hola"</code></pre>
@@ -117,11 +117,11 @@ palabra.chars().count()   // 5 letras</code></pre>
 <pre><code class="language-rust">for i in 0..5 { print!("{i} "); }    // 0 1 2 3 4
 for i in 0..=5 { print!("{i} "); }   // 0 1 2 3 4 5</code></pre>
 
-<p>Esto va de la mano con que Rust, como la mayoría de los lenguajes, cuenta las posiciones desde 0: en un vector de largo <code>n</code>, los índices válidos son <code>0..n</code>. Julia y R cuentan desde 1, y en ellos el rango de los índices es <code>1:n</code>, con los dos extremos incluidos.</p>
+<p>Esto va de la mano con que Rust, como la mayoría de los lenguajes, cuenta las posiciones desde 0, así que en un vector de largo <code>n</code>, los índices válidos son <code>0..n</code>. Julia y R cuentan desde 1, y en ellos el rango de los índices es <code>1:n</code>, con los dos extremos incluidos.</p>
 
 <h2>Iteradores que esperan</h2>
 
-<p>En Julia, <code>map</code> aplica la función a todos los elementos en cuanto se lo llama y devuelve un vector nuevo, y lo mismo hace <code>sapply</code> en R. En Rust, <code>map</code> sobre un iterador no calcula nada: arma una descripción del cálculo, que recién se ejecuta cuando alguien pide el resultado. Para verlo, agreguemos un mensaje dentro de la función:</p>
+<p>En Julia, <code>map</code> aplica la función a todos los elementos en cuanto se lo llama y devuelve un vector nuevo, y lo mismo hace <code>sapply</code> en R. En Rust, <code>map</code> sobre un iterador no calcula nada, y solo arma una descripción del cálculo, que recién se ejecuta cuando alguien pide el resultado. Para verlo, agreguemos un mensaje dentro de la función:</p>
 
 <pre><code class="language-rust">let v = vec![1, 2, 3, 4, 5, 6];
 let cuadrados = v.iter().map(|x| {

@@ -10,7 +10,7 @@ tags: ["Estadística", "Julia"]
 
 <h2 id="mil-facturas">Mil facturas</h2>
 
-<p>La forma más clara de hacer el cálculo es pensar en una cantidad concreta de facturas, digamos mil. De ellas, 10 son fraudulentas y 990 son legítimas. El sistema detecta a las 10 fraudulentas (el 99 % de 10 es 9,9, que redondeamos a 10). De las 990 legítimas, marca por error al 5 %, que son unas 50. En total hay 60 alarmas, y solo 10 corresponden a facturas fraudulentas.</p>
+<p>La forma más clara de hacer el cálculo es pensar en una cantidad concreta de facturas, digamos mil. De ellas, 10 son fraudulentas y 990 son legítimas. El sistema detecta a las 10 fraudulentas (el 99 % de 10 es 9,9, que redondeamos a 10). De las 990 legítimas, marca por error al 5 %, que son unas 50. En total hay 60 alarmas, y solo 10 se corresponden con facturas fraudulentas.</p>
 
 <figure><img src="figura-1.png" alt="Mil facturas: 10 fraudulentas con alarma, 50 legítimas con alarma y 940 legítimas sin alarma" loading="lazy"></figure>
 
@@ -43,7 +43,7 @@ sensibilidad * prevalencia / p_alarma                                           
 
 <p>Con una especificidad del 95 %, hace falta que alrededor del 5 % de las facturas sea fraudulenta para que la mitad de las alarmas sean fraudes. Si el fraude es raro, del 0,1 %, casi todas las alarmas son falsas, incluso con una especificidad del 99 %. Para un fraude raro importa mucho más la especificidad que la sensibilidad, porque las falsas alarmas salen del grupo más numeroso.</p>
 
-<p>Esto no quiere decir que el sistema sea inútil. Antes de la alarma, la probabilidad de que una factura fuera fraudulenta era del 1 %; después, es del 17 %. El sistema multiplicó la sospecha por diecisiete, y las 60 facturas con alarma son mucho más fáciles de revisar a mano que las mil. Además, si la factura con alarma pasa por un segundo control independiente con las mismas características, la probabilidad de partida ya no es el 1 % sino el 17 %, y el cálculo cambia bastante.</p>
+<p>Esto no quiere decir que el sistema sea inútil. Antes de la alarma, la probabilidad de que una factura fuera fraudulenta era del 1 %, y después, es del 17 %. El sistema multiplicó la sospecha por diecisiete, y las 60 facturas con alarma son mucho más fáciles de revisar a mano que las mil. Además, si la factura con alarma pasa por un segundo control independiente con las mismas características, la probabilidad de partida ya no es el 1 % sino el 17 %, y el cálculo cambia bastante.</p>
 
 <pre><code class="language-julia">p0 = sensibilidad * prevalencia / p_alarma   # 0.167: la probabilidad después de la primera alarma
 sensibilidad * p0 / (sensibilidad * p0 + (1 - especificidad) * (1 - p0))  # 0.799</code></pre>

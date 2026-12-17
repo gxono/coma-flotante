@@ -10,7 +10,7 @@ tags: ["Julia", "Python", "R"]
 
 \[W_{n+1} = \max(0,\; W_n + S_n - A_{n+1}).\]
 
-<p>Es decir: el siguiente espera lo que esperó el anterior, más lo que tardaron en atenderlo, menos lo que tardó en llegar. Si el cálculo da negativo, encontró la caja libre y no espera nada. Esta fórmula se conoce como recursión de Lindley. Si los tiempos entre llegadas y los de atención son exponenciales, la teoría de colas da la espera media de largo plazo: \(\rho / (\mu - \lambda)\), con \(\lambda = 1\) cliente por minuto, \(\mu = 1/0{,}9\) clientes por minuto y \(\rho = \lambda/\mu = 0{,}9\). Son 8,1 minutos. Vamos a comprobarlo simulando diez millones de clientes.</p>
+<p>Es decir, el siguiente espera lo que esperó el anterior, más lo que tardaron en atenderlo, menos lo que tardó en llegar. Si el cálculo da negativo, encontró la caja libre y no espera nada. Esta fórmula se conoce como recursión de Lindley. Si los tiempos entre llegadas y los de atención son exponenciales, la teoría de colas da la espera media de largo plazo, \(\rho / (\mu - \lambda)\), con \(\lambda = 1\) cliente por minuto, \(\mu = 1/0{,}9\) clientes por minuto y \(\rho = \lambda/\mu = 0{,}9\). Son 8,1 minutos. Vamos a comprobarlo simulando diez millones de clientes.</p>
 
 <h2>En Julia</h2>
 
@@ -36,7 +36,7 @@ w = esperas(llegadas, atenciones)
 mean(w)        # 8.14
 mean(w .&gt; 0)   # 0.90</code></pre>
 
-<p>La espera media da 8,14 minutos, cerca de los 8,1 de la teoría, y el 90 % de los clientes encuentra fila, que es exactamente \(\rho\). La función tarda unos 90 milisegundos en simular los diez millones de clientes. No hay en ella nada especial: no declaramos tipos, no usamos ninguna biblioteca para acelerar y la escribimos como se escribiría en un pizarrón.</p>
+<p>La espera media da 8,14 minutos, cerca de los 8,1 de la teoría, y el 90 % de los clientes encuentra fila, que es exactamente \(\rho\). La función tarda unos 90 milisegundos en simular los diez millones de clientes. No hay en ella nada especial, ya que no declaramos tipos, no usamos ninguna biblioteca para acelerar y la escribimos como se escribiría en un pizarrón.</p>
 
 <h2>En Python</h2>
 
@@ -49,7 +49,7 @@ mean(w .&gt; 0)   # 0.90</code></pre>
         w[i] = max(0.0, w[i-1] + atenciones[i-1] - llegadas[i])
     return w</code></pre>
 
-<p>Con los datos en listas de Python, tarda 1,6 segundos, unas 17 veces más que en Julia. Si le pasamos los arreglos de NumPy directamente, tarda 5,5 segundos: recorrer un arreglo de NumPy elemento por elemento desde Python es más lento que recorrer una lista, porque cada acceso convierte un número de máquina en un objeto de Python.</p>
+<p>Con los datos en listas de Python, tarda 1,6 segundos, unas 17 veces más que en Julia. Si le pasamos los arreglos de NumPy directamente, tarda 5,5 segundos, porque recorrer un arreglo de NumPy elemento por elemento desde Python es más lento que recorrer una lista, porque cada acceso convierte un número de máquina en un objeto de Python.</p>
 
 <p>Lo que se aconseja en Python (y también en R) es <em>vectorizar</em> en lugar de escribir bucles, es decir, expresar el cálculo con operaciones sobre arreglos enteros, que están escritas en C. El problema es que la recursión de Lindley, tal como está, no se puede vectorizar, porque cada espera depende de la anterior. Hay que encontrar otra fórmula, y en este caso existe: si \(C_n\) es la suma acumulada de los incrementos \(S_{k} - A_{k+1}\), la espera es la distancia entre \(C_n\) y el mínimo que alcanzó la suma acumulada hasta ese momento (o cero, si nunca bajó de cero):</p>
 
@@ -64,13 +64,13 @@ def esperas_numpy(llegadas, atenciones):
     c = np.cumsum(u)
     return c - np.minimum(0.0, np.minimum.accumulate(c))</code></pre>
 
-<p>Esta versión tarda 290 milisegundos, tres veces más que el bucle de Julia, y usa varias veces más memoria, porque cada paso crea un arreglo intermedio de diez millones de elementos. Además, los resultados no son idénticos: la suma acumulada de diez millones de términos arrastra errores de redondeo, y las esperas difieren del bucle en algunas milmillonésimas de minuto. Para este problema no importa, pero es un detalle que conviene conocer.</p>
+<p>Esta versión tarda 290 milisegundos, tres veces más que el bucle de Julia, y usa varias veces más memoria, porque cada paso crea un arreglo intermedio de diez millones de elementos. Además, los resultados no son idénticos, porque la suma acumulada de diez millones de términos arrastra errores de redondeo, y las esperas difieren del bucle en algunas milmillonésimas de minuto. Para este problema no importa, pero es un detalle que conviene conocer.</p>
 
 <p>Lo más importante, sin embargo, no es el tiempo. Para llegar a la versión rápida tuvimos que dejar de pensar en la cola y pensar en sumas acumuladas y mínimos corridos. Para una recursión de una línea, la reformulación existe y es elegante. Para un modelo con varias cajas, clientes que abandonan la fila o un cajero que se toma un descanso cada tanto, probablemente no exista, o no la encontremos.</p>
 
 <h2>El problema de los dos lenguajes</h2>
 
-<p>En Python hay otra salida: Numba, un compilador que traduce funciones numéricas a código de máquina. Alcanza con agregar un decorador al bucle original:</p>
+<p>En Python hay otra salida, Numba, un compilador que traduce funciones numéricas a código de máquina. Alcanza con agregar un decorador al bucle original:</p>
 
 <pre><code class="language-python">from numba import njit
 
@@ -88,7 +88,7 @@ def esperas_numba(llegadas, atenciones):
 
 <p>En R el panorama es parecido. Un bucle como el de arriba se interpreta (R compila las funciones a <em>bytecode</em> desde hace años, pero sigue siendo un intérprete), y la salida habitual, cuando la vectorización no alcanza, es escribir la función en C++ con Rcpp.</p>
 
-<p>Esto es lo que se conoce como el problema de los dos lenguajes: se prototipa en un lenguaje cómodo y lento y, cuando hace falta velocidad, se reescribe la parte crítica en otro, rápido y menos cómodo (C, C++, Fortran o, con Numba, un dialecto restringido de Python). Buena parte de NumPy, de pandas y de los paquetes de R más usados está escrita así. Funciona, pero tiene un costo: quien usa la biblioteca no puede leer ni modificar el código que hace el trabajo de verdad, y quien quiere algo que la biblioteca no trae vuelve a empezar.</p>
+<p>Esto es lo que se conoce como el problema de los dos lenguajes: se prototipa en un lenguaje cómodo y lento y, cuando hace falta velocidad, se reescribe la parte crítica en otro, rápido y menos cómodo (C, C++, Fortran o, con Numba, un dialecto restringido de Python). Buena parte de NumPy, de pandas y de los paquetes de R más usados está escrita así. Funciona, pero tiene un costo, porque quien usa la biblioteca no puede leer ni modificar el código que hace el trabajo de verdad, y quien quiere algo que la biblioteca no trae vuelve a empezar.</p>
 
 <p>Julia se diseñó para evitar ese salto. Cada función se compila la primera vez que se la llama con argumentos de ciertos tipos, y el código que se genera es específico para esos tipos. Cuando llamamos a <code>esperas</code> con dos vectores de <code>Float64</code>, Julia compila una versión para vectores de <code>Float64</code>, y esa versión es comparable a la que escribiríamos en C. Por eso DataFrames.jl, CSV.jl y GLM.jl están escritos en Julia, y por eso se puede abrir el código de cualquiera de ellos, entenderlo y, si hace falta, copiar una función y cambiarla.</p>
 
@@ -109,6 +109,6 @@ def esperas_numba(llegadas, atenciones):
 
 <h2>Lo que cuesta</h2>
 
-<p>La compilación no es gratis. La primera vez que llamamos a <code>esperas</code>, Julia la compila, y eso se paga una vez por sesión. Para una función como esta son unos pocos milisegundos; para paquetes grandes, el costo se nota más. En la misma computadora, cargar CairoMakie y hacer el primer gráfico de una sesión lleva unos cinco segundos, y el segundo gráfico, 30 milisegundos. Las versiones recientes de Julia redujeron mucho esa espera (los paquetes guardan código ya compilado al instalarse), pero sigue ahí, y en un script corto que se ejecuta una sola vez puede pesar más que todo el cálculo. En una sesión de trabajo, en la que la misma función se llama muchas veces, se paga al principio y se olvida.</p>
+<p>La compilación no es gratis. La primera vez que llamamos a <code>esperas</code>, Julia la compila, y eso se paga una vez por sesión. Para una función como esta son unos pocos milisegundos, y para paquetes grandes, el costo se nota más. En la misma computadora, cargar CairoMakie y hacer el primer gráfico de una sesión lleva unos cinco segundos, y el segundo gráfico, 30 milisegundos. Las versiones recientes de Julia redujeron mucho esa espera (los paquetes guardan código ya compilado al instalarse), pero sigue ahí, y en un script corto que se ejecuta una sola vez puede pesar más que todo el cálculo. En una sesión de trabajo, en la que la misma función se llama muchas veces, se paga al principio y se olvida.</p>
 
 <p>En las próximas entradas vemos otras dos ventajas, menos citadas que la velocidad: cómo se combinan paquetes que no fueron pensados para trabajar juntos y cómo trata Julia a los datos faltantes.</p>

@@ -23,7 +23,7 @@ hogares  = leer("usu_hogar_T225.txt", [:CODUSU, :NRO_HOGAR, :IX_TOT, :II7, :ITF]
 
 size(personas), size(hogares)   # ((46086, 7), (16169, 5))</code></pre>
 
-<p>La EPH identifica cada fila con tres columnas. <code>CODUSU</code> es el código de la vivienda; <code>NRO_HOGAR</code>, el número de hogar dentro de la vivienda, y <code>COMPONENTE</code>, el número de persona dentro del hogar. La tabla de hogares tiene las dos primeras y la de personas, las tres. En <code>hogares</code>, <code>IX_TOT</code> es la cantidad de miembros del hogar, <code>II7</code> el régimen de tenencia de la vivienda e <code>ITF</code> el ingreso total familiar.</p>
+<p>La EPH identifica cada fila con tres columnas. <code>CODUSU</code> es el código de la vivienda, <code>NRO_HOGAR</code>, el número de hogar dentro de la vivienda, y <code>COMPONENTE</code>, el número de persona dentro del hogar. La tabla de hogares tiene las dos primeras y la de personas, las tres. En <code>hogares</code>, <code>IX_TOT</code> es la cantidad de miembros del hogar, <code>II7</code> el régimen de tenencia de la vivienda e <code>ITF</code> el ingreso total familiar.</p>
 
 <h2>Una vivienda, dos hogares</h2>
 
@@ -34,7 +34,7 @@ size(personas), size(hogares)   # ((46086, 7), (16169, 5))</code></pre>
 <pre class="output"><code>ERROR: ArgumentError: Merge key(s) in df2 are not unique. df2 contains 70 duplicate keys:
 (CODUSU = "TQRMNOPVVHKMKQCDEGPDJ00860196",), ..., (CODUSU = "TQRMNOUWPHLLKTCDEHJGH00886624",).</code></pre>
 
-<p>El argumento <code>validate</code> recibe dos valores, uno para cada tabla, que indican si la clave tiene que ser única en esa tabla. En la de personas no lo es (cada hogar tiene varias), pero en la de hogares debería serlo: a cada persona le corresponde un solo hogar. El error dice que no es así. Hay 70 viviendas con más de un hogar, como una casa con un departamento al fondo en el que vive otra familia, que comparte la dirección pero no el presupuesto.</p>
+<p>El argumento <code>validate</code> recibe dos valores, uno para cada tabla, que indican si la clave tiene que ser única en esa tabla. En la de personas no lo es (cada hogar tiene varias), pero en la de hogares debería serlo, porque a cada persona le corresponde un solo hogar. El error dice que no es así. Hay 70 viviendas con más de un hogar, como una casa con un departamento al fondo en el que vive otra familia, que comparte la dirección pero no el presupuesto.</p>
 
 <p>Sin <code>validate</code>, la unión no falla. Cada persona de esas viviendas se combina con todos los hogares de la vivienda, y el resultado tiene 46 741 filas en lugar de 46 086. Son 655 personas de más, que no existen, con ingresos familiares que no son los suyos, y nada en la salida avisa que algo anduvo mal. Es el mismo comportamiento de <code>left_join</code> en dplyr, que en sus versiones recientes advierte sobre las relaciones de muchos a muchos con un mensaje y tiene su propio argumento, <code>relationship</code>, para exigir que la relación sea la esperada.</p>
 
@@ -48,18 +48,18 @@ size(con_hogar)   # (46086, 10)</code></pre>
 
 <h2>Controlar la unión</h2>
 
-<p>Que la clave sea única en la tabla de hogares no garantiza que todas las personas hayan encontrado su hogar. Un <code>leftjoin</code> conserva todas las filas de la primera tabla, encuentren pareja o no, y las que no la encuentran quedan con <code>missing</code> en las columnas de la segunda. Hay dos controles rápidos. El primero es contar esos faltantes; el segundo, buscar con <code>antijoin</code> las filas de una tabla que no tienen pareja en la otra:</p>
+<p>Que la clave sea única en la tabla de hogares no garantiza que todas las personas hayan encontrado su hogar. Un <code>leftjoin</code> conserva todas las filas de la primera tabla, encuentren pareja o no, y las que no la encuentran quedan con <code>missing</code> en las columnas de la segunda. Hay dos controles rápidos. El primero es contar esos faltantes, y el segundo, buscar con <code>antijoin</code> las filas de una tabla que no tienen pareja en la otra:</p>
 
 <pre><code class="language-julia">count(ismissing, con_hogar.IX_TOT)                               # 0
 nrow(antijoin(hogares, personas, on = [:CODUSU, :NRO_HOGAR]))     # 0</code></pre>
 
-<p>No hay personas sin hogar ni hogares sin personas. Todavía podemos hacer un tercer control, más fino, con una columna que está en la tabla de hogares y que también se puede calcular desde la de personas: la cantidad de miembros. Contamos las personas de cada hogar, unimos el conteo a la tabla de hogares y comparamos:</p>
+<p>No hay personas sin hogar ni hogares sin personas. Todavía podemos hacer un tercer control, más fino, con una columna que está en la tabla de hogares y que también se puede calcular desde la de personas, la cantidad de miembros. Contamos las personas de cada hogar, unimos el conteo a la tabla de hogares y comparamos:</p>
 
 <pre><code class="language-julia">miembros = @by personas [:CODUSU, :NRO_HOGAR] :miembros = length(:COMPONENTE)
 control = innerjoin(hogares, miembros, on = [:CODUSU, :NRO_HOGAR])
 count(control.IX_TOT .!= control.miembros)   # 0</code></pre>
 
-<p><code>innerjoin</code> se queda solo con las filas que tienen pareja en las dos tablas. Los 16 169 hogares tienen exactamente tantas personas como dice <code>IX_TOT</code>. Con la tabla unida y controlada, el cálculo del principio es una línea. Según el diseño de registro, el código 3 de <code>II7</code> corresponde a los hogares inquilinos:</p>
+<p><code>innerjoin</code> se queda solo con las filas que tienen pareja en las dos tablas. Los 16 169 hogares tienen exactamente tantas personas como dice <code>IX_TOT</code>. Con la tabla unida y controlada, el cálculo del principio es una línea. Según el diseño de registro, el código 3 de <code>II7</code> se corresponde con los hogares inquilinos:</p>
 
 <pre><code class="language-julia">@combine con_hogar :inquilinos = 100 * sum(:PONDERA[:II7 .== 3]) / sum(:PONDERA)   # 17.43</code></pre>
 
@@ -86,7 +86,7 @@ size(panel)   # (20125, 11)</code></pre>
    2 │ TQRMNOQWSHMKMPCDEIIAD00878792          1           3         924        2       22          2         843        2       22          1
    3 │ TQRMNOQUVHMLMQCDEIIAD00878965          1           1         120        1       53          1         117        1       54          2</code></pre>
 
-<p>Ya en estas tres filas hay historias: la segunda persona, una mujer de 22 años, estaba desocupada en el primer trimestre y ocupada en el segundo; la tercera hizo el camino inverso.</p>
+<p>Ya en estas tres filas hay historias: la segunda persona, una mujer de 22 años, estaba desocupada en el primer trimestre y ocupada en el segundo, y la tercera hizo el camino inverso.</p>
 
 <p>Para ver cuántas personas se repiten y cuántas no, en lugar de <code>innerjoin</code> podemos usar <code>outerjoin</code>, que conserva todas las filas de las dos tablas, con el argumento <code>source</code>, que agrega una columna con el origen de cada fila:</p>
 
@@ -100,7 +100,7 @@ both       │ 20125
 left_only  │ 25300
 right_only │ 25961</code></pre>
 
-<p>(<code>makeunique = true</code> le permite repetir nombres de columnas agregando <code>_1</code> a las de la segunda tabla; acá no nos importan.) Se repiten 20 125 personas, el 44 % de las del segundo trimestre. Es algo menos de la mitad, porque hay hogares que no respondieron la segunda vez y personas que se mudaron, nacieron o murieron en el medio.</p>
+<p>(<code>makeunique = true</code> le permite repetir nombres de columnas agregando <code>_1</code> a las de la segunda tabla, pero acá no nos importan.) Se repiten 20 125 personas, el 44 % de las del segundo trimestre. Es algo menos de la mitad, porque hay hogares que no respondieron la segunda vez y personas que se mudaron, nacieron o murieron en el medio.</p>
 
 <h2>¿Es la misma persona?</h2>
 

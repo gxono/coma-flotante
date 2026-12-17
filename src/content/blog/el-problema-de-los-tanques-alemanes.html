@@ -25,11 +25,11 @@ sort(m)  # [28, 73, 74, 88, 103, 112, 114, 129, 140, 202]</code></pre>
 
 <h2 id="tres-candidatos">Tres candidatos</h2>
 
-<p>La primera idea es usar el número más grande que vimos. Hay al menos 202 tanques, porque vimos el 202. El problema es que esa es una cota inferior: para que el máximo de la muestra coincida con \(N\), tendríamos que haber capturado justo el último tanque fabricado, lo cual es poco probable. Así, el máximo se queda corto casi siempre.</p>
+<p>La primera idea es usar el número más grande que vimos. Hay al menos 202 tanques, porque vimos el 202. El problema es que esa es una cota inferior, ya que para que el máximo de la muestra coincida con \(N\), tendríamos que haber capturado justo el último tanque fabricado, lo cual es poco probable. Así, el máximo se queda corto casi siempre.</p>
 
 <p>La segunda idea usa el promedio. Si los números van del 1 al \(N\), su promedio es \((N + 1)/2\), y el promedio de la muestra debería andar cerca. Despejando, \(\hat N = 2\bar x - 1\). Con nuestros diez números, la estimación es 211,6.</p>
 
-<p>La tercera idea parte del máximo \(m\) y le suma algo. Los diez números que vimos dejan huecos entre sí y con el cero: en promedio, entre dos números observados consecutivos hay \((m - k)/k\) números que no vimos. Es razonable suponer que por encima del máximo hay, también, un hueco de ese tamaño. Sumándolo, queda</p>
+<p>La tercera idea parte del máximo \(m\) y le suma algo. Los diez números que vimos dejan huecos entre sí y con el cero, y en promedio, entre dos números observados consecutivos hay \((m - k)/k\) números que no vimos. Es razonable suponer que por encima del máximo hay, también, un hueco de ese tamaño. Sumándolo, queda</p>
 
 \[
 \hat N = m + \frac{m - k}{k} = m\left(1 + \frac{1}{k}\right) - 1.
@@ -69,9 +69,9 @@ end</code></pre>
 
 <figure><img src="figura-1.png" alt="Distribución de las estimaciones de los tres estimadores, con el valor verdadero en 300" loading="lazy"></figure>
 
-<p>El máximo está <i>sesgado</i>: en promedio estima 273,7, unos 26 tanques menos que los que hay, y en el gráfico se ve que casi toda su distribución queda a la izquierda de 300. Notemos que el máximo no comete ningún error de cálculo; el sesgo está en la naturaleza del estimador, que nunca puede pasarse del valor verdadero y muchas veces no llega.</p>
+<p>El máximo está <i>sesgado</i>, es decir, en promedio estima 273,7, unos 26 tanques menos que los que hay, y en el gráfico se ve que casi toda su distribución queda a la izquierda de 300. Notemos que el máximo no comete ningún error de cálculo, y el sesgo está en la naturaleza del estimador, que nunca puede pasarse del valor verdadero y muchas veces no llega.</p>
 
-<p>Los otros dos son <i>insesgados</i>: en promedio aciertan. Sin embargo, el doble de la media tiene el doble de variabilidad que el máximo corregido, y además tiene un defecto vergonzoso. Contemos cuántas veces estima menos tanques que el número más alto que vimos.</p>
+<p>Los otros dos son <i>insesgados</i>, es decir, en promedio aciertan. Sin embargo, el doble de la media tiene el doble de variabilidad que el máximo corregido, y además tiene un defecto vergonzoso. Contemos cuántas veces estima menos tanques que el número más alto que vimos.</p>
 
 <pre><code class="language-julia">mean(d < mx for (mx, d, t) in res)  # 0.288</code></pre>
 
@@ -79,6 +79,6 @@ end</code></pre>
 
 <h2 id="lo-que-paso-en-la-guerra">Lo que pasó en la guerra</h2>
 
-<p>Terminada la guerra, se pudieron comparar las estimaciones con los registros de producción alemanes. Según la tabla que suele citarse del artículo de Richard Ruggles y Henry Brodie (1947), para agosto de 1942 la inteligencia estimaba unos 1550 tanques mensuales, la estimación estadística daba 327 y los registros decían 342. Para junio de 1941, los números eran 1550, 244 y 271. Los espías, los prisioneros y las fotografías tendían a exagerar; los números de serie, en cambio, no tenían ningún interés en asustar a nadie.</p>
+<p>Terminada la guerra, se pudieron comparar las estimaciones con los registros de producción alemanes. Según la tabla que suele citarse del artículo de Richard Ruggles y Henry Brodie (1947), para agosto de 1942 la inteligencia estimaba unos 1550 tanques mensuales, la estimación estadística daba 327 y los registros decían 342. Para junio de 1941, los números eran 1550, 244 y 271. Los espías, los prisioneros y las fotografías tendían a exagerar. Los números de serie, en cambio, no tenían ningún interés en asustar a nadie.</p>
 
 <p>La misma idea sirve, en tiempos de paz, para estimar cuántas unidades de un producto se vendieron a partir de los números de serie que aparecen en la calle, o cuántos colectivos tiene una línea a partir de los números internos que uno ve en la parada. Este último experimento queda como ejercicio para quien tenga paciencia y un cuaderno.</p>

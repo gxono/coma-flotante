@@ -4,11 +4,11 @@ description: "Cuando un solo dato mal cargado arrastra el promedio: la media pod
 pubDate: 2025-04-14
 tags: ["Estadística", "Julia"]
 ---
-<p>El promedio es la medida resumen más usada, en la estadística y fuera de ella. Es fácil de calcular, es fácil de explicar y, la mayor parte del tiempo, funciona bastante bien. Ahora bien, tiene un punto débil: es muy sensible a los valores extremos. En esta entrada vamos a ver qué tan sensible es, y qué alternativas tenemos cuando los datos no se portan bien.</p>
+<p>El promedio es la medida resumen más usada, en la estadística y fuera de ella. Es fácil de calcular, es fácil de explicar y, la mayor parte del tiempo, funciona bastante bien. Ahora bien, tiene un punto débil, ya que es muy sensible a los valores extremos. En esta entrada vamos a ver qué tan sensible es, y qué alternativas tenemos cuando los datos no se portan bien.</p>
 
 <h2 id="un-cero-de-mas">Un cero de más</h2>
 
-<p>Pongámonos en la piel de alguien que tiene que relevar el precio del kilo de yerba en diez almacenes de un barrio. Recorre los comercios, anota los precios en una planilla y, en el séptimo, se le escapa un cero: en lugar de $3.690 carga $36.900.</p>
+<p>Pongámonos en la piel de alguien que tiene que relevar el precio del kilo de yerba en diez almacenes de un barrio. Recorre los comercios, anota los precios en una planilla y, en el séptimo, se le escapa un cero, y en lugar de $3.690 carga $36.900.</p>
 
 <pre><code class="language-julia">using Statistics
 
@@ -67,11 +67,11 @@ end</code></pre>
 </tbody>
 </table>
 
-<p>Cuando no hay errores de carga, las tres medidas aciertan en promedio y la media es la que menos varía. Descartar datos tiene un costo: la media podada usa ocho de los diez precios y la mediana usa solo los dos del centro, así que pierden algo de precisión.</p>
+<p>Cuando no hay errores de carga, las tres medidas aciertan en promedio y la media es la que menos varía. Descartar datos tiene un costo, porque la media podada usa ocho de los diez precios y la mediana usa solo los dos del centro, así que pierden algo de precisión.</p>
 
 <p>Cuando aparecen los errores, la media se va a $5.110 y su dispersión se multiplica por más de cuarenta. La mediana, en cambio, casi no cambia. El caso de la media podada es más interesante: mejora mucho respecto de la media, pero no tanto como la mediana. Notemos que con <code>k = 1</code> la media podada descarta un solo valor de cada lado, así que soporta un error pero no dos. Con una probabilidad de 0,05 por precio, en algo más del 8&nbsp;% de los relevamientos aparecen dos o más ceros de más, y en esos casos la media podada se dispara. La mediana de diez datos, en cambio, aguanta hasta cuatro valores atípicos sin moverse demasiado.</p>
 
-<p>A esta idea se le pone número con el <i>punto de ruptura</i>: la proporción de datos que hay que contaminar para que la medida pueda tomar cualquier valor. El de la media es cero, porque basta un solo dato para arrastrarla tan lejos como se quiera. El de la media podada depende de cuánto se pode, y el de la mediana es del 50&nbsp;%, el máximo posible. Como vimos en la simulación, cuanto más alto es el punto de ruptura, más precisión se pierde cuando los datos no tienen errores.</p>
+<p>A esta idea se le pone número con el <i>punto de ruptura</i>, es decir, la proporción de datos que hay que contaminar para que la medida pueda tomar cualquier valor. El de la media es cero, porque basta un solo dato para arrastrarla tan lejos como se quiera. El de la media podada depende de cuánto se pode, y el de la mediana es del 50&nbsp;%, el máximo posible. Como vimos en la simulación, cuanto más alto es el punto de ruptura, más precisión se pierde cuando los datos no tienen errores.</p>
 
 <h2 id="una-escuela-argentina">Una escuela argentina</h2>
 

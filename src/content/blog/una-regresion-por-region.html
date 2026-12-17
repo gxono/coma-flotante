@@ -63,20 +63,20 @@ CH06 ^ 2                      -0.000417995  3.76227e-5  -11.11    &lt;1e-27  -0.
 mujer                         -0.139596     0.0108276   -12.89    &lt;1e-37  -0.16082      -0.118372
 ────────────────────────────────────────────────────────────────────────────────────────────────────</code></pre>
 
-<p>(Recortamos la primera línea de la salida, que describe el tipo del objeto y es bastante más larga que útil.) La fórmula se lee igual que en R: <code>@formula</code> agrega el intercepto, convierte la variable categórica en una columna indicadora por cada nivel salvo el de referencia y acepta operaciones como <code>CH06^2</code> dentro de la fórmula, sin el <code>I()</code> que exige R.</p>
+<p>(Recortamos la primera línea de la salida, que describe el tipo del objeto y es bastante más larga que útil.) La fórmula se lee igual que en R, y <code>@formula</code> agrega el intercepto, convierte la variable categórica en una columna indicadora por cada nivel salvo el de referencia y acepta operaciones como <code>CH06^2</code> dentro de la fórmula, sin el <code>I()</code> que exige R.</p>
 
 <p>Como la variable explicada es un logaritmo, los coeficientes no son pesos sino, aproximadamente, variaciones relativas. El cálculo exacto es \(e^{\beta} - 1\):</p>
 
 <pre><code class="language-julia">round.(100 .* (exp.(coef(modelo)) .- 1), digits = 1)</code></pre>
 
-<p>Para el superior completo da 136,8 %: a igual edad y sexo, el salario horario de quien terminó el nivel superior es, en promedio, 2,4 veces el de quien no terminó la primaria. Para el secundario completo, 45 %. El coeficiente de <code>mujer</code> se traduce en un salario horario 13 % menor que el de un varón con el mismo nivel educativo y la misma edad. Y con los dos coeficientes de la edad podemos calcular dónde está el máximo de la parábola, en \(-\beta_1 / (2\beta_2)\):</p>
+<p>Para el superior completo da 136,8 %, es decir, a igual edad y sexo, el salario horario de quien terminó el nivel superior es, en promedio, 2,4 veces el de quien no terminó la primaria. Para el secundario completo, 45 %. El coeficiente de <code>mujer</code> se traduce en un salario horario 13 % menor que el de un varón con el mismo nivel educativo y la misma edad. Y con los dos coeficientes de la edad podemos calcular dónde está el máximo de la parábola, en \(-\beta_1 / (2\beta_2)\):</p>
 
 <pre><code class="language-julia">b = coef(modelo)
 -b[7] / (2 * b[8])   # 54.9</code></pre>
 
 <p>El salario horario crece con la edad hasta los 55 años, aproximadamente, y después decrece. Un <code>r2(modelo)</code> de 0,226 nos recuerda que estas tres variables explican una parte modesta de las diferencias de salario entre personas.</p>
 
-<p>Dos advertencias antes de seguir. Estos coeficientes describen diferencias promedio entre grupos y no efectos causales: quienes terminan la universidad difieren en muchas cosas de quienes no terminan la primaria, además del título. Y el modelo no usa los ponderadores de la encuesta. GLM.jl acepta ponderaciones con el argumento <code>wts</code>, y con <code>wts = asalariados.PONDIIO</code> (el ponderador que la EPH preparó para los ingresos de la ocupación principal) el coeficiente del superior completo pasa de 0,862 a 0,872; pero los errores estándar que calcula <code>lm</code> no tienen en cuenta el diseño muestral, que tiene estratos y conglomerados. Para eso hacen falta métodos específicos de muestras complejas, como el paquete <code>survey</code> de R.</p>
+<p>Dos advertencias antes de seguir. Estos coeficientes describen diferencias promedio entre grupos y no efectos causales, porque quienes terminan la universidad difieren en muchas cosas de quienes no terminan la primaria, además del título. Y el modelo no usa los ponderadores de la encuesta. GLM.jl acepta ponderaciones con el argumento <code>wts</code>, y con <code>wts = asalariados.PONDIIO</code> (el ponderador que la EPH preparó para los ingresos de la ocupación principal) el coeficiente del superior completo pasa de 0,862 a 0,872, pero los errores estándar que calcula <code>lm</code> no tienen en cuenta el diseño muestral, que tiene estratos y conglomerados. Para eso hacen falta métodos específicos de muestras complejas, como el paquete <code>survey</code> de R.</p>
 
 <h2>Una regresión por región</h2>
 
@@ -92,7 +92,7 @@ mujer                         -0.139596     0.0108276   -12.89    &lt;1e-37  -0.
      r2       = r2(m))
 end</code></pre>
 
-<p>La función devuelve una tupla con nombres (un <code>NamedTuple</code>). Si se la pasamos a <code>combine</code> junto con una tabla agrupada, <code>combine</code> la llama con la parte de la tabla que corresponde a cada grupo y convierte cada campo de la tupla en una columna:</p>
+<p>La función devuelve una tupla con nombres (un <code>NamedTuple</code>). Si se la pasamos a <code>combine</code> junto con una tabla agrupada, <code>combine</code> la llama con la parte de la tabla que se corresponde con cada grupo y convierte cada campo de la tupla en una columna:</p>
 
 <pre><code class="language-julia">regiones = Dict(1 =&gt; "Gran Buenos Aires", 40 =&gt; "Noroeste", 41 =&gt; "Noreste",
                 42 =&gt; "Cuyo", 43 =&gt; "Pampeana", 44 =&gt; "Patagonia")
@@ -114,9 +114,9 @@ end</code></pre>
    5 │ Pampeana            3380   114.973  -13.9766  0.239448
    6 │ Patagonia           1508   152.106  -12.647   0.239507</code></pre>
 
-<p>En el Gran Buenos Aires, terminar el nivel superior se asocia con un salario horario casi tres veces el de quien no terminó la primaria (181,7 % más); en la región Pampeana, con algo más del doble (115 % más). La brecha entre mujeres y varones, en cambio, es parecida en todas las regiones, entre 11 % y 15 %.</p>
+<p>En el Gran Buenos Aires, terminar el nivel superior se asocia con un salario horario casi tres veces el de quien no terminó la primaria (181,7 % más), mientras que en la región Pampeana, con algo más del doble (115 % más). La brecha entre mujeres y varones, en cambio, es parecida en todas las regiones, entre 11 % y 15 %.</p>
 
-<p>Notemos que en ningún momento separamos la tabla en seis tablas, ni escribimos un bucle, ni juntamos los resultados al final: eso lo hacen <code>groupby</code> y <code>combine</code>. Es el mismo esquema que <code>group_by</code> y <code>summarise</code> en dplyr, con la diferencia de que acá el resumen de cada grupo es una regresión entera.</p>
+<p>Notemos que en ningún momento separamos la tabla en seis tablas, ni escribimos un bucle, ni juntamos los resultados al final, porque eso lo hacen <code>groupby</code> y <code>combine</code>. Es el mismo esquema que <code>group_by</code> y <code>summarise</code> en dplyr, con la diferencia de que acá el resumen de cada grupo es una regresión entera.</p>
 
 <h2>Varias filas por grupo</h2>
 

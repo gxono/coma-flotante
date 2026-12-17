@@ -20,7 +20,7 @@ desempeno = 50 .+ 10 .* (0.5 .* talento .+ sqrt(0.75) .* randn(n))
 
 cor(promedio, desempeno)  # 0.48</code></pre>
 
-<p>En esta población, la correlación entre el promedio y el desempeño es de 0,48: lejos de ser perfecta, pero claramente positiva. Ahora supongamos que una empresa muy exigente solo contrata egresados con un promedio de 8,5 o más, y que alguien que trabaja allí observa a sus compañeros.</p>
+<p>En esta población, la correlación entre el promedio y el desempeño es de 0,48, lejos de ser perfecta, pero claramente positiva. Ahora supongamos que una empresa muy exigente solo contrata egresados con un promedio de 8,5 o más, y que alguien que trabaja allí observa a sus compañeros.</p>
 
 <pre><code class="language-julia">contratados = promedio .&gt;= 8.5
 
@@ -46,10 +46,10 @@ cor(academico[beca], entrevista[beca])  # -0.74</code></pre>
 
 <figure><img src="figura-2.png" alt="Puntaje académico y de entrevista, con los becados destacados" loading="lazy"></figure>
 
-<p>Entre los becados, la correlación es de −0,74. Si alguien estudiara solo a los becados, concluiría que los mejores alumnos son los peores entrevistados, y podría hasta inventar una explicación («los que estudian mucho no desarrollan habilidades sociales»). Sin embargo, la relación la fabricó el propio criterio de selección: para superar el umbral, quien tiene un puntaje académico bajo necesita una entrevista muy buena, y viceversa. Este efecto se conoce como <i>paradoja de Berkson</i>, por el médico que lo describió en 1946 al estudiar pacientes de hospital, que son, justamente, una población seleccionada.</p>
+<p>Entre los becados, la correlación es de −0,74. Si alguien estudiara solo a los becados, concluiría que los mejores alumnos son los peores entrevistados, y podría hasta inventar una explicación («los que estudian mucho no desarrollan habilidades sociales»). Sin embargo, la relación la fabricó el propio criterio de selección, porque para superar el umbral, quien tiene un puntaje académico bajo necesita una entrevista muy buena, y viceversa. Este efecto se conoce como <i>paradoja de Berkson</i>, por el médico que lo describió en 1946 al estudiar pacientes de hospital, que son, justamente, una población seleccionada.</p>
 
 <h2 id="los-aviones-que-volvieron">Los aviones que volvieron</h2>
 
-<p>El ejemplo más famoso de sesgo de selección viene de la Segunda Guerra Mundial. Los militares estadounidenses analizaban dónde tenían agujeros de bala los aviones que volvían de las misiones y pensaban reforzar esas zonas. El estadístico Abraham Wald señaló que esos aviones eran, precisamente, los que habían vuelto: los impactos que se veían eran los que un avión podía soportar. Había que reforzar las zonas sin agujeros, como los motores, porque los aviones alcanzados allí no volvían para ser contados. A este caso particular se lo llama <i>sesgo de supervivencia</i>.</p>
+<p>El ejemplo más famoso de sesgo de selección viene de la Segunda Guerra Mundial. Los militares estadounidenses analizaban dónde tenían agujeros de bala los aviones que volvían de las misiones y pensaban reforzar esas zonas. El estadístico Abraham Wald señaló que esos aviones eran, precisamente, los que habían vuelto, así que los impactos que se veían eran los que un avión podía soportar. Había que reforzar las zonas sin agujeros, como los motores, porque los aviones alcanzados allí no volvían para ser contados. A este caso particular se lo llama <i>sesgo de supervivencia</i>.</p>
 
 <p>El mismo problema aparece en situaciones mucho más cotidianas. Una encuesta de satisfacción que se toma en la última clase del cuatrimestre solo la responden quienes llegaron a la última clase, es decir, quienes no abandonaron la materia. Un relevamiento de empresas exitosas para averiguar qué hicieron bien deja afuera a todas las que hicieron lo mismo y fracasaron. En todos estos casos, antes de preguntarse qué dicen los datos, conviene preguntarse quiénes quedaron afuera y por qué.</p>

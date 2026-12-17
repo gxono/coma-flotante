@@ -4,11 +4,11 @@ description: "Qué hace que una ilustración parezca parte de la página: dibuja
 pubDate: 2026-05-26
 tags: ["LaTeX", "TeX"]
 ---
-<p>En un libro bien compuesto, las figuras parecen hechas por la misma mano que el texto: las etiquetas tienen la misma letra y el mismo cuerpo que el párrafo, las líneas tienen grosores parecidos de una figura a otra y los colores se repiten con el mismo significado. En muchos documentos, en cambio, cada figura trae su propia letra, su propio tamaño y su propio grosor de línea, según el programa del que salió y según cuánto se la achicó para que entrara. En esta entrada vamos a ver de dónde salen esas diferencias y cómo evitarlas en un documento de LaTeX.</p>
+<p>En un libro bien compuesto, las figuras parecen hechas por la misma mano que el texto, es decir, las etiquetas tienen la misma letra y el mismo cuerpo que el párrafo, las líneas tienen grosores parecidos de una figura a otra y los colores se repiten con el mismo significado. En muchos documentos, en cambio, cada figura trae su propia letra, su propio tamaño y su propio grosor de línea, según el programa del que salió y según cuánto se la achicó para que entrara. En esta entrada vamos a ver de dónde salen esas diferencias y cómo evitarlas en un documento de LaTeX.</p>
 
 <h2>Dibujar al tamaño final</h2>
 
-<p>Tomemos un gráfico sencillo hecho con pgfplots: las densidades de la normal estándar y de la \(t\) de Student con tres grados de libertad.</p>
+<p>Tomemos un gráfico sencillo hecho con pgfplots, las densidades de la normal estándar y de la \(t\) de Student con tres grados de libertad.</p>
 
 <pre><code class="language-latex">\begin{tikzpicture}
 \begin{axis}[width=14cm, height=0.62*14cm, domain=-4:4, samples=120,
@@ -24,9 +24,9 @@ tags: ["LaTeX", "TeX"]
 
 <figure><img src="figura-1.png" alt="Dos columnas con el mismo párrafo y el mismo gráfico de dos densidades. A la izquierda, el gráfico dibujado a 14 centímetros y reducido: las etiquetas son diminutas y las líneas muy finas. A la derecha, dibujado al ancho de la columna: las etiquetas tienen el tamaño del texto, pero la leyenda tapa las curvas" loading="lazy"></figure>
 
-<p>Al reducir el gráfico de 14 a 6 cm, todo se multiplica por 0,43: las etiquetas de 10 pt pasan a medir 4,3 pt, las líneas normales de pgfplots (0,4 pt) pasan a 0,17 pt y las gruesas (0,8 pt), a 0,34 pt. El gráfico de la izquierda se ve prolijo, pero sus números son casi ilegibles al lado del texto, y sus líneas son más finas que el trazo de las letras.</p>
+<p>Al reducir el gráfico de 14 a 6 cm, todo se multiplica por 0,43, y las etiquetas de 10 pt pasan a medir 4,3 pt, las líneas normales de pgfplots (0,4 pt) pasan a 0,17 pt y las gruesas (0,8 pt), a 0,34 pt. El gráfico de la izquierda se ve prolijo, pero sus números son casi ilegibles al lado del texto, y sus líneas son más finas que el trazo de las letras.</p>
 
-<p>El de la derecha tiene las etiquetas del mismo tamaño que el texto, pero muestra un problema que la reducción escondía: a ese tamaño, el gráfico no entra. La leyenda tapa las curvas, hay más marcas en los ejes de las que hacen falta y las etiquetas del eje vertical se llevan una buena parte del ancho. Es decir, al dibujar al tamaño final no alcanza con cambiar el ancho; hay que volver a diseñar la figura para ese tamaño.</p>
+<p>El de la derecha tiene las etiquetas del mismo tamaño que el texto, pero muestra un problema que la reducción escondía: a ese tamaño, el gráfico no entra. La leyenda tapa las curvas, hay más marcas en los ejes de las que hacen falta y las etiquetas del eje vertical se llevan una buena parte del ancho. Es decir, al dibujar al tamaño final no alcanza con cambiar el ancho. Hay que volver a diseñar la figura para ese tamaño.</p>
 
 <h2>Rediseñar para la columna</h2>
 
@@ -60,13 +60,13 @@ tags: ["LaTeX", "TeX"]
 
 <figure><img src="figura-2.png" alt="El mismo párrafo con el gráfico rediseñado al ancho de la columna: ejes solo a la izquierda y abajo, en gris, tres marcas en el eje vertical y cinco en el horizontal, la normal en azul y la t en naranja, cada una con su nombre escrito al lado de la curva" loading="lazy"></figure>
 
-<p>Veamos las decisiones una por una. La leyenda desaparece y cada curva lleva su nombre al lado, con un <code>node</code> ubicado en una fracción del recorrido de la curva (<code>pos=0.6</code> es el 60 % del camino); así no hace falta ir y volver entre la leyenda y el dibujo. Los ejes van solo a la izquierda y abajo, en gris, para que no compitan con los datos. Las marcas se reducen a las necesarias. Y las curvas, que son lo importante, tienen un grosor de 1 pt, parecido al trazo de las letras del texto.</p>
+<p>Veamos las decisiones una por una. La leyenda desaparece y cada curva lleva su nombre al lado, con un <code>node</code> ubicado en una fracción del recorrido de la curva (<code>pos=0.6</code> es el 60 % del camino), y así no hace falta ir y volver entre la leyenda y el dibujo. Los ejes van solo a la izquierda y abajo, en gris, para que no compitan con los datos. Las marcas se reducen a las necesarias. Y las curvas, que son lo importante, tienen un grosor de 1 pt, parecido al trazo de las letras del texto.</p>
 
 <p>Los colores y el grosor están definidos en el preámbulo, con nombre. El gráfico pide <code>primario</code> y <code>secundario</code>, no un azul y un naranja, y el estilo <code>columna</code> reúne todas las decisiones de formato. Si el documento tiene veinte gráficos, todos usan el mismo estilo, y cambiar el grosor de las curvas o el tono del azul es cambiar una línea.</p>
 
 <h2>La misma letra</h2>
 
-<p>Cuando la figura se dibuja con TikZ o pgfplots dentro del documento, las etiquetas las compone el mismo TeX que compone el texto, con las mismas fuentes. La \(x\) del eje es la misma \(x\) del párrafo, y los números de los ejes siguen las convenciones del documento: en este ejemplo salen con coma decimal porque <code>babel</code>, en español, la activa por defecto.</p>
+<p>Cuando la figura se dibuja con TikZ o pgfplots dentro del documento, las etiquetas las compone el mismo TeX que compone el texto, con las mismas fuentes. La \(x\) del eje es la misma \(x\) del párrafo, y los números de los ejes siguen las convenciones del documento, y en este ejemplo salen con coma decimal porque <code>babel</code>, en español, la activa por defecto.</p>
 
 <p>Con otros lenguajes de dibujo pasa lo mismo si el texto lo compone TeX. En LuaLaTeX, el paquete <code>luamplib</code> permite escribir MetaPost dentro del documento, y con <code>\mplibtextextlabel{enable}</code> cada etiqueta pasa por TeX:</p>
 

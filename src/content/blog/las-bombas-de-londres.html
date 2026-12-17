@@ -4,7 +4,7 @@ description: "En 1946, un actuario dividió el sur de Londres en 576 cuadrados y
 pubDate: 2022-11-29
 tags: ["Estadística", "Julia"]
 ---
-<p>Miren los dos mapas de la figura. Cada punto es un impacto, y uno de los dos mapas tiene los puntos ubicados completamente al azar: cada punto cae en cualquier lugar del cuadrado con la misma probabilidad, sin importar dónde cayeron los demás. ¿Cuál es?</p>
+<p>Miren los dos mapas de la figura. Cada punto es un impacto, y uno de los dos mapas tiene los puntos ubicados completamente al azar, es decir, cada punto cae en cualquier lugar del cuadrado con la misma probabilidad, sin importar dónde cayeron los demás. ¿Cuál es?</p>
 
 <figure><img src="figura-1.png" alt="Dos mapas con 537 puntos cada uno, uno regular y otro completamente aleatorio" loading="lazy"></figure>
 
@@ -29,7 +29,7 @@ round.(esperado, digits = 1)  # [226.7, 211.4, 98.5, 30.6, 7.1, 1.6]</code></pre
 
 <figure><img src="figura-2.png" alt="Cantidad de cuadrados según los impactos que recibieron, observada por Clarke y esperada según una distribución de Poisson" loading="lazy"></figure>
 
-<p>El ajuste es notable. Clarke esperaba 227 cuadrados sin impactos y encontró 229; esperaba 211 con un impacto y encontró 211; esperaba 7 con cuatro y encontró 7. Para resumir la diferencia en un número usamos el valor chi-cuadrado, el mismo que se usa para las tablas de contingencia.</p>
+<p>El ajuste es notable. Clarke esperaba 227 cuadrados sin impactos y encontró 229, esperaba 211 con un impacto y encontró 211, y esperaba 7 con cuatro y encontró 7. Para resumir la diferencia en un número usamos el valor chi-cuadrado, el mismo que se usa para las tablas de contingencia.</p>
 
 <pre><code class="language-julia">chi2 = sum((observado .- esperado) .^ 2 ./ esperado)  # 1.17
 exp(-chi2 / 2) * (1 + chi2 / 2)                       # 0.883</code></pre>
@@ -61,6 +61,6 @@ cuenta(puntos) = [count(p -&gt; (i-1)/24 &lt;= p[1] &lt; i/24 &amp;&amp; (j-1)/2
 [count(==(k), cuenta(mapa_b)) for k in 0:6]  # [224, 214, 100, 30, 7, 1, 0]
 [count(==(k), cuenta(mapa_a)) for k in 0:6]  # [133, 352, 88, 3, 0, 0, 0]</code></pre>
 
-<p>El mapa aleatorio reproduce casi exactamente la tabla de Clarke, con sus 224 cuadrados vacíos y sus 38 cuadrados con tres o más puntos. El mapa regular, el que parecía más «azaroso», tiene demasiados cuadrados con exactamente un punto y casi ninguno vacío ni con tres o más. Si las bombas de 1944 hubieran caído como los puntos del mapa A, eso sí habría sido sospechoso: alguien tendría que haberse ocupado de que no cayeran dos en el mismo lugar.</p>
+<p>El mapa aleatorio reproduce casi exactamente la tabla de Clarke, con sus 224 cuadrados vacíos y sus 38 cuadrados con tres o más puntos. El mapa regular, el que parecía más «azaroso», tiene demasiados cuadrados con exactamente un punto y casi ninguno vacío ni con tres o más. Si las bombas de 1944 hubieran caído como los puntos del mapa A, eso sí habría sido sospechoso, porque alguien tendría que haberse ocupado de que no cayeran dos en el mismo lugar.</p>
 
 <p>El ejemplo de Clarke se hizo famoso gracias a William Feller, que lo incluyó en su libro de probabilidad de 1950, y desde entonces aparece en casi todos los cursos como ejemplo de la distribución de Poisson. Para los londinenses de 1944, de todos modos, el resultado no cambiaba mucho: que las bombas cayeran al azar significaba que ningún barrio estaba más a salvo que otro.</p>

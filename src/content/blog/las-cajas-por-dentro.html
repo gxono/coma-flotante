@@ -8,17 +8,17 @@ tags: ["TeX", "LaTeX", "Lua"]
 
 <h2>Nodos</h2>
 
-<p>Mientras compone, TeX guarda lo que va armando en listas. Una línea de texto es una lista de letras, pegamentos y kerns; un párrafo, una lista de líneas y del espacio que va entre ellas. Cada elemento de esas listas es un <em>nodo</em>, y en LuaTeX cada nodo es un objeto de Lua con un tipo, un enlace al nodo anterior y al siguiente (<code>prev</code> y <code>next</code>), y los campos propios de su tipo. Los tipos que más aparecen son estos:</p>
+<p>Mientras compone, TeX guarda lo que va armando en listas. Una línea de texto es una lista de letras, pegamentos y kerns, y un párrafo, una lista de líneas y del espacio que va entre ellas. Cada elemento de esas listas es un <em>nodo</em>, y en LuaTeX cada nodo es un objeto de Lua con un tipo, un enlace al nodo anterior y al siguiente (<code>prev</code> y <code>next</code>), y los campos propios de su tipo. Los tipos que más aparecen son estos:</p>
 
 <ul>
-<li><code>glyph</code>: un carácter, con su código (<code>char</code>), su fuente (<code>font</code>) y sus medidas;</li>
-<li><code>glue</code>: un pegamento, con <code>width</code>, <code>stretch</code> y <code>shrink</code>;</li>
-<li><code>kern</code>: un espacio fijo, con su medida en <code>kern</code>;</li>
-<li><code>hlist</code> y <code>vlist</code>: una caja horizontal o vertical, con su ancho, alto y profundidad, un desplazamiento (<code>shift</code>) y su contenido, que es otra lista (<code>head</code> o <code>list</code>);</li>
+<li><code>glyph</code>: un carácter, con su código (<code>char</code>), su fuente (<code>font</code>) y sus medidas.</li>
+<li><code>glue</code>: un pegamento, con <code>width</code>, <code>stretch</code> y <code>shrink</code>.</li>
+<li><code>kern</code>: un espacio fijo, con su medida en <code>kern</code>.</li>
+<li><code>hlist</code> y <code>vlist</code>: una caja horizontal o vertical, con su ancho, alto y profundidad, un desplazamiento (<code>shift</code>) y su contenido, que es otra lista (<code>head</code> o <code>list</code>).</li>
 <li><code>penalty</code>, <code>disc</code>, <code>rule</code>, <code>math</code> y <code>whatsit</code>: penalizaciones para cortar líneas o páginas, guiones posibles, rectángulos, bordes de fórmulas y un tipo para todo lo demás.</li>
 </ul>
 
-<p>Las medidas están en <em>puntos escalados</em> (<em>sp</em>), la unidad interna de TeX: un punto son 65 536 sp. Todas las medidas son números enteros en esa unidad, para que el resultado de una compilación no dependa de la computadora.</p>
+<p>Las medidas están en <em>puntos escalados</em> (<em>sp</em>), la unidad interna de TeX, y un punto son 65 536 sp. Todas las medidas son números enteros en esa unidad, para que el resultado de una compilación no dependa de la computadora.</p>
 
 <h2>Recorrer una caja</h2>
 
@@ -69,12 +69,12 @@ glyph  X  ancho 7.50pt</code></pre>
 
 <h2>Callbacks</h2>
 
-<p>Recorrer una caja ya armada sirve para mirar. Para cambiar cómo se compone un documento, LuaTeX ofrece los <em>callbacks</em>: lugares del proceso de composición en los que se puede registrar una función de Lua, que recibe la lista de nodos, la modifica y la devuelve. Algunos de ellos son:</p>
+<p>Recorrer una caja ya armada sirve para mirar. Para cambiar cómo se compone un documento, LuaTeX ofrece los <em>callbacks</em>, es decir, lugares del proceso de composición en los que se puede registrar una función de Lua, que recibe la lista de nodos, la modifica y la devuelve. Algunos de ellos son:</p>
 
 <ul>
-<li><code>pre_linebreak_filter</code>: recibe un párrafo como una única lista horizontal, antes de que TeX lo corte en líneas;</li>
-<li><code>post_linebreak_filter</code>: recibe el párrafo ya cortado, como una lista vertical de líneas;</li>
-<li><code>hpack_filter</code> y <code>vpack_filter</code>: reciben el contenido de cada caja antes de empaquetarla;</li>
+<li><code>pre_linebreak_filter</code>: recibe un párrafo como una única lista horizontal, antes de que TeX lo corte en líneas.</li>
+<li><code>post_linebreak_filter</code>: recibe el párrafo ya cortado, como una lista vertical de líneas.</li>
+<li><code>hpack_filter</code> y <code>vpack_filter</code>: reciben el contenido de cada caja antes de empaquetarla.</li>
 <li><code>pre_output_filter</code>: recibe el contenido de la página antes de que pase a la rutina de salida.</li>
 </ul>
 
@@ -143,7 +143,7 @@ luatexbase.add_to_callback("post_linebreak_filter", colorear, "colorear líneas"
 
 <p>Vamos por partes. <code>colorear</code> recibe la lista vertical del párrafo y recorre solo sus nodos <code>hlist</code>, que son las líneas (<code>node.traverse_id</code> saltea el pegamento y las penalizaciones que hay entre ellas). Para cada línea, <code>color</code> decide un color a partir de <code>glue_sign</code>, y <code>pila</code> crea un nodo <code>whatsit</code> que le pasa ese color al PDF: uno al principio de la línea, que lo apila, y otro al final, que lo saca. Es el mismo mecanismo de pila de colores que usa LaTeX con <code>\color</code>.</p>
 
-<p><code>anotar</code> escribe la razón al lado de la línea. Crea un nodo <code>glyph</code> por cada carácter del texto, los empaqueta en una caja con <code>node.hpack</code> y, con <code>caja.width = 0</code>, le quita el ancho a esa caja. Es el truco de <code>\rlap</code> de la <a href="../la-e-que-se-cae/">entrada sobre posicionamiento</a>, hecho desde Lua: la caja no ocupa lugar y su contenido se desborda hacia la derecha, en el margen. Antes de ella va un kern de 8 pt para separarla del texto.</p>
+<p><code>anotar</code> escribe la razón al lado de la línea. Crea un nodo <code>glyph</code> por cada carácter del texto, los empaqueta en una caja con <code>node.hpack</code> y, con <code>caja.width = 0</code>, le quita el ancho a esa caja. Es el truco de <code>\rlap</code> de la <a href="../la-e-que-se-cae/">entrada sobre posicionamiento</a>, hecho desde Lua, es decir, la caja no ocupa lugar y su contenido se desborda hacia la derecha, en el margen. Antes de ella va un kern de 8 pt para separarla del texto.</p>
 
 <p>Para usarlo, alcanza con cargar el archivo en el preámbulo:</p>
 
@@ -159,11 +159,11 @@ Cuando \TeX{} termina de cortar un párrafo en líneas, ...
 
 <figure><img src="figura-1.png" alt="Un párrafo de nueve líneas en una columna angosta; las líneas estiradas están en azul y las encogidas en naranja, y a la derecha de cada una aparece la razón: más 0,88, más 1,04, más 0,26, menos 0,26, más 0,81, más 0,26, menos 0,11, más 0,68 y fil en la última" loading="lazy"></figure>
 
-<p>Veamos qué dice la figura. Las razones de encogimiento nunca pasan de 1, porque un pegamento no se encoge más que su <code>minus</code>. Las de estiramiento sí pueden pasar: la segunda línea se estiró 1,04 veces lo previsto. Eso le da una maldad de \(100 \cdot 1{,}04^3 \approx 112\), y LaTeX la acepta porque su tolerancia (<code>\tolerance</code>) es de 200, que corresponde a una razón de 1,26. (Dentro de una <code>minipage</code>, LaTeX aplica <code>\sloppy</code>, que sube la tolerancia a 9999; por eso el ejemplo empieza con <code>\fussy</code>, que la devuelve a 200. En este párrafo, el resultado es el mismo con las dos.) La última línea no se estiró con el espacio entre palabras: la completa <code>\parfillskip</code>, un pegamento infinito que TeX pone al final de cada párrafo, y por eso su razón está medida en unidades de <code>fil</code>.</p>
+<p>Veamos qué dice la figura. Las razones de encogimiento nunca pasan de 1, porque un pegamento no se encoge más que su <code>minus</code>. Las de estiramiento sí pueden pasar, y la segunda línea se estiró 1,04 veces lo previsto. Eso le da una maldad de \(100 \cdot 1{,}04^3 \approx 112\), y LaTeX la acepta porque su tolerancia (<code>\tolerance</code>) es de 200, que se corresponde con una razón de 1,26. (Dentro de una <code>minipage</code>, LaTeX aplica <code>\sloppy</code>, que sube la tolerancia a 9999, y por eso el ejemplo empieza con <code>\fussy</code>, que la devuelve a 200. En este párrafo, el resultado es el mismo con las dos.) La última línea no se estiró con el espacio entre palabras, porque la completa <code>\parfillskip</code>, un pegamento infinito que TeX pone al final de cada párrafo, y por eso su razón está medida en unidades de <code>fil</code>.</p>
 
 <h2>Lo mismo, a lo grande</h2>
 
-<p>Las figuras de la <a href="../ancho-alto-y-profundidad/">primera entrada</a>, con el pegamento azul cuando se estira y magenta cuando se encoge, están hechas con <code>lua-visual-debug</code>, de Patrick Gundlach. Por dentro, ese paquete hace lo mismo que nuestro filtro: recorre todas las listas de la página, y para cada pegamento calcula su ancho final con los campos de la caja que lo contiene. En su código fuente se lee así:</p>
+<p>Las figuras de la <a href="../ancho-alto-y-profundidad/">primera entrada</a>, con el pegamento azul cuando se estira y magenta cuando se encoge, están hechas con <code>lua-visual-debug</code>, de Patrick Gundlach. Por dentro, ese paquete hace lo mismo que nuestro filtro, es decir, recorre todas las listas de la página, y para cada pegamento calcula su ancho final con los campos de la caja que lo contiene. En su código fuente se lee así:</p>
 
 <pre><code class="language-lua">if parent.glue_sign == 1 and parent.glue_order == spec.stretch_order then
   wd = wd + parent.glue_set * spec.stretch

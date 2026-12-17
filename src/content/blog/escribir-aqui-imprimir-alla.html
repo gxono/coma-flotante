@@ -4,7 +4,7 @@ description: "Cómo el libro de Cálculo para Ciencias Económicas lleva la resp
 pubDate: 2026-06-26
 tags: ["LaTeX", "Lua", "TeX"]
 ---
-<p>Un libro de ejercicios suele tener las respuestas al final, agrupadas por capítulo y por sección, para que quien estudia pueda resolver primero y mirar después. Al escribir el libro, en cambio, conviene que cada respuesta esté al lado de su enunciado: si cambiamos un dato del ejercicio, la respuesta que hay que corregir está ahí mismo, y no en un apéndice a cien páginas de distancia. El libro de la cátedra, <em>Cálculo para Ciencias Económicas</em>, tiene hoy 755 respuestas, así que la diferencia se nota. En esta entrada vamos a ver cómo está hecho el mecanismo que permite escribirlas en un lugar e imprimirlas en otro.</p>
+<p>Un libro de ejercicios suele tener las respuestas al final, agrupadas por capítulo y por sección, para que quien estudia pueda resolver primero y mirar después. Al escribir el libro, en cambio, conviene que cada respuesta esté al lado de su enunciado, porque si cambiamos un dato del ejercicio, la respuesta que hay que corregir está ahí mismo, y no en un apéndice a cien páginas de distancia. El libro de la cátedra, <em>Cálculo para Ciencias Económicas</em>, tiene hoy 755 respuestas, así que la diferencia se nota. En esta entrada vamos a ver cómo está hecho el mecanismo que permite escribirlas en un lugar e imprimirlas en otro.</p>
 
 <p>En el código del libro, un ejercicio se escribe así:</p>
 
@@ -36,7 +36,7 @@ tags: ["LaTeX", "Lua", "TeX"]
 
 <figure><img src="figura-1.png" alt="Dos recortes de un libro compilado con la clase del libro. A la izquierda, la página 1: la sección 1.1, Elasticidad, con los Ejercicios 1.1 (un ejercicio con incisos a y b y un ejercicio 2 sobre una heladería) y la sección 1.2, Optimización, con los Ejercicios 1.2; ninguna respuesta aparece en la página. A la derecha, el apéndice: el título CAPÍTULO 1 centrado, luego Ejercicios 1.1 (p. 1) con las respuestas 1.a, 1.b y 2, y Ejercicios 1.2 (p. 1) con la respuesta 1. Los rótulos de los incisos están alineados en una columna y las respuestas en otra." loading="lazy"></figure>
 
-<p>El trabajo se reparte entre tres partes: el entorno <code>respuesta</code>, que guarda el texto; una tabla de Lua, que anota de dónde viene cada respuesta, y una función de Lua que, al llegar al apéndice, escribe el código TeX que las compone.</p>
+<p>El trabajo se reparte entre tres partes: el entorno <code>respuesta</code>, que guarda el texto, una tabla de Lua, que anota de dónde viene cada respuesta, y una función de Lua que, al llegar al apéndice, escribe el código TeX que las compone.</p>
 
 <h2>Leer el cuerpo y guardarlo</h2>
 
@@ -85,7 +85,7 @@ tags: ["LaTeX", "Lua", "TeX"]
 
 <pre><code class="language-lua">Respuestas.agregar(1, 1, 0, "1.", "b.", "", "1", 2)</code></pre>
 
-<p>Los tres números del principio son contadores propios de la clase, que avanzan con cada capítulo, sección y subsección. El tercero vale 0 si los ejercicios se agrupan por sección: algunos capítulos tienen una sola lista de ejercicios al final de la sección, en lugar de una por subsección, y lo indican con <code>\begin{ejercicios}[seccion]</code>.</p>
+<p>Los tres números del principio son contadores propios de la clase, que avanzan con cada capítulo, sección y subsección. El tercero vale 0 si los ejercicios se agrupan por sección, porque algunos capítulos tienen una sola lista de ejercicios al final de la sección, en lugar de una por subsección, y lo indican con <code>\begin{ejercicios}[seccion]</code>.</p>
 
 <p>Los incisos dan más trabajo, porque el libro usa dos tipos de listas. Además de <code>enumerate</code>, hay 80 listas del paquete <code>tasks</code>, que acomoda los incisos cortos en columnas, y cada una lleva su propio contador (<code>enumi</code> en un caso, <code>task</code> en el otro). La clase lleva la cuenta del nivel de anidamiento con un entero que se incrementa al abrir cualquiera de las dos listas, y dos booleanos dicen de qué tipo es la lista abierta. Como en el caso de las evaluaciones, son asignaciones locales que se deshacen solas cuando la lista se cierra. Con esos datos, cada nivel elige el contador que corresponde y el formato (número, letra o número romano). Los tres textos van envueltos en <code>\luaescapestring</code>, que escapa comillas y barras invertidas para que el resultado sea una cadena válida de Lua.</p>
 
@@ -107,7 +107,7 @@ end</code></pre>
 
 <h2>El apéndice, en dos pasadas</h2>
 
-<p><code>\RenderizarRespuestas</code> llama a <code>Respuestas.renderizar()</code>, que recorre la tabla y escribe código TeX con <code>tex.sprint</code>. Lo que se imprime así no se ejecuta en el momento: TeX lo lee cuando termina el bloque de Lua, en el mismo orden en que se escribió, como si estuviera en el archivo. La función, entonces, escribe un pequeño programa de TeX, y es ese programa el que compone el apéndice.</p>
+<p><code>\RenderizarRespuestas</code> llama a <code>Respuestas.renderizar()</code>, que recorre la tabla y escribe código TeX con <code>tex.sprint</code>. Lo que se imprime así no se ejecuta en el momento, ya que TeX lo lee cuando termina el bloque de Lua, en el mismo orden en que se escribió, como si estuviera en el archivo. La función, entonces, escribe un pequeño programa de TeX, y es ese programa el que compone el apéndice.</p>
 
 <p>Ese programa tiene dos partes. Los rótulos de los incisos van en una columna, y para que todas las respuestas empiecen a la misma altura hace falta conocer el ancho del rótulo más largo. Lua no tiene forma de saber cuánto mide <code>1.a.</code> en negrita, pero TeX puede medirlo, así que la primera pasada le pide a TeX que mida cada rótulo:</p>
 
@@ -128,7 +128,7 @@ end</code></pre>
   \fi
 }</code></pre>
 
-<p>La segunda pasada recorre la tabla otra vez y compara cada fila con la anterior. Si cambió el capítulo, escribe el encabezado del capítulo; si cambió la sección o la subsección, el del grupo de ejercicios, con la página de la primera respuesta del grupo. Después escribe la entrada:</p>
+<p>La segunda pasada recorre la tabla otra vez y compara cada fila con la anterior. Si cambió el capítulo, escribe el encabezado del capítulo, y si cambió la sección o la subsección, el del grupo de ejercicios, con la página de la primera respuesta del grupo. Después escribe la entrada:</p>
 
 <pre><code class="language-lua">for _, e in ipairs(entries) do
     local cap_changed = (e.cap ~= prev_cap)
@@ -149,7 +149,7 @@ end</code></pre>
     prev_cap, prev_sec, prev_sub = e.cap, e.sec, e.sub
 end</code></pre>
 
-<p>Las comparaciones van encadenadas porque los números se repiten: la sección 1 del capítulo 2 tiene el mismo número de sección que la del capítulo 1, y sin el <code>or</code> el cambio pasaría inadvertido.</p>
+<p>Las comparaciones van encadenadas porque los números se repiten, ya que la sección 1 del capítulo 2 tiene el mismo número de sección que la del capítulo 1, y sin el <code>or</code> el cambio pasaría inadvertido.</p>
 
 <p><code>\RespEntry</code> es la que recupera el texto. Pone el rótulo en una caja del ancho que se midió antes y, a su derecha, una caja vertical con el resto de la línea, donde se expande la macro guardada:</p>
 
@@ -174,4 +174,4 @@ end</code></pre>
 
 <p>El segundo es una marca. Con <code>\MostrarResueltos</code> en el preámbulo, cada respuesta deja un <code>[RESUELTO]</code> en rojo junto a su inciso, y con una mirada se ve qué ejercicios de un capítulo todavía no tienen respuesta. Para imprimir, basta con quitar esa línea.</p>
 
-<p>Al principio, todo esto estaba escrito en expl3: las respuestas se guardaban en una secuencia, cada una con sus ocho datos, y el apéndice se armaba recorriendo esa secuencia con una colección de enteros y listas de <em>tokens</em> para el elemento actual y el anterior. Un comentario de esa versión ya decía «quizá podría implementarlo con Lua, como en ConTeXt», y en junio de este año pasó a Lua: unas cien líneas de TeX y otras cien de Lua reemplazaron a casi trescientas de expl3. Cómo se vería el mismo mecanismo en ConTeXt lo dejamos para la próxima entrada.</p>
+<p>Al principio, todo esto estaba escrito en expl3, y las respuestas se guardaban en una secuencia, cada una con sus ocho datos, y el apéndice se armaba recorriendo esa secuencia con una colección de enteros y listas de <em>tokens</em> para el elemento actual y el anterior. Un comentario de esa versión ya decía «quizá podría implementarlo con Lua, como en ConTeXt», y en junio de este año pasó a Lua, y unas cien líneas de TeX y otras cien de Lua reemplazaron a casi trescientas de expl3. Cómo se vería el mismo mecanismo en ConTeXt lo dejamos para la próxima entrada.</p>

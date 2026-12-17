@@ -12,9 +12,9 @@ tags: ["Estadística", "Visualización", "Chartlatanes"]
 
 <h2 id="que-mira-el-ojo">Qué mira el ojo</h2>
 
-<p>La primera dificultad es saber qué comparar. El subtítulo dice que la base es la superficie y la altura es la población, pero el ojo no ve bases y alturas por separado: ve bloques más grandes o más chicos, es decir, volúmenes. Y el volumen de cada bloque es la superficie multiplicada por la población, una cantidad que no significa nada. Tucumán, por ejemplo, tiene 1,73 millones de habitantes, cinco veces más que Santa Cruz, que tiene 337.226. En el gráfico, sin embargo, Santa Cruz es una placa ancha y Tucumán un cubito, y cuesta convencerse de que el cubito representa más gente.</p>
+<p>La primera dificultad es saber qué comparar. El subtítulo dice que la base es la superficie y la altura es la población, pero el ojo no ve bases y alturas por separado, y ve bloques más grandes o más chicos, es decir, volúmenes. Y el volumen de cada bloque es la superficie multiplicada por la población, una cantidad que no significa nada. Tucumán, por ejemplo, tiene 1,73 millones de habitantes, cinco veces más que Santa Cruz, que tiene 337.226. En el gráfico, sin embargo, Santa Cruz es una placa ancha y Tucumán un cubito, y cuesta convencerse de que el cubito representa más gente.</p>
 
-<p>La segunda dificultad es que las bases se ven como rombos, y las alturas se dibujan en otra dirección que los lados de la base. Comparar el área de dos rombos ya es difícil, y comparar la altura de dos bloques que no están uno al lado del otro también, porque no hay un eje común contra el cual medirlas. El gráfico no tiene ninguna escala: aunque quisiéramos medir, no podríamos.</p>
+<p>La segunda dificultad es que las bases se ven como rombos, y las alturas se dibujan en otra dirección que los lados de la base. Comparar el área de dos rombos ya es difícil, y comparar la altura de dos bloques que no están uno al lado del otro también, porque no hay un eje común contra el cual medirlas. El gráfico no tiene ninguna escala, así que aunque quisiéramos medir, no podríamos.</p>
 
 <p>La tercera es la más concreta. Los bloques de adelante tapan a los de atrás. Detrás de Buenos Aires hay dos provincias que no se ven en absoluto, La Pampa y Corrientes, y las etiquetas de Santiago del Estero y de Santa Cruz quedan cortadas. Cualquier otro ángulo de cámara tapa otras. Que algunos datos queden invisibles por una decisión de diseño es un problema que no se arregla cambiando los colores.</p>
 
@@ -22,7 +22,7 @@ tags: ["Estadística", "Visualización", "Chartlatanes"]
 
 <h2 id="dos-variables-un-plano">Dos variables, un plano</h2>
 
-<p>Si lo que queremos mostrar es la relación entre dos variables, el gráfico adecuado es el de dispersión: una variable en cada eje y un punto por provincia.</p>
+<p>Si lo que queremos mostrar es la relación entre dos variables, el gráfico adecuado es el de dispersión, con una variable en cada eje y un punto por provincia.</p>
 
 <figure><img src="figura-2.png" alt="Gráfico de dispersión de la población según la superficie de cada provincia, en escalas logarítmicas, con líneas punteadas diagonales que unen los puntos con densidades de 1, 10, 100, 1.000 y 10.000 habitantes por kilómetro cuadrado" loading="lazy"></figure>
 
@@ -42,11 +42,11 @@ tags: ["Estadística", "Visualización", "Chartlatanes"]
 
 <figure><img src="figura-4.png" alt="Gráfico de burbujas con la densidad en el eje horizontal, el crecimiento de la población entre 2010 y 2022 en el vertical, el tamaño de la burbuja según la población, el color según la región, un anillo negro en las provincias de más de dos millones de habitantes y rótulos de cuadrante en gris muy claro" loading="lazy"></figure>
 
-<p>Contemos lo que hay que decodificar antes de entender algo. La posición horizontal es la densidad, en escala logarítmica; la vertical, el crecimiento de la población entre los censos de 2010 y 2022; el área de la burbuja, la población; el color, la región, que hay que buscar en la leyenda; el anillo negro, si la provincia tiene más de dos millones de habitantes, algo que solo dice el subtítulo; y las dos líneas grises, los valores del total del país, que solo dice la nota. Los rótulos de los cuadrantes ayudarían, pero están en un gris tan claro que se pierden. Son cinco variables y dos referencias para veinticuatro puntos, y ninguno tiene nombre.</p>
+<p>Contemos lo que hay que decodificar antes de entender algo. La posición horizontal es la densidad, en escala logarítmica, y la vertical, el crecimiento de la población entre los censos de 2010 y 2022. El área de la burbuja es la población, y el color, la región, que hay que buscar en la leyenda. El anillo negro indica si la provincia tiene más de dos millones de habitantes, algo que solo dice el subtítulo, y las dos líneas grises marcan los valores del total del país, que solo dice la nota. Los rótulos de los cuadrantes ayudarían, pero están en un gris tan claro que se pierden. Son cinco variables y dos referencias para veinticuatro puntos, y ninguno tiene nombre.</p>
 
-<p>El tamaño de las burbujas tiene además un problema propio, el mismo que discutimos a propósito del <a href="../el-factor-de-mentira/">factor de mentira</a>: comparamos áreas mucho peor que longitudes, y una burbuja con el doble de población no parece el doble de grande. Y las burbujas grandes tapan a las chicas, igual que los bloques.</p>
+<p>El tamaño de las burbujas tiene además un problema propio, el mismo que discutimos a propósito del <a href="../el-factor-de-mentira/">factor de mentira</a>, ya que comparamos áreas mucho peor que longitudes, y una burbuja con el doble de población no parece el doble de grande. Y las burbujas grandes tapan a las chicas, igual que los bloques.</p>
 
-<p>No es que el gráfico no diga nada. Con tiempo, se ve que las provincias que más crecieron son las de baja densidad y que la Ciudad de Buenos Aires está en el otro extremo. Pero para llegar ahí hay que hacer el trabajo que debería haber hecho el gráfico. Este tipo de gráfico sirve para explorar, cuando uno mismo está buscando patrones en los datos y conoce cada variable; para mostrar un resultado a otros, conviene separar las preguntas y responder una por gráfico.</p>
+<p>No es que el gráfico no diga nada. Con tiempo, se ve que las provincias que más crecieron son las de baja densidad y que la Ciudad de Buenos Aires está en el otro extremo. Pero para llegar ahí hay que hacer el trabajo que debería haber hecho el gráfico. Este tipo de gráfico sirve para explorar, cuando uno mismo está buscando patrones en los datos y conoce cada variable. Para mostrar un resultado a otros, conviene separar las preguntas y responder una por gráfico.</p>
 
 <figure><img src="figura-5.png" alt="Gráfico de puntos con el crecimiento de la población entre 2010 y 2022 por provincia, ordenado de Tierra del Fuego, con 46 %, a Chaco, con 7 %, con una línea vertical en el total del país, 14,4 %" loading="lazy"></figure>
 

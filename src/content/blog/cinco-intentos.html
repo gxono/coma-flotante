@@ -1,6 +1,6 @@
 ---
 title: "Cinco intentos"
-description: "Para escribir «ver la página 4», el programa tiene que saber dónde va a caer algo que todavía no compuso. LaTeX lo resuelve con el archivo .aux y varias compilaciones; Typst, componiendo el documento varias veces dentro de una misma compilación. Y los dos se rinden ante un documento que no se decide."
+description: "Para escribir «ver la página 4», el programa tiene que saber dónde va a caer algo que todavía no compuso. LaTeX lo resuelve con el archivo .aux y varias compilaciones, y Typst, componiendo el documento varias veces dentro de una misma compilación. Y los dos se rinden ante un documento que no se decide."
 pubDate: 2026-11-17
 tags: ["Typst", "TeX", "LaTeX"]
 ---
@@ -41,7 +41,7 @@ Volvemos a la @intro.</code></pre>
 
 <h2>Cómo lo hace LaTeX</h2>
 
-<p>En LaTeX, el número de página de una etiqueta se conoce recién cuando la página está terminada y se escribe en el PDF, porque hasta ese momento TeX no sabe si el texto va a entrar o va a pasar a la página siguiente. Por eso <code>\label</code> no define nada: deja anotado que, al terminar la página, hay que escribir en el archivo <code>.aux</code> una línea como esta:</p>
+<p>En LaTeX, el número de página de una etiqueta se conoce recién cuando la página está terminada y se escribe en el PDF, porque hasta ese momento TeX no sabe si el texto va a entrar o va a pasar a la página siguiente. Por eso <code>\label</code> no define nada, y solo deja anotado que, al terminar la página, hay que escribir en el archivo <code>.aux</code> una línea como esta:</p>
 
 <pre><code class="language-tex">\newlabel{final}{{3}{4}{}{section.3}{}}</code></pre>
 
@@ -54,7 +54,7 @@ LaTeX Warning: Reference `intro' on page 4 undefined on input line 13.
 LaTeX Warning: There were undefined references.
 LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.</code></pre>
 
-<p>El último aviso aparece porque LaTeX compara las etiquetas que leyó del <code>.aux</code> al empezar con las que escribió al terminar. En la segunda compilación coinciden, y los avisos desaparecen. LaTeX solo compara las etiquetas: si el índice cambió de tamaño y corrió las páginas, no avisa. Para no tener que llevar la cuenta, herramientas como <code>latexmk</code> vuelven a compilar mientras cambie alguno de los archivos auxiliares que lee el documento, hasta un máximo que por defecto es de cinco veces (la variable <code>$max_repeat</code>).</p>
+<p>El último aviso aparece porque LaTeX compara las etiquetas que leyó del <code>.aux</code> al empezar con las que escribió al terminar. En la segunda compilación coinciden, y los avisos desaparecen. LaTeX solo compara las etiquetas, así que si el índice cambió de tamaño y corrió las páginas, no avisa. Para no tener que llevar la cuenta, herramientas como <code>latexmk</code> vuelven a compilar mientras cambie alguno de los archivos auxiliares que lee el documento, hasta un máximo que por defecto es de cinco veces (la variable <code>$max_repeat</code>).</p>
 
 <h2>Cómo lo hace Typst</h2>
 
@@ -76,9 +76,9 @@ loop {
     history.push(document);
 }</code></pre>
 
-<p>Como vimos en <a href="../una-g-sin-profundidad/">la primera entrada de esta serie</a>, Typst primero evalúa el archivo y obtiene un árbol de contenido, y después lo compone. Esa segunda parte es la que se repite. Cada vez que termina de componer, Typst tiene un <em>introspector</em>: un registro de dónde quedó cada elemento, en qué página y con qué valor de cada contador. En la composición siguiente, las referencias, el índice y los bloques <code>context</code> consultan el introspector de la anterior, que cumple el papel del <code>.aux</code>. Mientras tanto, Typst anota qué preguntas se hicieron y qué respuestas obtuvieron. Al terminar, vuelve a hacer las mismas preguntas sobre el documento recién compuesto, y si las respuestas coinciden, se detiene. Si no, compone otra vez, hasta un máximo de cinco (la constante <code>MAX_ITERS</code>).</p>
+<p>Como vimos en <a href="../una-g-sin-profundidad/">la primera entrada de esta serie</a>, Typst primero evalúa el archivo y obtiene un árbol de contenido, y después lo compone. Esa segunda parte es la que se repite. Cada vez que termina de componer, Typst tiene un <em>introspector</em>, es decir, un registro de dónde quedó cada elemento, en qué página y con qué valor de cada contador. En la composición siguiente, las referencias, el índice y los bloques <code>context</code> consultan el introspector de la anterior, que cumple el papel del <code>.aux</code>. Mientras tanto, Typst anota qué preguntas se hicieron y qué respuestas obtuvieron. Al terminar, vuelve a hacer las mismas preguntas sobre el documento recién compuesto, y si las respuestas coinciden, se detiene. Si no, compone otra vez, hasta un máximo de cinco (la constante <code>MAX_ITERS</code>).</p>
 
-<p>Con la opción <code>--timings</code>, <code>typst compile</code> escribe un archivo con la duración de cada etapa, y ahí se puede ver cuántas veces compuso. Nuestro documento necesitó tres composiciones. En la primera, Typst no sabía nada: el índice estaba vacío y las referencias, sin resolver. En la segunda usó lo que salió de la primera, pero el índice ya tenía sus tres líneas, así que el texto se corrió y las páginas ya no eran las mismas. La tercera usó lo que salió de la segunda, y ahí las respuestas coincidieron. Un documento sin referencias, sin índice y sin <code>context</code> no le hace ninguna pregunta al introspector, y se compone una sola vez.</p>
+<p>Con la opción <code>--timings</code>, <code>typst compile</code> escribe un archivo con la duración de cada etapa, y ahí se puede ver cuántas veces compuso. Nuestro documento necesitó tres composiciones. En la primera, Typst no sabía nada, así que el índice estaba vacío y las referencias, sin resolver. En la segunda usó lo que salió de la primera, pero el índice ya tenía sus tres líneas, así que el texto se corrió y las páginas ya no eran las mismas. La tercera usó lo que salió de la segunda, y ahí las respuestas coincidieron. Un documento sin referencias, sin índice y sin <code>context</code> no le hace ninguna pregunta al introspector, y se compone una sola vez.</p>
 
 <p>Aun así, componer tres veces no lleva el triple de tiempo, porque Typst guarda los resultados de buena parte de su trabajo (con <code>comemo</code>, una biblioteca de los mismos autores) junto con los datos de los que dependieron, y en la composición siguiente solo rehace lo que depende de algo que cambió.</p>
 

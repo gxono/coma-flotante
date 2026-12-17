@@ -22,7 +22,7 @@ mujeres = push!(tiempos("women"), (2020, 10.61))
 
 length(hombres), length(mujeres)  # (29, 22)</code></pre>
 
-<p>Los hombres corren los 100 metros olímpicos desde 1896, y las mujeres, desde 1928. Para ajustar una recta por mínimos cuadrados usamos las fórmulas de siempre: la pendiente es la covarianza dividida por la varianza de los años.</p>
+<p>Los hombres corren los 100 metros olímpicos desde 1896, y las mujeres, desde 1928. Para ajustar una recta por mínimos cuadrados usamos las fórmulas de siempre, es decir, la pendiente es la covarianza dividida por la varianza de los años.</p>
 
 <pre><code class="language-julia">function recta(datos, desde, hasta)
     s = [d for d in datos if desde &lt;= d[1] &lt;= hasta]
@@ -40,7 +40,7 @@ bh, bm  # (-0.0110, -0.0156)</code></pre>
 <pre><code class="language-julia">cruce = (am - ah) / (bh - bm)  # 2208.2
 ah + bh * cruce                # 7.51</code></pre>
 
-<p>Con estos datos el cruce queda en 2208, y no en 2156. La diferencia se explica porque los datos no son exactamente los mismos que usaron Tatem y sus colegas: por ejemplo, en este conjunto la carrera de 2000 figura con 11,12 segundos, el tiempo de la segunda, porque Marion Jones, que había llegado primera con 10,75, fue descalificada años después.</p>
+<p>Con estos datos el cruce queda en 2208, y no en 2156. La diferencia se explica porque los datos no son exactamente los mismos que usaron Tatem y sus colegas. Por ejemplo, en este conjunto la carrera de 2000 figura con 11,12 segundos, el tiempo de la segunda, porque Marion Jones, que había llegado primera con 10,75, fue descalificada años después.</p>
 
 <figure><img src="figura-1.png" alt="Tiempos de los ganadores olímpicos de los 100 metros, con las rectas ajustadas hasta 2004 y extrapoladas hasta su cruce" loading="lazy"></figure>
 
@@ -52,11 +52,11 @@ ah + bh * cruce                # 7.51</code></pre>
 am, bm = recta(mujeres, 1928, 2020)
 (am - ah) / (bh - bm)  # 2288.5</code></pre>
 
-<p>Podemos hacer lo mismo para cada fecha posible: ajustar las rectas con los Juegos disponibles hasta ese momento y calcular el año del cruce.</p>
+<p>Podemos hacer lo mismo para cada fecha posible, es decir, ajustar las rectas con los Juegos disponibles hasta ese momento y calcular el año del cruce.</p>
 
 <figure><img src="figura-2.png" alt="Año en que se cruzan las rectas según los últimos Juegos incluidos en el ajuste" loading="lazy"></figure>
 
-<p>Con los datos hasta 1988 las rectas se cruzaban en 2077; con los datos hasta 2016, en 2300. Un pronóstico que se mueve más de doscientos años cuando se agregan siete Juegos difícilmente sirva para algo. El cálculo es correcto; lo que falla es el supuesto de que la mejora de los tiempos va a seguir siendo lineal durante dos siglos más.</p>
+<p>Con los datos hasta 1988 las rectas se cruzaban en 2077, y con los datos hasta 2016, en 2300. Un pronóstico que se mueve más de doscientos años cuando se agregan siete Juegos difícilmente sirva para algo. El cálculo es correcto. Lo que falla es el supuesto de que la mejora de los tiempos va a seguir siendo lineal durante dos siglos más.</p>
 
 <h2 id="menos-de-cero-segundos">Menos de cero segundos</h2>
 

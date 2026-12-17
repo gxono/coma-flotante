@@ -4,7 +4,7 @@ description: "Lo esencial de un machete para pasar del tidyverse a DataFrames.jl
 pubDate: 2026-06-24
 tags: ["Julia", "R"]
 ---
-<p>Este post sale de un machete que armé para estudiantes y colegas que vienen de R y se encuentran con Julia. El machete es largo: recorre dplyr, tidyr, purrr, stringr y forcats, sección por sección, con el código de R a la izquierda y el de Julia a la derecha. Aquí no vamos a recorrerlo entero. Veamos, en cambio, lo esencial: las pocas ideas que, una vez entendidas, hacen que el resto se lea solo.</p>
+<p>Este post sale de un machete que armé para estudiantes y colegas que vienen de R y se encuentran con Julia. El machete es largo, ya que recorre dplyr, tidyr, purrr, stringr y forcats, sección por sección, con el código de R a la izquierda y el de Julia a la derecha. Aquí no vamos a recorrerlo entero. Veamos, en cambio, lo esencial, es decir, las pocas ideas que, una vez entendidas, hacen que el resto se lea solo.</p>
 
 <p>Para los ejemplos usemos un pequeño registro de ventas (con un precio faltante, porque nunca falta un precio faltante):</p>
 
@@ -29,7 +29,7 @@ ventas = DataFrame(
 
 <h2>Los mismos verbos, con otros nombres</h2>
 
-<p>La primera impresión suele ser de desconcierto: <code>groupby</code>, <code>combine</code> y <code>transform</code> donde uno esperaba <code>group_by</code>, <code>summarise</code> y <code>mutate</code>. Pues bien, los verbos son prácticamente los mismos; cambian los nombres.</p>
+<p>La primera impresión suele ser de desconcierto: <code>groupby</code>, <code>combine</code> y <code>transform</code> donde uno esperaba <code>group_by</code>, <code>summarise</code> y <code>mutate</code>. Pues bien, los verbos son prácticamente los mismos, y solo cambian los nombres.</p>
 
 <table><tbody>
 <tr><th>dplyr</th><th>DataFrames.jl</th></tr>
@@ -43,7 +43,7 @@ ventas = DataFrame(
 <tr><td><code>|&gt;</code> o <code>%&gt;%</code></td><td><code>@chain</code> (del paquete Chain.jl)</td></tr>
 </tbody></table>
 
-<p>Notemos también que las columnas se nombran con <em>símbolos</em>: <code>:precio</code> en lugar de <code>precio</code>. Los dos puntos distinguen el nombre de la columna de su contenido, que en R se resuelve con la evaluación no estándar del tidyverse.</p>
+<p>Notemos también que las columnas se nombran con <em>símbolos</em>, es decir, <code>:precio</code> en lugar de <code>precio</code>. Los dos puntos distinguen el nombre de la columna de su contenido, que en R se resuelve con la evaluación no estándar del tidyverse.</p>
 
 <h2>Antes que nada, el punto</h2>
 
@@ -56,7 +56,7 @@ v .^ 2    # [1, 4, 9]
 v .&gt; 1    # [false, true, true]
 log.(v)   # log aplicado a cada elemento</code></pre>
 
-<p>Esto se llama <em>broadcasting</em>, y conviene tenerlo presente desde el principio: en un momento va a reaparecer donde menos se lo espera.</p>
+<p>Esto se llama <em>broadcasting</em>, y conviene tenerlo presente desde el principio, porque en un momento va a reaparecer donde menos se lo espera.</p>
 
 <h2>El mini-lenguaje de pares</h2>
 
@@ -64,7 +64,7 @@ log.(v)   # log aplicado a cada elemento</code></pre>
 
 <pre><code class="language-julia">columna =&gt; función =&gt; nombre_del_resultado</code></pre>
 
-<p>Es decir: qué entra, qué se le hace y cómo se llama lo que sale. Por ejemplo, el total vendido por región:</p>
+<p>Es decir, qué entra, qué se le hace y cómo se llama lo que sale. Por ejemplo, el total vendido por región:</p>
 
 <pre><code class="language-r">ventas |&gt;
   group_by(region) |&gt;
@@ -87,7 +87,7 @@ log.(v)   # log aplicado a cada elemento</code></pre>
 
 <h2><code>across</code> sin <code>across</code></h2>
 
-<p>¿Y si queremos aplicar la misma función a varias columnas por separado? En dplyr está <code>across</code>. En DataFrames.jl no hay una función especial: alcanza con el punto del broadcasting, aplicado a la flecha.</p>
+<p>¿Y si queremos aplicar la misma función a varias columnas por separado? En dplyr está <code>across</code>. En DataFrames.jl no hay una función especial, ya que alcanza con el punto del broadcasting, aplicado a la flecha.</p>
 
 <pre><code class="language-julia">[:precio, :costo] .=&gt; mean
 # [:precio =&gt; mean, :costo =&gt; mean]</code></pre>
@@ -117,7 +117,7 @@ log.(v)   # log aplicado a cada elemento</code></pre>
 
 <h2><code>missing</code> en lugar de <code>NA</code></h2>
 
-<p>El <code>NA</code> de R se llama <code>missing</code> en Julia, y se propaga igual: <code>sum([1, missing, 3])</code> da <code>missing</code>. La diferencia está en cómo se lo esquiva. No hay un <code>na.rm = TRUE</code>; en su lugar, <code>skipmissing</code> envuelve el vector y lo recorre salteando los faltantes. Veamos el precio medio por región:</p>
+<p>El <code>NA</code> de R se llama <code>missing</code> en Julia, y se propaga igual: <code>sum([1, missing, 3])</code> da <code>missing</code>. La diferencia está en cómo se lo esquiva. No hay un <code>na.rm = TRUE</code>, y en su lugar, <code>skipmissing</code> envuelve el vector y lo recorre salteando los faltantes. Veamos el precio medio por región:</p>
 
 <pre><code class="language-julia">combine(groupby(ventas, :region), :precio =&gt; mean =&gt; :precio_medio)</code></pre>
 
@@ -139,7 +139,7 @@ log.(v)   # log aplicado a cada elemento</code></pre>
    1 │ Norte         5750.0
    2 │ Sur           5550.0</code></pre>
 
-<p>Un detalle más, que tiene que ver con los tipos. En Julia, una columna que puede tener faltantes es de otro tipo: <code>precio</code> no es un vector de <code>Float64</code> sino de <code>Union{Missing, Float64}</code> (el signo de pregunta en <code>Float64?</code>). Por eso, el equivalente de <code>across(where(is.numeric))</code> tiene una trampa:</p>
+<p>Un detalle más, que tiene que ver con los tipos. En Julia, una columna que puede tener faltantes es de otro tipo, es decir, <code>precio</code> no es un vector de <code>Float64</code> sino de <code>Union{Missing, Float64}</code> (el signo de pregunta en <code>Float64?</code>). Por eso, el equivalente de <code>across(where(is.numeric))</code> tiene una trampa:</p>
 
 <pre><code class="language-julia">names(ventas, Number)                   # ["cantidad", "costo"]
 names(ventas, Union{Missing, Number})   # ["cantidad", "precio", "costo"]</code></pre>
@@ -158,7 +158,7 @@ names(ventas, Union{Missing, Number})   # ["cantidad", "precio", "costo"]</code>
 <tr><td><code>@orderby</code></td><td><code>sort</code></td><td><code>arrange</code></td></tr>
 </tbody></table>
 
-<p>La <code>r</code> de <code>@rsubset</code> y <code>@rtransform</code> es de <em>row</em>: la expresión se escribe para una fila, como en <code>mutate</code>. Comparemos un análisis completo en las tres versiones: las ventas de más de dos unidades, su margen y el margen medio por región.</p>
+<p>La <code>r</code> de <code>@rsubset</code> y <code>@rtransform</code> es de <em>row</em>, es decir, la expresión se escribe para una fila, como en <code>mutate</code>. Comparemos un análisis completo en las tres versiones: las ventas de más de dos unidades, su margen y el margen medio por región.</p>
 
 <pre><code class="language-r">ventas |&gt;
   filter(cantidad &gt; 2) |&gt;
@@ -189,7 +189,7 @@ end</code></pre>
    1 │ Norte       2        1850.0
    2 │ Sur         2         700.0</code></pre>
 
-<p>Las dos versiones de Julia dan exactamente el mismo resultado, y se pueden mezclar dentro del mismo <code>@chain</code>. <code>@chain</code> cumple el papel del pipe: pasa el resultado de cada línea como primer argumento de la siguiente.</p>
+<p>Las dos versiones de Julia dan exactamente el mismo resultado, y se pueden mezclar dentro del mismo <code>@chain</code>. <code>@chain</code> cumple el papel del pipe, es decir, pasa el resultado de cada línea como primer argumento de la siguiente.</p>
 
 <h2>Un signo de exclamación</h2>
 
@@ -199,7 +199,7 @@ end</code></pre>
 sort(w)     # devuelve [1, 2, 3]; w sigue siendo [3, 1, 2]
 sort!(w)    # ahora w es [1, 2, 3]</code></pre>
 
-<p>Lo mismo con los data frames: <code>transform!</code>, <code>select!</code>, <code>subset!</code>, <code>dropmissing!</code>. Las versiones sin <code>!</code> se comportan como en R; las otras ahorran la copia, y el signo avisa que el argumento no va a salir igual que como entró.</p>
+<p>Lo mismo con los data frames: <code>transform!</code>, <code>select!</code>, <code>subset!</code>, <code>dropmissing!</code>. Las versiones sin <code>!</code> se comportan como en R, mientras que las otras ahorran la copia, y el signo avisa que el argumento no va a salir igual que como entró.</p>
 
 <h2>Para terminar</h2>
 

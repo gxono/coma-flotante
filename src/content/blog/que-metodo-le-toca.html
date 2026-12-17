@@ -48,7 +48,7 @@ tags: ["Clojure", "Julia"]
 (describir-raices 1 2 1)    ; =&gt; "una raíz doble"
 (describir-raices 1 0 1)    ; =&gt; "dos raíces complejas"</code></pre>
 
-<p>Los tres casos tienen argumentos del mismo tipo (tres enteros), así que en Julia no se podrían separar en métodos distintos; lo natural sería un <code>if</code> dentro de una sola función. (Julia tiene <code>Val</code>, que convierte un valor en un tipo, pero está pensado para valores que se conocen al compilar, no para algo que se calcula en cada llamada.)</p>
+<p>Los tres casos tienen argumentos del mismo tipo (tres enteros), así que en Julia no se podrían separar en métodos distintos, y lo natural sería un <code>if</code> dentro de una sola función. (Julia tiene <code>Val</code>, que convierte un valor en un tipo, pero está pensado para valores que se conocen al compilar, no para algo que se calcula en cada llamada.)</p>
 
 <h2>Dos argumentos</h2>
 
@@ -80,7 +80,7 @@ tags: ["Clojure", "Julia"]
 (cortes (recta 0 1 1) (circulo 0 0 1))     ; =&gt; 1, la recta y = 1 es tangente
 (cortes (circulo 0 0 1) (recta 1 1 0))     ; =&gt; 2</code></pre>
 
-<p>(Las comparaciones con <code>==</code> funcionan porque los ejemplos usan números enteros; con coordenadas decimales habría que comparar con una tolerancia.)</p>
+<p>(Las comparaciones con <code>==</code> funcionan porque los ejemplos usan números enteros, y con coordenadas decimales habría que comparar con una tolerancia.)</p>
 
 <p>El método <code>[:circulo :recta]</code> invierte los argumentos y llama al otro, para no escribir el cálculo dos veces. En Julia haríamos exactamente lo mismo:</p>
 
@@ -92,7 +92,7 @@ cortes(f::Circulo, g::Recta) = cortes(g, f)</code></pre>
 
 <h2>Jerarquías a mano</h2>
 
-<p>En Julia, los tipos forman un árbol: cada tipo tiene un único supertipo, que se fija al declararlo. Un método definido para <code>Number</code> sirve para <code>Int64</code> porque <code>Int64</code> está debajo de <code>Number</code> en ese árbol. En Clojure, los valores de despacho son palabras clave, y las relaciones entre ellas se declaran aparte, con <code>derive</code>:</p>
+<p>En Julia, los tipos forman un árbol, es decir, cada tipo tiene un único supertipo, que se fija al declararlo. Un método definido para <code>Number</code> sirve para <code>Int64</code> porque <code>Int64</code> está debajo de <code>Number</code> en ese árbol. En Clojure, los valores de despacho son palabras clave, y las relaciones entre ellas se declaran aparte, con <code>derive</code>:</p>
 
 <pre><code class="language-clojure">(derive ::cuadrado ::rectangulo)
 
@@ -132,7 +132,7 @@ par(1, 2)
 
 <h2>Protocolos</h2>
 
-<p>Los multimétodos son muy flexibles, pero esa flexibilidad tiene un costo: en cada llamada hay que evaluar la función de despacho y buscar el resultado en una tabla. Para el caso más común, elegir según el tipo del primer argumento, Clojure ofrece los protocolos, que aprovechan el mecanismo de despacho de la máquina virtual de Java. Un protocolo declara un grupo de funciones, y <code>defrecord</code> define un tipo que las implementa:</p>
+<p>Los multimétodos son muy flexibles, pero esa flexibilidad tiene un costo, porque en cada llamada hay que evaluar la función de despacho y buscar el resultado en una tabla. Para el caso más común, elegir según el tipo del primer argumento, Clojure ofrece los protocolos, que aprovechan el mecanismo de despacho de la máquina virtual de Java. Un protocolo declara un grupo de funciones, y <code>defrecord</code> define un tipo que las implementa:</p>
 
 <pre><code class="language-clojure">(defprotocol Figura
   (area* [f])
@@ -156,7 +156,7 @@ par(1, 2)
 (assoc (-&gt;Rectangulo 3 4) :color "azul")
 ; =&gt; #user.Rectangulo{:ancho 3, :alto 4, :color "azul"}</code></pre>
 
-<p>Los protocolos tienen además una propiedad que los acerca mucho a Julia: se pueden extender a tipos que ya existen, incluso a los de Java, sin tocarlos. En Julia, cualquiera puede agregarle un método nuevo a <code>Int64</code> o a <code>String</code>; en Clojure, <code>extend-protocol</code> hace lo mismo:</p>
+<p>Los protocolos tienen además una propiedad que los acerca mucho a Julia, ya que se pueden extender a tipos que ya existen, incluso a los de Java, sin tocarlos. En Julia, cualquiera puede agregarle un método nuevo a <code>Int64</code> o a <code>String</code>, y en Clojure, <code>extend-protocol</code> hace lo mismo:</p>
 
 <pre><code class="language-clojure">(defprotocol Describible
   (describir [x]))

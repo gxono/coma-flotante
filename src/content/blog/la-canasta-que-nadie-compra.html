@@ -4,7 +4,7 @@ description: "Cuando un precio sube mucho, los hogares compran otra cosa, pero e
 pubDate: 2022-04-19
 tags: ["Estadística", "Julia"]
 ---
-<p>Un índice de precios responde a una pregunta concreta: ¿cuánto más cuesta hoy comprar lo mismo que antes? El problema está en «lo mismo». Si el precio de la carne vacuna se duplica en un año, los hogares no siguen comprando la misma cantidad de carne vacuna: comen más pollo, más cerdo o más fideos. El índice de Laspeyres, que es el que usan casi todos los institutos de estadística para el índice de precios al consumidor, sigue comprando la canasta del período base, aunque ya nadie la compre.</p>
+<p>Un índice de precios responde a una pregunta concreta: ¿cuánto más cuesta hoy comprar lo mismo que antes? El problema está en «lo mismo». Si el precio de la carne vacuna se duplica en un año, los hogares no siguen comprando la misma cantidad de carne vacuna. Comen más pollo, más cerdo o más fideos. El índice de Laspeyres, que es el que usan casi todos los institutos de estadística para el índice de precios al consumidor, sigue comprando la canasta del período base, aunque ya nadie la compre.</p>
 
 <h2 id="tres-indices">Tres índices</h2>
 
@@ -42,11 +42,11 @@ laspeyres[end], paasche[end], fisher[end]  # (184.1, 165.8, 174.7)</code></pre>
 
 <figure><img src="figura-1.png" alt="Los índices de Laspeyres, Paasche y Fisher a lo largo de doce meses, y los kilos de carne vacuna y de pollo que compra el hogar" loading="lazy"></figure>
 
-<p>Durante los primeros meses, los tres índices prácticamente coinciden, porque la canasta casi no cambió. A medida que el hogar sustituye carne vacuna por pollo, las curvas se separan, y al cabo de un año la diferencia es de más de 18 puntos: según Laspeyres, los precios subieron un 84 %; según Paasche, un 66 %.</p>
+<p>Durante los primeros meses, los tres índices prácticamente coinciden, porque la canasta casi no cambió. A medida que el hogar sustituye carne vacuna por pollo, las curvas se separan, y al cabo de un año la diferencia es de más de 18 puntos, ya que según Laspeyres, los precios subieron un 84 %, y según Paasche, un 66 %.</p>
 
 <h2 id="por-que-laspeyres-exagera">Por qué Laspeyres exagera</h2>
 
-<p>Laspeyres valúa a precios de hoy una canasta en la que pesa mucho el bien que más se encareció, justamente porque en el período base era barato y se compraba en cantidad. Paasche hace lo contrario: usa la canasta actual, en la que ese bien ya perdió peso. Cuando los hogares sustituyen los bienes que se encarecen por los que se encarecen menos, que es lo habitual, Laspeyres tiende a sobrestimar el aumento del costo de vida y Paasche, a subestimarlo. Este fenómeno se conoce como <i>sesgo de sustitución</i>, y el índice de Fisher, que queda entre los dos, es una de las formas de atenuarlo.</p>
+<p>Laspeyres valúa a precios de hoy una canasta en la que pesa mucho el bien que más se encareció, justamente porque en el período base era barato y se compraba en cantidad. Paasche hace lo contrario, es decir, usa la canasta actual, en la que ese bien ya perdió peso. Cuando los hogares sustituyen los bienes que se encarecen por los que se encarecen menos, que es lo habitual, Laspeyres tiende a sobrestimar el aumento del costo de vida y Paasche, a subestimarlo. Este fenómeno se conoce como <i>sesgo de sustitución</i>, y el índice de Fisher, que queda entre los dos, es una de las formas de atenuarlo.</p>
 
 <p>Ahora bien, casi ningún instituto usa Fisher para el índice de precios al consumidor. Paasche, y por lo tanto Fisher, necesita las cantidades de cada período, y esas cantidades salen de encuestas de gastos de los hogares que son caras y se hacen cada muchos años. El IPC del INDEC, por ejemplo, todavía pondera con la Encuesta Nacional de Gastos de los Hogares de 2004/05. Laspeyres solo necesita relevar precios todos los meses, y eso explica su éxito.</p>
 

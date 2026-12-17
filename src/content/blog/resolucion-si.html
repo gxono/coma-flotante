@@ -4,7 +4,7 @@ description: "Cómo la plantilla de Typst de la cátedra de Estadística saca de
 pubDate: 2026-12-05
 tags: ["Typst"]
 ---
-<p>En <a href="../un-parcial-dos-pdf/">otra entrada</a> vimos cómo las evaluaciones de Cálculo que escribimos en LaTeX llevan las soluciones en el mismo archivo que los enunciados, y cómo una opción de la clase decide si se ven. En la cátedra de Estadística los trabajos prácticos se escriben en Typst, con una plantilla propia, y tienen el mismo problema: de cada trabajo práctico salen dos PDF, el trabajo práctico y sus resoluciones, y los dos tienen que decir lo mismo. La solución es la misma en espíritu (la resolución de cada inciso va debajo del inciso, y algo decide si se muestra), pero los mecanismos de Typst son otros. En esta entrada vamos a verlos.</p>
+<p>En <a href="../un-parcial-dos-pdf/">otra entrada</a> vimos cómo las evaluaciones de Cálculo que escribimos en LaTeX llevan las soluciones en el mismo archivo que los enunciados, y cómo una opción de la clase decide si se ven. En la cátedra de Estadística los trabajos prácticos se escriben en Typst, con una plantilla propia, y tienen el mismo problema, ya que de cada trabajo práctico salen dos PDF, el trabajo práctico y sus resoluciones, y los dos tienen que decir lo mismo. La solución es la misma en espíritu (la resolución de cada inciso va debajo del inciso, y algo decide si se muestra), pero los mecanismos de Typst son otros. En esta entrada vamos a verlos.</p>
 
 <p>Un trabajo práctico se escribe así:</p>
 
@@ -101,16 +101,16 @@ durante una semana: 38, 42, 35, 51, 47, 60 y 33.
   // ...
 }</code></pre>
 
-<p>Los valores de <code>sys.inputs</code> son siempre cadenas de texto, así que no hay un <code>true</code> que comparar: hay que decidir qué palabras cuentan como verdadero. La plantilla acepta <code>true</code>, <code>si</code>, <code>sí</code> y <code>1</code>; cualquier otra palabra, incluida <code>false</code>, da la versión sin resoluciones. Si no se pasa nada, vale lo que diga el documento. Entonces:</p>
+<p>Los valores de <code>sys.inputs</code> son siempre cadenas de texto, así que no hay un <code>true</code> que comparar, y hay que decidir qué palabras cuentan como verdadero. La plantilla acepta <code>true</code>, <code>si</code>, <code>sí</code> y <code>1</code>, y cualquier otra palabra, incluida <code>false</code>, da la versión sin resoluciones. Si no se pasa nada, vale lo que diga el documento. Entonces:</p>
 
 <pre><code class="language-bash">typst compile --input resolucion=false main.typ "TP1.pdf"
 typst compile --input resolucion=sí main.typ "Resoluciones TP1.pdf"</code></pre>
 
-<p>dan los dos PDF del mismo archivo, sin editarlo. El parámetro dentro del documento sigue haciendo falta, porque los documentos también se editan en la aplicación web de Typst, donde no hay línea de comandos: ahí manda lo que diga el archivo.</p>
+<p>dan los dos PDF del mismo archivo, sin editarlo. El parámetro dentro del documento sigue haciendo falta, porque los documentos también se editan en la aplicación web de Typst, donde no hay línea de comandos, y ahí manda lo que diga el archivo.</p>
 
 <h2>Lo que queda de una solución oculta</h2>
 
-<p>En LaTeX, el cuerpo de una solución oculta se leía y se descartaba sin ejecutar nada. En Typst el orden es otro: los argumentos de una función se evalúan antes de llamarla. Cuando <code>solucion</code> decide que no muestra nada, el contenido entre corchetes ya se evaluó, de modo que el código que haya adentro se ejecutó. Lo podemos ver con un <code>panic</code>, que detiene la compilación:</p>
+<p>En LaTeX, el cuerpo de una solución oculta se leía y se descartaba sin ejecutar nada. En Typst el orden es otro, ya que los argumentos de una función se evalúan antes de llamarla. Cuando <code>solucion</code> decide que no muestra nada, el contenido entre corchetes ya se evaluó, de modo que el código que haya adentro se ejecutó. Lo podemos ver con un <code>panic</code>, que detiene la compilación:</p>
 
 <pre><code class="language-typst">#set math.equation(numbering: "(1)")
 #let pasos = counter("pasos")
@@ -145,7 +145,7 @@ Pasos: #context pasos.get().first()</code></pre>
   doc
 }</code></pre>
 
-<p>La regla <code>show enum</code> lleva la cuenta de la profundidad: suma uno al entrar en una lista y resta uno al salir. Es el equivalente de los booleanos que LaTeX encendía con <code>\AtBeginEnvironment</code>, con una diferencia: en Typst un estado no se deshace al terminar un bloque, así que hay que restar a mano. Con esos dos estados, <code>solucion</code> arma el rótulo:</p>
+<p>La regla <code>show enum</code> lleva la cuenta de la profundidad, es decir, suma uno al entrar en una lista y resta uno al salir. Es el equivalente de los booleanos que LaTeX encendía con <code>\AtBeginEnvironment</code>, con una diferencia: en Typst un estado no se deshace al terminar un bloque, así que hay que restar a mano. Con esos dos estados, <code>solucion</code> arma el rótulo:</p>
 
 <pre><code class="language-typst">let n = contador-actividad.get().first()
 let niv = _nivel.get()

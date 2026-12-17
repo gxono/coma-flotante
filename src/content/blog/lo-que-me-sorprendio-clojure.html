@@ -8,7 +8,7 @@ tags: ["Clojure", "Julia", "R", "TeX"]
 
 <p>Esta vez le toca a Clojure, que adopté como lenguaje para entretenerme y para resolver problemas en Codewars y páginas parecidas. Lo elegí justamente porque es distinto a todo lo que uso para trabajar. Lo aprendí con <em>Clojure for the Brave and True</em>, de Daniel Higginbotham, que se puede leer gratis en línea.</p>
 
-<p>Clojure es un dialecto de Lisp creado por Rich Hickey en 2007. Corre sobre la máquina virtual de Java (hay versiones para JavaScript y para .NET) y es un lenguaje funcional: los datos no se modifican y casi todo se resuelve componiendo funciones.</p>
+<p>Clojure es un dialecto de Lisp creado por Rich Hickey en 2007. Corre sobre la máquina virtual de Java (hay versiones para JavaScript y para .NET) y es un lenguaje funcional, es decir, los datos no se modifican y casi todo se resuelve componiendo funciones.</p>
 
 <h2>Todo es una llamada</h2>
 
@@ -16,7 +16,7 @@ tags: ["Clojure", "Julia", "R", "TeX"]
 
 <pre><code class="language-clojure">(+ 1 2 3)   ; => 6</code></pre>
 
-<p>Esta notación se llama prefija, y no tiene excepciones: la suma, la definición de una función y un condicional se escriben todos de la misma forma. Ahora bien, la idea no es tan ajena a Julia ni a R. En los dos, la suma es una función como cualquier otra, y se la puede llamar como tal:</p>
+<p>Esta notación se llama prefija, y no tiene excepciones, ya que la suma, la definición de una función y un condicional se escriben todos de la misma forma. Ahora bien, la idea no es tan ajena a Julia ni a R. En los dos, la suma es una función como cualquier otra, y se la puede llamar como tal:</p>
 
 <pre><code class="language-julia">+(1, 2, 3)   # 6</code></pre>
 
@@ -36,7 +36,7 @@ tags: ["Clojure", "Julia", "R", "TeX"]
 
 (eval (cons '* (rest codigo)))   ; => 2</code></pre>
 
-<p>En la última línea armamos un programa nuevo cambiando el primer elemento de la lista, y lo evaluamos. Las macros de Clojure trabajan así: reciben código sin evaluar, lo reacomodan como cualquier otra lista y devuelven código nuevo. Por ejemplo, una macro que ejecuta algo solo si una condición es falsa:</p>
+<p>En la última línea armamos un programa nuevo cambiando el primer elemento de la lista, y lo evaluamos. Las macros de Clojure trabajan así, es decir, reciben código sin evaluar, lo reacomodan como cualquier otra lista y devuelven código nuevo. Por ejemplo, una macro que ejecuta algo solo si una condición es falsa:</p>
 
 <pre><code class="language-clojure">(defmacro a-menos-que [condicion &amp; cuerpo]
   `(if ~condicion nil (do ~@cuerpo)))
@@ -76,7 +76,7 @@ otro &lt;- stock
 stock[1] &lt;- 0
 otro   # 12  8 20</code></pre>
 
-<p>Lo que cambia entre los dos es el costo: R copia el vector entero, mientras que Clojure usa estructuras de datos persistentes: la colección nueva comparte casi toda su estructura interna con la vieja y solo crea las partes que cambian. Por eso en Clojure se puede trabajar siempre así sin que el programa se vuelva lento.</p>
+<p>Lo que cambia entre los dos es el costo: R copia el vector entero, mientras que Clojure usa estructuras de datos persistentes, en las que la colección nueva comparte casi toda su estructura interna con la vieja y solo crea las partes que cambian. Por eso en Clojure se puede trabajar siempre así sin que el programa se vuelva lento.</p>
 
 <h2>Sin contadores</h2>
 
@@ -95,7 +95,7 @@ total   # 385</code></pre>
     total
     (recur (inc i) (+ total (* i i)))))   ; => 385</code></pre>
 
-<p>Ningún valor cambia: en cada vuelta, <code>i</code> y <code>total</code> son nombres nuevos para valores nuevos. Sin embargo, en la práctica <code>loop</code> se usa poco, porque casi siempre alcanza con <code>reduce</code>:</p>
+<p>Ningún valor cambia, porque en cada vuelta, <code>i</code> y <code>total</code> son nombres nuevos para valores nuevos. Sin embargo, en la práctica <code>loop</code> se usa poco, porque casi siempre alcanza con <code>reduce</code>:</p>
 
 <pre><code class="language-clojure">(reduce + (map #(* % %) (range 1 11)))   ; => 385</code></pre>
 
@@ -136,6 +136,6 @@ x |&gt; Filter(f = \(v) v %% 2 == 0) |&gt; sapply(FUN = \(v) v^2) |&gt; sum()   
 <pre><code class="language-julia">x = [1, 2, 3, 4, 5, 6]
 x |&gt; v -&gt; filter(iseven, v) |&gt; v -&gt; map(y -&gt; y^2, v) |&gt; sum   # 56</code></pre>
 
-<p>Clojure resuelve el problema de la posición con dos macros distintas. Esto funciona porque la biblioteca estándar es muy consistente: las funciones que trabajan sobre colecciones (<code>map</code>, <code>filter</code>, <code>reduce</code>) reciben la colección al final, y las que trabajan sobre un mapa o un valor puntual (<code>assoc</code>, <code>update</code>) lo reciben al principio.</p>
+<p>Clojure resuelve el problema de la posición con dos macros distintas. Esto funciona porque la biblioteca estándar es muy consistente, ya que las funciones que trabajan sobre colecciones (<code>map</code>, <code>filter</code>, <code>reduce</code>) reciben la colección al final, y las que trabajan sobre un mapa o un valor puntual (<code>assoc</code>, <code>update</code>) lo reciben al principio.</p>
 
 <p>En la próxima entrada de la serie pasamos a <a href="../lo-que-me-sorprendio-rust/">Rust</a>, que también tiene sus ideas sobre qué se puede modificar y qué no.</p>

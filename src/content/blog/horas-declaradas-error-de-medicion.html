@@ -10,7 +10,7 @@ tags: ["Estadística", "Julia"]
 
 <p>Supongamos que queremos saber cuánto mejora la nota de un examen por cada hora semanal de estudio. En nuestra población simulada, cada estudiante estudia entre 2 y 8 horas por semana, y cada hora suma medio punto a la nota, más un componente aleatorio. Esa es la relación verdadera, con pendiente 0,5.</p>
 
-<p>El problema es que no podemos observar las horas reales: tenemos que preguntarlas. Y las respuestas a «¿cuántas horas estudiás por semana?» tienen bastante de estimación, de memoria y de expresión de deseos. Modelemos las horas declaradas como las horas reales más un error aleatorio con desvío estándar de 2 horas.</p>
+<p>El problema es que no podemos observar las horas reales, así que tenemos que preguntarlas. Y las respuestas a «¿cuántas horas estudiás por semana?» tienen bastante de estimación, de memoria y de expresión de deseos. Modelemos las horas declaradas como las horas reales más un error aleatorio con desvío estándar de 2 horas.</p>
 
 <pre><code class="language-julia">using Random, Statistics
 Random.seed!(2021)
@@ -25,11 +25,11 @@ declaradas = horas .+ 2 .* randn(n)
 pendiente(horas, nota)       # 0.485
 pendiente(declaradas, nota)  # 0.206</code></pre>
 
-<p>La función <code>pendiente</code> calcula la pendiente de la recta de mínimos cuadrados. Con las horas reales, la estimación es 0,485, muy cerca del 0,5 verdadero. Con las horas declaradas, cae a 0,206: menos de la mitad. Un estudio que usara las horas declaradas concluiría que estudiar una hora más por semana mejora la nota en dos décimas, y alguien podría deducir de ahí que no vale tanto la pena. (Algunos estudiantes simulados declaran horas negativas, lo cual tiene su lógica: es una forma de reconocer que, en realidad, no estudiaron.)</p>
+<p>La función <code>pendiente</code> calcula la pendiente de la recta de mínimos cuadrados. Con las horas reales, la estimación es 0,485, muy cerca del 0,5 verdadero. Con las horas declaradas, cae a 0,206, menos de la mitad. Un estudio que usara las horas declaradas concluiría que estudiar una hora más por semana mejora la nota en dos décimas, y alguien podría deducir de ahí que no vale tanto la pena. (Algunos estudiantes simulados declaran horas negativas, lo cual tiene su lógica, ya que es una forma de reconocer que, en realidad, no estudiaron.)</p>
 
 <figure><img src="figura-1.png" alt="Nota según las horas reales y según las horas declaradas, con la recta estimada y la recta verdadera" loading="lazy"></figure>
 
-<p>El gráfico muestra lo que pasa. El error de medición estira la nube en sentido horizontal: los puntos se corren hacia la izquierda y hacia la derecha sin que cambie su nota. Los estudiantes que aparecen en los extremos de las horas declaradas son, en buena parte, los que exageraron o se quedaron cortos, y sus notas son más parecidas al promedio de lo que sugiere su posición. La recta de mínimos cuadrados se acomoda a esa nube más ancha y se acuesta.</p>
+<p>El gráfico muestra lo que pasa. El error de medición estira la nube en sentido horizontal, es decir, los puntos se corren hacia la izquierda y hacia la derecha sin que cambie su nota. Los estudiantes que aparecen en los extremos de las horas declaradas son, en buena parte, los que exageraron o se quedaron cortos, y sus notas son más parecidas al promedio de lo que sugiere su posición. La recta de mínimos cuadrados se acomoda a esa nube más ancha y se acuesta.</p>
 
 <h2 id="la-formula">La fórmula</h2>
 
@@ -66,7 +66,7 @@ end
 </tbody>
 </table>
 
-<p>Un error de media hora casi no se nota, pero cuando el desvío del error se parece al de la variable, la pendiente se reduce a la mitad o menos. Notemos que este sesgo no desaparece con muestras más grandes: con más datos, la estimación se acerca con más precisión al valor equivocado.</p>
+<p>Un error de media hora casi no se nota, pero cuando el desvío del error se parece al de la variable, la pendiente se reduce a la mitad o menos. Notemos que este sesgo no desaparece con muestras más grandes, porque con más datos, la estimación se acerca con más precisión al valor equivocado.</p>
 
 <h2 id="y-si-el-error-esta-en-la-nota">¿Y si el error está en la nota?</h2>
 

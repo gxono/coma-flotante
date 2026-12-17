@@ -8,7 +8,7 @@ tags: ["Fractales", "Sistemas dinámicos", "Julia"]
 
 \[ x_{k+1} = 1 - a\,x_k^2 + y_k, \qquad y_{k+1} = b\,x_k, \]
 
-<p>con \(a = 1{,}4\) y \(b = 0{,}3\). Si empezamos en casi cualquier punto cercano al origen y aplicamos el mapa muchas veces, los puntos terminan dibujando una curva con forma de boomerang. Vista de cerca, esa curva resulta ser un haz de curvas paralelas, cada una de las cuales es, a su vez, un haz de curvas más finas. Es un <i>atractor extraño</i>: un conjunto fractal hacia el que se dirigen las órbitas y sobre el que se mueven de forma caótica.</p>
+<p>con \(a = 1{,}4\) y \(b = 0{,}3\). Si empezamos en casi cualquier punto cercano al origen y aplicamos el mapa muchas veces, los puntos terminan dibujando una curva con forma de boomerang. Vista de cerca, esa curva resulta ser un haz de curvas paralelas, cada una de las cuales es, a su vez, un haz de curvas más finas. Es un <i>atractor extraño</i>, es decir, un conjunto fractal hacia el que se dirigen las órbitas y sobre el que se mueven de forma caótica.</p>
 
 <figure><img src="figura-1.png" alt="El atractor de Hénon, con forma de boomerang, y un recuadro ampliado donde cada línea se ve formada por varias líneas paralelas más finas" loading="lazy"></figure>
 
@@ -16,7 +16,7 @@ tags: ["Fractales", "Sistemas dinámicos", "Julia"]
 
 <h2 id="la-suma-de-correlacion">La suma de correlación</h2>
 
-<p>Dados \(n\) puntos del atractor, la <i>suma de correlación</i> \(C(r)\) es la proporción de pares de puntos que están a distancia menor que \(r\). Si los puntos se reparten sobre un objeto de dimensión \(D_2\), la cantidad de vecinos que tiene cada punto dentro de un radio \(r\) es proporcional a \(r^{D_2}\): sobre una curva, el doble de radio da el doble de vecinos; sobre una superficie, el cuádruple. Entonces</p>
+<p>Dados \(n\) puntos del atractor, la <i>suma de correlación</i> \(C(r)\) es la proporción de pares de puntos que están a distancia menor que \(r\). Si los puntos se reparten sobre un objeto de dimensión \(D_2\), la cantidad de vecinos que tiene cada punto dentro de un radio \(r\) es proporcional a \(r^{D_2}\), ya que sobre una curva, el doble de radio da el doble de vecinos, y sobre una superficie, el cuádruple. Entonces</p>
 
 \[ C(r) \propto r^{D_2}, \qquad \log C(r) = \text{constante} + D_2 \log r, \]
 
@@ -30,7 +30,7 @@ tags: ["Fractales", "Sistemas dinámicos", "Julia"]
 
 \[ (x_k, x_{k+1}, \dots, x_{k+m-1}), \]
 
-<p>siempre que la <i>dimensión de inmersión</i> \(m\) sea suficientemente grande. En el caso de Hénon esto es casi evidente: como \(y_k = b\,x_{k-1}\), el par \((x_{k-1}, x_k)\) contiene la misma información que \((x_k, y_k)\).</p>
+<p>siempre que la <i>dimensión de inmersión</i> \(m\) sea suficientemente grande. En el caso de Hénon esto es casi evidente, porque como \(y_k = b\,x_{k-1}\), el par \((x_{k-1}, x_k)\) contiene la misma información que \((x_k, y_k)\).</p>
 
 <p>Hagamos el experimento con 5000 valores de \(x\). Para la distancia usamos la del máximo (la mayor de las diferencias entre coordenadas), que es más rápida de calcular y da la misma dimensión.</p>
 
@@ -75,7 +75,7 @@ end
 # Hénon, m = 3: D₂ ≈ 1.22
 # Hénon, m = 4: D₂ ≈ 1.2</code></pre>
 
-<p>Con \(m = 1\), los puntos son números sueltos sobre la recta y la dimensión no puede pasar de 1: el atractor está aplastado. Desde \(m = 2\), la estimación se estabiliza alrededor de 1,2, y agregar más coordenadas no la cambia. Los puntos viven sobre un objeto de dimensión 1,2, aunque los miremos en un espacio de cuatro dimensiones.</p>
+<p>Con \(m = 1\), los puntos son números sueltos sobre la recta y la dimensión no puede pasar de 1, es decir, el atractor está aplastado. Desde \(m = 2\), la estimación se estabiliza alrededor de 1,2, y agregar más coordenadas no la cambia. Los puntos viven sobre un objeto de dimensión 1,2, aunque los miremos en un espacio de cuatro dimensiones.</p>
 
 <h2 id="el-ruido-no-se-cansa">El ruido no se cansa</h2>
 
@@ -91,10 +91,10 @@ end
 # ruido, m = 3: D₂ ≈ 2.87
 # ruido, m = 4: D₂ ≈ 3.7</code></pre>
 
-<p>Ahora la dimensión estimada crece junto con \(m\): los vectores de números independientes llenan uniformemente el cuadrado, el cubo, el hipercubo... todo el espacio que les demos. Esa es la prueba que propone el método. Si la estimación de \(D_2\) se estabiliza cuando aumenta la dimensión de inmersión, la serie tiene una estructura determinista de pocas dimensiones; si sigue creciendo, se comporta como ruido.</p>
+<p>Ahora la dimensión estimada crece junto con \(m\), porque los vectores de números independientes llenan uniformemente el cuadrado, el cubo, el hipercubo... todo el espacio que les demos. Esa es la prueba que propone el método. Si la estimación de \(D_2\) se estabiliza cuando aumenta la dimensión de inmersión, la serie tiene una estructura determinista de pocas dimensiones, mientras que si sigue creciendo, se comporta como ruido.</p>
 
 <figure><img src="figura-2.png" alt="Dimensión de correlación estimada según la dimensión de inmersión: para la serie de Hénon se estabiliza en 1,2; para los números al azar crece casi igual que m" loading="lazy"></figure>
 
-<p>Hay un límite, de todos modos. Con \(m = 5\), el código anterior da <code>NaN</code> para el ruido: no encuentra ningún par a distancia menor que 0,01, y el logaritmo de cero no existe. El cálculo es simple: la probabilidad de que dos vectores al azar estén a menos de 0,01 en las cinco coordenadas es \(0{,}02^5 \approx 3 \cdot 10^{-9}\), y con unos 12,5 millones de pares esperamos encontrar 0,04 pares. Para estimar dimensiones grandes hacen falta cantidades de datos que crecen exponencialmente. Jean-Pierre Eckmann y David Ruelle hicieron el cálculo en general, en 1992: con \(n\) puntos, el método no puede dar dimensiones mucho mayores que \(2 \log_{10} n\). Con mil datos, por ejemplo, ninguna estimación debería pasar de 6, y una estimación cercana a ese valor dice más sobre la cantidad de datos que sobre el sistema.</p>
+<p>Hay un límite, de todos modos. Con \(m = 5\), el código anterior da <code>NaN</code> para el ruido, porque no encuentra ningún par a distancia menor que 0,01, y el logaritmo de cero no existe. El cálculo es simple: la probabilidad de que dos vectores al azar estén a menos de 0,01 en las cinco coordenadas es \(0{,}02^5 \approx 3 \cdot 10^{-9}\), y con unos 12,5 millones de pares esperamos encontrar 0,04 pares. Para estimar dimensiones grandes hacen falta cantidades de datos que crecen exponencialmente. Jean-Pierre Eckmann y David Ruelle hicieron el cálculo en general, en 1992: con \(n\) puntos, el método no puede dar dimensiones mucho mayores que \(2 \log_{10} n\). Con mil datos, por ejemplo, ninguna estimación debería pasar de 6, y una estimación cercana a ese valor dice más sobre la cantidad de datos que sobre el sistema.</p>
 
 <p>La idea de contar pares tuvo vida propia fuera de la física. El test BDS (por William Brock, Davis Dechert y José Scheinkman), que se usa en econometría para detectar dependencia no lineal en los residuos de un modelo, está construido sobre la misma suma de correlación.</p>

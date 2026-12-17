@@ -32,11 +32,11 @@ df = DataFrame(region   = ["Norte", "Norte", "Sur", missing, "Sur"],
                                4 │ missing         5
                                5 │ Sur             2</code></pre>
 
-<p>A la izquierda, pandas; a la derecha, Julia. En pandas, la columna <code>cantidad</code> pasó a ser de tipo <code>float64</code>, y el faltante es un <code>NaN</code> (<em>not a number</em>), un valor especial de los números de punto flotante. Los enteros de NumPy no tienen un valor para representar la ausencia, así que pandas convierte toda la columna a decimales. Lo mismo pasa si una operación introduce un faltante en una columna que no lo tenía: una serie de enteros a la que se le agrega una fila vacía se vuelve decimal. Para un código de provincia o un DNI, que dejan de ser enteros sin que nadie lo haya pedido, es una molestia; para un identificador muy largo, puede ser un error, porque los decimales de 64 bits representan exactamente los enteros solo hasta \(2^{53}\).</p>
+<p>A la izquierda, pandas, y a la derecha, Julia. En pandas, la columna <code>cantidad</code> pasó a ser de tipo <code>float64</code>, y el faltante es un <code>NaN</code> (<em>not a number</em>), un valor especial de los números de punto flotante. Los enteros de NumPy no tienen un valor para representar la ausencia, así que pandas convierte toda la columna a decimales. Lo mismo pasa si una operación introduce un faltante en una columna que no lo tenía: una serie de enteros a la que se le agrega una fila vacía se vuelve decimal. Para un código de provincia o un DNI, que dejan de ser enteros sin que nadie lo haya pedido, es una molestia, mientras que para un identificador muy largo, puede ser un error, porque los decimales de 64 bits representan exactamente los enteros solo hasta \(2^{53}\).</p>
 
 <p>pandas tiene una solución: los tipos «anulables», como <code>Int64</code> (con mayúscula), que guardan los faltantes aparte. Pero hay que pedirlos, con <code>dtype="Int64"</code> al crear la serie o con opciones de lectura.</p>
 
-<p>En Julia, el tipo de la columna es <code>Int64?</code>, abreviatura de <code>Union{Missing, Int64}</code>: cada elemento es un entero o es <code>missing</code>. Los enteros siguen siendo enteros. En memoria, un vector así guarda los números uno al lado del otro, como un vector de enteros común, y aparte un byte por elemento que indica si falta o no; un millón de elementos ocupan 9 MB, contra los 8 MB de un vector sin faltantes. R hace algo parecido de otra manera: reserva un valor entero (el menor posible) para representar <code>NA_integer_</code>, de modo que un vector de enteros con faltantes sigue siendo de enteros.</p>
+<p>En Julia, el tipo de la columna es <code>Int64?</code>, abreviatura de <code>Union{Missing, Int64}</code>, es decir, cada elemento es un entero o es <code>missing</code>. Los enteros siguen siendo enteros. En memoria, un vector así guarda los números uno al lado del otro, como un vector de enteros común, y aparte un byte por elemento que indica si falta o no, de modo que un millón de elementos ocupan 9 MB, contra los 8 MB de un vector sin faltantes. R hace algo parecido de otra manera, porque reserva un valor entero (el menor posible) para representar <code>NA_integer_</code>, de modo que un vector de enteros con faltantes sigue siendo de enteros.</p>
 
 <h2>Promedios que no preguntan</h2>
 
@@ -47,7 +47,7 @@ df = DataFrame(region   = ["Norte", "Norte", "Sur", missing, "Sur"],
 <pre><code class="language-julia">mean(df.cantidad)                 # missing
 mean(skipmissing(df.cantidad))    # 5.0</code></pre>
 
-<p>pandas saltea los faltantes por defecto, sin decir nada (el argumento <code>skipna=False</code> cambia ese comportamiento). Julia, como R, devuelve un faltante: si uno de los datos no se conoce, el promedio tampoco. Para obtener el promedio de los datos disponibles hay que pedirlo, con <code>skipmissing</code> en Julia o con <code>na.rm = TRUE</code> en R.</p>
+<p>pandas saltea los faltantes por defecto, sin decir nada (el argumento <code>skipna=False</code> cambia ese comportamiento). Julia, como R, devuelve un faltante, porque si uno de los datos no se conoce, el promedio tampoco. Para obtener el promedio de los datos disponibles hay que pedirlo, con <code>skipmissing</code> en Julia o con <code>na.rm = TRUE</code> en R.</p>
 
 <p>Las dos posturas tienen argumentos. La de pandas es cómoda. La de Julia y R obliga a escribir algo más, pero la decisión de ignorar los faltantes queda escrita en el código, a la vista de quien lo lea. En una encuesta, ignorar a quienes no respondieron no es una decisión neutral (puede que no respondan, justamente, los que más ganan), y conviene que no se tome por defecto.</p>
 
@@ -62,7 +62,7 @@ Norte    13.0
 Sur       2.0
 Name: cantidad, dtype: float64</code></pre>
 
-<p>El total de la columna es 20, pero los grupos suman 15. Las cinco unidades de la fila sin región desaparecieron: <code>groupby</code> descarta por defecto las filas cuya clave falta. Además, la suma del Sur es 2, porque el faltante se salteó. Ninguna de las dos cosas se avisa. Con <code>groupby("region", dropna=False)</code> aparece un tercer grupo, <code>NaN</code>, con las cinco unidades.</p>
+<p>El total de la columna es 20, pero los grupos suman 15. Las cinco unidades de la fila sin región desaparecieron, porque <code>groupby</code> descarta por defecto las filas cuya clave falta. Además, la suma del Sur es 2, porque el faltante se salteó. Ninguna de las dos cosas se avisa. Con <code>groupby("region", dropna=False)</code> aparece un tercer grupo, <code>NaN</code>, con las cinco unidades.</p>
 
 <p>En Julia, el grupo de los faltantes se conserva y la suma que incluye un faltante es un faltante:</p>
 
@@ -80,14 +80,14 @@ Name: cantidad, dtype: float64</code></pre>
 
 <h2>Filtrar con dudas</h2>
 
-<p>¿Qué pasa si filtramos las filas con cantidad mayor que 3? En Julia, <code>missing &gt; 3</code> es <code>missing</code>: no sabemos si un valor desconocido es mayor que 3. Y un filtro necesita un verdadero o un falso:</p>
+<p>¿Qué pasa si filtramos las filas con cantidad mayor que 3? En Julia, <code>missing &gt; 3</code> es <code>missing</code>, porque no sabemos si un valor desconocido es mayor que 3. Y un filtro necesita un verdadero o un falso:</p>
 
 <pre><code class="language-julia">subset(df, :cantidad =&gt; ByRow(&gt;(3)))</code></pre>
 
 <pre class="output"><code>ERROR: ArgumentError: missing was returned in condition number 1 but only true or false
 are allowed; pass skipmissing=true to skip missing values</code></pre>
 
-<p>El mensaje explica qué pasó y cómo seguir: con <code>skipmissing = true</code>, las filas en las que la condición da <code>missing</code> se descartan. dplyr hace eso directamente (<code>filter</code> se queda solo con las filas en las que la condición es <code>TRUE</code>), y pandas también, porque <code>NaN &gt; 3</code> es falso. En este caso, el resultado de los tres es el mismo; la diferencia es que Julia pide que la decisión sea explícita.</p>
+<p>El mensaje explica qué pasó y cómo seguir: con <code>skipmissing = true</code>, las filas en las que la condición da <code>missing</code> se descartan. dplyr hace eso directamente (<code>filter</code> se queda solo con las filas en las que la condición es <code>TRUE</code>), y pandas también, porque <code>NaN &gt; 3</code> es falso. En este caso, el resultado de los tres es el mismo, y la diferencia es que Julia pide que la decisión sea explícita.</p>
 
 <h2>Vectores de distinto largo</h2>
 
@@ -95,7 +95,7 @@ are allowed; pass skipmissing=true to skip missing values</code></pre>
 
 <pre><code class="language-r">1:6 + 1:2   # 2 4 4 6 6 8</code></pre>
 
-<p>R solo advierte si el largo del más largo no es múltiplo del otro. Es útil para sumar un número a un vector, que es un vector de largo uno, pero también puede esconder un error: si un vector perdió filas por el camino, el cálculo igual se hace. NumPy, en cambio, da error si las formas no son compatibles, y Julia también:</p>
+<p>R solo advierte si el largo del más largo no es múltiplo del otro. Es útil para sumar un número a un vector, que es un vector de largo uno, pero también puede esconder un error, porque si un vector perdió filas por el camino, el cálculo igual se hace. NumPy, en cambio, da error si las formas no son compatibles, y Julia también:</p>
 
 <pre><code class="language-julia">[1, 2, 3, 4, 5, 6] .+ [1, 2]</code></pre>
 

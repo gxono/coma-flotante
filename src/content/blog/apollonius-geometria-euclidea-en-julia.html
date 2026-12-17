@@ -4,7 +4,7 @@ description: "Apollonius.jl es un paquete de geometría euclídea plana para Jul
 pubDate: 2026-10-30
 tags: ["Julia", "Geometría"]
 ---
-<p>A comienzos de este año quise que los banners de mi comisión de Cálculo para Ciencias Económicas tuvieran algo de movimiento: una recta secante que se vuelve tangente, unos rectángulos que llenan el área bajo una curva, una sucesión que se acerca a su límite. Las hice en Julia, con <a href="https://github.com/Wikunia/Javis.jl">Javis</a>, que anima sobre <a href="https://github.com/JuliaGraphics/Luxor.jl">Luxor</a>.</p>
+<p>A comienzos de este año quise que los banners de mi comisión de Cálculo para Ciencias Económicas tuvieran algo de movimiento: una recta secante que se vuelve tangente, unos rectángulos que llenan la superficie bajo una curva, una sucesión que se acerca a su límite. Las hice en Julia, con <a href="https://github.com/Wikunia/Javis.jl">Javis</a>, que anima sobre <a href="https://github.com/JuliaGraphics/Luxor.jl">Luxor</a>.</p>
 
 <figure><img src="figura-1.gif" alt="Animación del banner de cálculo diferencial: una recta secante a una curva que, a medida que los puntos se acercan, se convierte en la recta tangente" loading="lazy"></figure>
 
@@ -16,7 +16,7 @@ tags: ["Julia", "Geometría"]
 
 <p>Además, el nombre tiene que ver con lo que hace el paquete, que resuelve el <a href="https://es.wikipedia.org/wiki/Problema_de_Apolonio">problema de Apolonio</a>, del que hablaremos más abajo.</p>
 
-<p>Hoy Apollonius es el toolkit más completo de geometría euclídea para Julia: puntos, segmentos, rectas, semirrectas, circunferencias, arcos, triángulos, polígonos, cónicas y regiones; las construcciones que se hacen con ellos (intersecciones, proyecciones, reflexiones, rotaciones, inversiones, tangencias); y decenas de centros notables del triángulo. Comencemos por lo básico.</p>
+<p>Hoy Apollonius es el toolkit más completo de geometría euclídea para Julia: puntos, segmentos, rectas, semirrectas, circunferencias, arcos, triángulos, polígonos, cónicas y regiones, las construcciones que se hacen con ellos (intersecciones, proyecciones, reflexiones, rotaciones, inversiones, tangencias) y decenas de centros notables del triángulo. Comencemos por lo básico.</p>
 
 <h2>Una primera construcción</h2>
 
@@ -43,11 +43,11 @@ area(t), perimeter(t)</code></pre>
 <pre><code class="language-julia">distance(cc.center, A) ≈ cc.r                   # true
 length(intersection(APLine(A, B), inc))         # 1: el lado toca la inscripta en un punto</code></pre>
 
-<p>(Con <code>≈</code> y no con <code>==</code>: dos caminos hacia el mismo punto pueden diferir en el último decimal. Volveremos sobre esto.)</p>
+<p>(Con <code>≈</code> y no con <code>==</code>, porque dos caminos hacia el mismo punto pueden diferir en el último decimal. Volveremos sobre esto.)</p>
 
 <h2>El problema de Apolonio</h2>
 
-<p>Dadas tres circunferencias, ¿qué circunferencias son tangentes a las tres a la vez? Apolonio lo planteó hace más de dos mil años, y en el caso general la respuesta es: ocho. Cada solución puede tocar a cada circunferencia por fuera o por dentro, y dos posibilidades para cada una de las tres dan 2 × 2 × 2 = 8.</p>
+<p>Dadas tres circunferencias, ¿qué circunferencias son tangentes a las tres a la vez? Apolonio lo planteó hace más de dos mil años, y en el caso general la respuesta es ocho. Cada solución puede tocar a cada circunferencia por fuera o por dentro, y dos posibilidades para cada una de las tres dan 2 × 2 × 2 = 8.</p>
 
 <pre><code class="language-julia">c1 = APCircle2(APPoint(0.0, 0.0), 1.0)
 c2 = APCircle2(APPoint(4.0, 0.5), 1.5)
@@ -57,7 +57,7 @@ tangent_circles(c1, c2, c3)   # un vector con las 8 soluciones</code></pre>
 
 <figure><img src="figura-3.png" alt="Tres circunferencias dadas, en azul, y las ocho circunferencias tangentes a las tres, en violeta" loading="lazy"></figure>
 
-<p>El paquete también resuelve los otros casos clásicos del problema, en los que alguna de las tres circunferencias se reemplaza por un punto o por una recta (punto–punto–recta, recta–recta–circunferencia, y así). Son diez combinaciones en total; la de tres puntos no es otra cosa que la circunferencia circunscripta.</p>
+<p>El paquete también resuelve los otros casos clásicos del problema, en los que alguna de las tres circunferencias se reemplaza por un punto o por una recta (punto–punto–recta, recta–recta–circunferencia, y así). Son diez combinaciones en total, y la de tres puntos no es otra cosa que la circunferencia circunscripta.</p>
 
 <h2>Dibujar con Luxor</h2>
 
@@ -78,7 +78,7 @@ end
     path([lxo.cc, lxo.inc], action=:stroke)
 end lxm.width lxm.height</code></pre>
 
-<p>Ahora bien, Luxor no es una dependencia del paquete: es una extensión, que se activa solo si Luxor está cargado. El núcleo de geometría no sabe nada de cómo se dibuja. Esa fue una sugerencia de cormullion, el autor de Luxor: un núcleo independiente del motor gráfico deja la puerta abierta a otros (TikZ, Asymptote, SVG a secas).</p>
+<p>Ahora bien, Luxor no es una dependencia del paquete. Es una extensión, que se activa solo si Luxor está cargado. El núcleo de geometría no sabe nada de cómo se dibuja. Esa fue una sugerencia de cormullion, el autor de Luxor, porque un núcleo independiente del motor gráfico deja la puerta abierta a otros (TikZ, Asymptote, SVG a secas).</p>
 
 <h2>Álgebra lineal numérica</h2>
 
@@ -86,7 +86,7 @@ end lxm.width lxm.height</code></pre>
 
 <p>Por cinco puntos en posición general pasa una única cónica. Cada punto \((x, y)\) impone una condición lineal sobre los coeficientes de \(Ax^2 + Bxy + Cy^2 + Dx + Ey + F = 0\), así que cinco puntos dan un sistema homogéneo de cinco ecuaciones con seis incógnitas, y la cónica es el núcleo de esa matriz de \(5 \times 6\). En <code>conic_through_points</code> ese núcleo se calcula con <code>nullspace</code> (es decir, con la descomposición en valores singulares), y antes de armar la matriz los puntos se centran y se escalan, porque elevar al cuadrado coordenadas grandes es una buena manera de arruinar el condicionamiento.</p>
 
-<p>Cortar dos cónicas es más delicado. Eliminando \(x\) entre las dos ecuaciones se obtiene su resultante, un polinomio en \(y\) de grado a lo sumo 4 (de ahí que dos cónicas se corten en hasta cuatro puntos). En lugar de desarrollarlo simbólicamente, el paquete lo evalúa en cinco valores de \(y\) y recupera los coeficientes resolviendo un sistema de Vandermonde; las raíces salen de los autovalores de la matriz compañera. Cada raíz se sustituye para despejar \(x\), y cada candidato se verifica contra las dos ecuaciones originales antes de aceptarlo, porque la matriz compañera se vuelve inestable justo en las raíces dobles, que son las tangencias.</p>
+<p>Cortar dos cónicas es más delicado. Eliminando \(x\) entre las dos ecuaciones se obtiene su resultante, un polinomio en \(y\) de grado a lo sumo 4 (de ahí que dos cónicas se corten en hasta cuatro puntos). En lugar de desarrollarlo simbólicamente, el paquete lo evalúa en cinco valores de \(y\) y recupera los coeficientes resolviendo un sistema de Vandermonde, y las raíces salen de los autovalores de la matriz compañera. Cada raíz se sustituye para despejar \(x\), y cada candidato se verifica contra las dos ecuaciones originales antes de aceptarlo, porque la matriz compañera se vuelve inestable justo en las raíces dobles, que son las tangencias.</p>
 
 <pre><code class="language-julia">ps = [APPoint(0.0, 0.0), APPoint(4.0, -1.0), APPoint(6.0, 2.0),
       APPoint(3.0, 4.0), APPoint(-1.0, 2.5)]

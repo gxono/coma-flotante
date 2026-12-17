@@ -4,11 +4,11 @@ description: "Entre los restaurantes que siguen abiertos, los mejor ubicados par
 pubDate: 2023-03-22
 tags: ["Estadística", "Julia"]
 ---
-<p>Hay una observación que se escucha seguido: los restaurantes que están en las mejores esquinas, frente a la plaza o en la peatonal, suelen cocinar peor que los que están escondidos en una calle sin salida. La explicación habitual es que el restaurante bien ubicado no necesita esforzarse, porque los clientes entran igual. Puede que sea así, pero hay otra explicación, mucho más aburrida, que no necesita suponer nada sobre los dueños de los restaurantes: alcanza con mirar solamente los restaurantes que siguen abiertos.</p>
+<p>Hay una observación que se escucha seguido: los restaurantes que están en las mejores esquinas, frente a la plaza o en la peatonal, suelen cocinar peor que los que están escondidos en una calle sin salida. La explicación habitual es que el restaurante bien ubicado no necesita esforzarse, porque los clientes entran igual. Puede que sea así, pero hay otra explicación, mucho más aburrida, que no necesita suponer nada sobre los dueños de los restaurantes, ya que alcanza con mirar solamente los restaurantes que siguen abiertos.</p>
 
 <h2 id="dos-mil-restaurantes">Dos mil restaurantes</h2>
 
-<p>Simulemos 2000 restaurantes, cada uno con una calidad de ubicación y una calidad de cocina, medidas en una escala en la que 0 es el promedio. Las dos variables son independientes: que un restaurante esté bien ubicado no dice nada sobre su cocina.</p>
+<p>Simulemos 2000 restaurantes, cada uno con una calidad de ubicación y una calidad de cocina, medidas en una escala en la que 0 es el promedio. Las dos variables son independientes, es decir, que un restaurante esté bien ubicado no dice nada sobre su cocina.</p>
 
 <pre><code class="language-julia">using Random, Statistics
 Random.seed!(2023)
@@ -19,7 +19,7 @@ cocina = randn(n)
 
 cor(ubicacion, cocina)  # 0.009</code></pre>
 
-<p>Ahora supongamos que un restaurante sobrevive si la suma de sus dos virtudes supera cierto umbral. Un restaurante con una ubicación excelente puede sobrevivir con una cocina mediocre, porque la gente pasa por la puerta; uno escondido necesita una cocina muy buena para que lo vayan a buscar. Y uno mal ubicado y con mala cocina cierra.</p>
+<p>Ahora supongamos que un restaurante sobrevive si la suma de sus dos virtudes supera cierto umbral. Un restaurante con una ubicación excelente puede sobrevivir con una cocina mediocre, porque la gente pasa por la puerta, mientras que uno escondido necesita una cocina muy buena para que lo vayan a buscar. Y uno mal ubicado y con mala cocina cierra.</p>
 
 <pre><code class="language-julia">sobrevive = ubicacion .+ cocina .&gt; 1
 
@@ -39,11 +39,11 @@ cor(ubicacion[sobrevive], cocina[sobrevive])  # -0.572</code></pre>
 mean(cocina[buena]), mean(cocina[.!buena])                          # (0.04, 0.01)
 mean(cocina[sobrevive .&amp; buena]), mean(cocina[sobrevive .&amp; .!buena])  # (0.54, 1.23)</code></pre>
 
-<p>Entre todos los restaurantes, los bien ubicados cocinan igual que los demás. Entre los que siguen abiertos, los bien ubicados tienen una cocina bastante peor. En la simulación, ningún restaurante cocina peor por estar bien ubicado: los que tienen una cocina mediocre y una mala ubicación cerraron, y los que tienen una cocina mediocre y una buena ubicación siguen abiertos.</p>
+<p>Entre todos los restaurantes, los bien ubicados cocinan igual que los demás. Entre los que siguen abiertos, los bien ubicados tienen una cocina bastante peor. En la simulación, ningún restaurante cocina peor por estar bien ubicado. Los que tienen una cocina mediocre y una mala ubicación cerraron, y los que tienen una cocina mediocre y una buena ubicación siguen abiertos.</p>
 
 <h2 id="cuanto-mas-exigente">Cuanto más exigente, peor</h2>
 
-<p>El gráfico de la derecha repite el cálculo para distintos umbrales. Si sobrevive casi todo el mundo, la selección no deja marca y la correlación es cercana a cero. A medida que el umbral se vuelve más exigente y sobreviven menos restaurantes, la correlación se hace cada vez más negativa: cuando sobrevive el 5 %, ronda −0,7.</p>
+<p>El gráfico de la derecha repite el cálculo para distintos umbrales. Si sobrevive casi todo el mundo, la selección no deja marca y la correlación es cercana a cero. A medida que el umbral se vuelve más exigente y sobreviven menos restaurantes, la correlación se hace cada vez más negativa, y cuando sobrevive el 5 %, ronda −0,7.</p>
 
 <pre><code class="language-julia">for u in (-1, 0, 1, 2)
     s = ubicacion .+ cocina .&gt; u
@@ -56,7 +56,7 @@ end
 
 <h2 id="berkson">Berkson</h2>
 
-<p>El fenómeno lleva el nombre de Joseph Berkson, un médico y estadístico de la Clínica Mayo que lo describió en 1946 con pacientes de hospital. Una persona llega al hospital si tiene una enfermedad o si tiene otra; entre los internados, por lo tanto, tener una de las enfermedades se asocia con no tener la otra, aunque en la población general sean independientes. Un estudio que buscara la relación entre dos enfermedades con datos de un solo hospital encontraría una asociación negativa que es puro efecto de la selección.</p>
+<p>El fenómeno lleva el nombre de Joseph Berkson, un médico y estadístico de la Clínica Mayo que lo describió en 1946 con pacientes de hospital. Una persona llega al hospital si tiene una enfermedad o si tiene otra. Entre los internados, por lo tanto, tener una de las enfermedades se asocia con no tener la otra, aunque en la población general sean independientes. Un estudio que buscara la relación entre dos enfermedades con datos de un solo hospital encontraría una asociación negativa que es puro efecto de la selección.</p>
 
 <p>Una vez que se conoce, la paradoja aparece por todos lados. Entre los estudiantes admitidos en una universidad exigente, la nota del examen de ingreso y el promedio del secundario parecen tener poca relación, o incluso una relación negativa, porque quien entró con un examen flojo tuvo que compensarlo con un buen promedio. Entre las personas contratadas por una empresa, la experiencia y el desempeño en la entrevista pueden parecer opuestos por la misma razón. En todos los casos, el problema es el mismo: la muestra se eligió según una combinación de las dos variables que queremos relacionar.</p>
 
