@@ -1,0 +1,60 @@
+---
+title: "Un solo dato en diagonal"
+description: "Un gráfico de los días que pasaron desde la última llamada entre Trump y Xi Jinping, publicado en r/dataisugly: una línea con pendiente uno que contiene una sola fecha, una subida que se lee como escalada, colores que no significan nada y dos maneras de mostrar lo que el gráfico quería contar."
+pubDate: 2025-04-25
+tags: ["Estadística", "Visualización", "Chartlatanes"]
+---
+<p>El gráfico de esta entrada lo publicó el economista Justin Wolfers, profesor de la Universidad de Michigan, en X el 23 de abril de 2025, con el comentario «Art of the deal» (el título de un libro de Donald Trump de 1987). Poco después lo subió u/CptPatches a <a href="https://www.reddit.com/r/dataisugly/">r/dataisugly</a>, el foro de Reddit dedicado a los gráficos mal hechos. Muestra cuántos días pasaron desde la última vez que Trump habló con Xi Jinping, el presidente de China, entre la asunción del 20 de enero y el día de la publicación, y sobre esa línea anota las medidas arancelarias de los Estados Unidos contra China de esos tres meses.</p>
+
+<figure><img src="figura-1.png" alt="Captura de la publicación de Justin Wolfers en X, con el texto Art of the deal. El gráfico se titula Days since U.S. President Trump has spoken with Chinese President Xi Jinping. Una línea recta azul sube desde 3 días el 20 de enero, día de la asunción, hasta 96 días el 23 de abril. Sobre la línea hay anotaciones de colores distintos: impone un arancel del 10 % a China, dice haber hablado con Xi sin confirmación china, sube el arancel al 20 %, arancel global del 25 % al acero y al aluminio, anuncia un aumento al 54 %, 104 %, 125 %, aclara que eran 145 % y dice que podría bajar el arancel" loading="lazy"></figure>
+
+<p>Empecemos por lo que está bien. Medimos la imagen y todo está en su lugar. Una semana ocupa 67 píxeles en el eje horizontal y diez días, 54,5 píxeles en el vertical, el punto de la izquierda cae en el 20 de enero a la altura de 3 días y el de la derecha, en el 23 de abril a la altura de 96. La última llamada confirmada entre los dos presidentes fue el 17 de enero, de modo que las dos cifras son correctas. Las flechas, además, apuntan a las fechas en que se anunció cada medida, el eje vertical empieza en cero y el autor tuvo el cuidado de aclarar que Trump dijo en febrero haber hablado con Xi sin que China lo confirmara, en lugar de reiniciar el contador. El chiste se entiende enseguida, pero el gráfico tiene algunos problemas que vale la pena mirar, porque se repiten en cualquier gráfico del tipo «días desde».</p>
+
+<h2 id="una-regla-con-pendiente-uno">Una regla con pendiente uno</h2>
+
+<p>Si ajustamos una recta a los píxeles de la línea azul, la pendiente da 1,000 día por día. No podía ser de otra manera, porque cada día que pasa sin una llamada suma un día al contador. La línea es la recta «fecha menos 17 de enero», y el eje vertical repite, con otros números, lo que ya dice el eje horizontal.</p>
+
+<p>Es decir, todo el gráfico contiene un solo dato, la fecha de la última llamada. Con ella se puede dibujar la línea completa, y sin ella no se puede dibujar nada. Un contador de días solo tiene algo que mostrar cuando se reinicia, como el cartel de «días sin accidentes» de una fábrica, que importa el día en que vuelve a cero. Mientras no se reinicia, la línea es siempre la misma diagonal, sea cual sea el tema.</p>
+
+<h2 id="la-pendiente-de-la-escalada">La pendiente de la escalada</h2>
+
+<p>Sin embargo, la forma de la línea influye en cómo se leen las anotaciones. Una línea que sube de izquierda a derecha se lee como algo que empeora, y las anotaciones sobre aranceles cada vez más altos quedan cada vez más arriba. El lector ve una escalada pareja, un poco más de tensión por semana. Ahora bien, las anotaciones suben porque pasa el tiempo, y habrían quedado a la misma altura si los aranceles se hubieran mantenido quietos o hubieran bajado.</p>
+
+<p>Los aranceles, en realidad, se movieron de una manera muy distinta. El arancel adicional general de los Estados Unidos a los productos chinos fue del 10 % desde el 4 de febrero y del 20 % desde el 4 de marzo, y se quedó ahí durante un mes. Entre el 4 y el 10 de abril pasó del 20 % al 145 %, es decir, 125 de los 145 puntos llegaron en seis días. La diagonal reparte de manera uniforme lo que ocurrió casi todo junto al final.</p>
+
+<p>El gráfico propone, además, una relación entre las dos cosas, la falta de llamadas y la suba de los aranceles. Puede ser un buen chiste, pero un gráfico así no puede mostrar si los presidentes no hablaron porque subían los aranceles, si los aranceles subieron porque no hablaban o si ninguna de las dos cosas explica la otra. Tampoco puede mostrar contactos que no se hicieron públicos. Lo único que muestra es que las dos cosas ocurrieron en los mismos meses.</p>
+
+<h2 id="ocho-colores-sin-leyenda">Ocho colores sin leyenda</h2>
+
+<p>Las anotaciones usan ocho colores, azul, rojo, violeta, verde, marrón, naranja, otra vez azul y otra vez rojo, y ninguno significa nada. El rojo sirve para la suba al 20 % y también para el anuncio de que el arancel podría bajar, que son medidas en sentidos opuestos. El azul se usa para el arancel del 10 %, para la aclaración del 145 % y para la línea misma. El lector busca un código que no existe, y el color solo sirve para unir cada anotación con su flecha.</p>
+
+<h2 id="detalles-menores">Detalles menores</h2>
+
+<ul>
+<li>El arancel del 25 % al acero y al aluminio rige para las importaciones de cualquier origen, y aparece mezclado con las medidas dirigidas a China sin ninguna marca que lo distinga.</li>
+<li>Los porcentajes no se calculan siempre igual. El 54 % y el 104 % son totales que incluyen el 20 % aplicado en febrero y marzo, mientras que el 125 % es solo la parte «recíproca» anunciada el 9 de abril. Por eso, al día siguiente, la Casa Blanca tuvo que aclarar que el total era 145 %. El gráfico lo registra bien, pero el lector que compare 104 y 125 sin saberlo creerá que hubo una suba de 21 puntos en lugar de una de 41.</li>
+<li>Las fechas son las de los anuncios, y varias medidas entraron en vigor uno o más días después. No es un error, pero conviene aclararlo.</li>
+<li>El rótulo «Inauguration day» tapa el 20 del eje vertical.</li>
+</ul>
+
+<h2 id="los-hechos-en-una-dimension">Los hechos en una dimensión</h2>
+
+<p>Si el único dato es una fecha, alcanza con un eje de fechas. La primera propuesta ubica los once hechos del gráfico original sobre un eje horizontal de tiempo, uno por renglón y en orden de fecha, de modo que la posición vertical no significa nada más que el orden. Los días desde la última llamada van en el eje de arriba, con la misma escala que las fechas de abajo, que es lo que la diagonal del original decía con una dimensión de más. El color separa tres clases de hechos, los aranceles a China, las medidas para todo origen y las declaraciones, y el subtítulo funciona como leyenda.</p>
+
+<figure><img src="figura-2.png" alt="Línea de tiempo con once hechos, uno por renglón, entre el 17 de enero y el 23 de abril de 2025. Abajo, las fechas, y arriba, los días desde la última llamada, de 0 a 98. En negro, la última llamada confirmada (17 de enero) y la asunción (20 de enero). En azul, los aranceles a China: 10 % (1 de febrero), 20 % (3 de marzo), 54 % (2 de abril), 104 % (8 de abril), 125 % (9 de abril) y la aclaración de 145 % (10 de abril). En gris, el 25 % al acero y al aluminio de todo origen (12 de marzo). En naranja, las declaraciones: dice que habló con Xi (10 de febrero) y dice que el arancel podría bajar (22 de abril). Una línea punteada marca el 23 de abril, a 96 días de la llamada" loading="lazy"></figure>
+
+<p>Con los hechos alineados sobre el tiempo se ve algo que la diagonal disimulaba. Entre el 3 de marzo y el 2 de abril no hubo ninguna medida dirigida a China, y entre el 2 y el 10 de abril hubo cuatro. Lo que no tiene esta figura, igual que el original, es el nivel de los aranceles, que solo aparece escrito en los rótulos.</p>
+
+<h2 id="el-nivel-de-los-aranceles">El nivel de los aranceles</h2>
+
+<p>La pregunta que el original quería contestar es cómo cambiaron los aranceles mientras los presidentes no hablaban, y para eso hay que graficar el arancel. La segunda propuesta muestra el arancel adicional general, el que se aplica a todos los productos, en las dos direcciones, el de los Estados Unidos a China en azul y el de China a los Estados Unidos en naranja. El original solo mostraba la primera dirección, y la respuesta china es parte de la misma historia.</p>
+
+<figure><img src="figura-3.png" alt="Gráfico de escalones del arancel adicional general entre el 17 de enero y el 23 de abril de 2025. En azul, de Estados Unidos a China: 0 hasta el 4 de febrero, 10 % hasta el 4 de marzo, 20 % hasta el 5 de abril, 30 % hasta el 9 de abril, 104 % el 9 de abril y 145 % desde el 10 de abril. En naranja, de China a Estados Unidos: 0 hasta el 10 de abril, 84 % el 10 y el 11 de abril, y 125 % desde el 12 de abril. Dos triángulos naranjas marcan los aranceles chinos por sector del 10 de febrero (10 y 15 % a carbón, gas, petróleo, maquinaria agrícola y algunos autos) y del 10 de marzo (10 y 15 % a productos agropecuarios). Una línea punteada marca la última llamada, el 17 de enero" loading="lazy"></figure>
+
+<p>Las decisiones de diseño son tres. Primero, las líneas son escalones, porque un arancel es un nivel que se mantiene hasta que otra medida lo cambia, y una línea en diagonal entre dos valores sugeriría porcentajes intermedios que nunca rigieron. Segundo, las fechas son las de entrada en vigor y no las de anuncio, porque es cuando el arancel empieza a cobrarse. Por eso aparece un escalón del 30 % entre el 5 y el 8 de abril, que el original no muestra, ya que el arancel mínimo del 10 % para todos los países entró en vigor antes que el 34 % específico para China. Tercero, la figura deja afuera los aranceles por sector, de los dos lados, y marca con triángulos los de China para que no desaparezcan del todo.</p>
+
+<p>Leída así, la figura muestra algo distinto de lo que sugiere la diagonal. Durante dos meses, los aranceles de los Estados Unidos fueron moderados y China respondió solo con aranceles a algunos sectores. Entre el 9 y el 12 de abril, las dos líneas suben casi en paralelo, con una o dos jornadas de diferencia entre cada medida y su respuesta, y desde el 12 de abril ninguna de las dos se movió.</p>
+
+<h2 id="lo-que-queda-afuera">Lo que queda afuera</h2>
+
+<p>El arancel general es una tasa nominal, y no dice cuánto se paga en promedio por lo que se importa. El 11 de abril, por ejemplo, los teléfonos inteligentes, las computadoras y otros productos electrónicos quedaron exceptuados del arancel recíproco, y esos productos son una parte importante de lo que los Estados Unidos le compran a China. Los porcentajes, además, se suman a los aranceles que ya regían desde 2018 y 2019 sobre buena parte del comercio entre los dos países. Para saber cuánto pesó cada medida haría falta la recaudación o un arancel promedio ponderado por lo que se importa, que todavía no se publicaron para estas semanas. Y ninguna de las dos figuras, igual que el original, puede decir si una llamada entre los presidentes habría cambiado algo.</p>
