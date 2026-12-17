@@ -1,0 +1,73 @@
+---
+title: "Cuatro es más alto que dieciséis mil"
+description: "Un gráfico de barras de 2020, publicado en r/dataisugly, que compara muertes de estadounidenses en seis desastres: barras que no guardan ninguna proporción con los números que llevan escritos, un eje que no está, colores por presidente y cifras de naturaleza distinta. Dos versiones proporcionales de los mismos datos."
+pubDate: 2026-12-17
+tags: ["Estadística", "Visualización", "Chartlatanes"]
+---
+<p>El gráfico de esta entrada lo publicó u/zonination en r/dataisugly, el foro de Reddit dedicado a los gráficos mal hechos, hace unos seis años. No tiene fecha, pero la cifra de COVID-19 la delata, porque los Estados Unidos llegaron a unas 16.700 muertes acumuladas alrededor del 10 de abril de 2020. Se titula <i>American Deaths by Disaster</i> («muertes de estadounidenses por desastre») y compara seis hechos, cada uno coloreado según el presidente que gobernaba cuando ocurrió.</p>
+
+<figure><img src="figura-1.png" alt="Gráfico original, titulado American Deaths by Disaster, con la nota Sources: Whitehouse.gov and Fox News. Seis barras verticales sin eje vertical, con el número escrito arriba de cada una. En naranja (Bush): 11 de septiembre, 2977, y huracán Katrina, 1836, las dos muy bajas. En azul (Obama): Bengasi, 4, la barra más alta del gráfico, y ébola, 2, de casi la mitad de esa altura. En rojo (Trump): huracán María, 2982, y COVID-19, 16693, las dos barras más bajas" loading="lazy"></figure>
+
+<p>Basta leer los números para notar que algo no anda bien. La barra más alta corresponde a 4 muertes y la más baja, a 16.693. Todo indica que el gráfico es una sátira, y la nota de fuentes («Whitehouse.gov and Fox News») sugiere qué miden las barras en realidad, algo así como la atención que cada hecho recibió en cierto canal de noticias. Ahora bien, que sea una broma no lo vuelve inútil. Al contrario, es un catálogo bastante completo de las maneras en que un gráfico de barras puede decir lo opuesto a sus datos, y como los errores están exagerados a propósito, se ven mejor que en un gráfico serio.</p>
+
+<h2 id="lo-que-mide-cada-barra">Lo que mide cada barra</h2>
+
+<p>En un gráfico de barras, la información está en la altura. Por eso las barras empiezan en cero y la altura de cada una es proporcional al valor que representa, de modo que una barra el doble de alta signifique el doble. Medimos en la imagen la altura de cada barra, en píxeles, desde la línea de base, y la dividimos por la cantidad de muertes que lleva escrita.</p>
+
+<table>
+<thead><tr><th>Hecho</th><th>Muertes</th><th>Altura (px)</th><th>Píxeles por cada mil muertes</th></tr></thead>
+<tbody>
+<tr><td>11 de septiembre</td><td>2.977</td><td>38</td><td>12,8</td></tr>
+<tr><td>Huracán Katrina</td><td>1.836</td><td>52</td><td>28,3</td></tr>
+<tr><td>Bengasi</td><td>4</td><td>443</td><td>110.750</td></tr>
+<tr><td>Ébola</td><td>2</td><td>196</td><td>98.000</td></tr>
+<tr><td>Huracán María</td><td>2.982</td><td>24</td><td>8,0</td></tr>
+<tr><td>COVID-19</td><td>16.693</td><td>18</td><td>1,1</td></tr>
+</tbody>
+</table>
+
+<p>Si el gráfico fuera proporcional, la última columna tendría el mismo valor en todas las filas, y en cambio va de 1,1 a 110.750. Las mediciones tienen un error de un píxel, más o menos, porque la imagen es chica y está comprimida, pero ese error no cambia nada a esta escala. Las dos barras azules son las únicas que guardan entre sí algo parecido a una proporción (443 contra 196, cuando debería ser el doble), y del resto no se puede deducir ninguna regla. El 11 de septiembre y el huracán María tienen casi la misma cifra, 2.977 y 2.982, y la barra del primero es un 58 % más alta. Katrina, con menos muertes que los dos, tiene una barra más alta que ambos.</p>
+
+<p>En <a href="../el-factor-de-mentira/">la entrada sobre el factor de mentira</a> vimos el índice de Tufte, que divide el tamaño de un efecto en el gráfico por el tamaño del mismo efecto en los datos. Si comparamos Bengasi con COVID-19, la barra de Bengasi es 24,6 veces la otra, mientras que sus muertes son 0,00024 veces las de COVID-19. El factor de mentira da alrededor de 102.700. En aquella entrada, el peor caso que dibujamos tenía un factor de 14,8.</p>
+
+<h2 id="un-eje-que-no-esta">Un eje que no está</h2>
+
+<p>Lo que permite todo esto es que el gráfico no tiene eje vertical. Si lo tuviera, con sus marcas y sus números, cada barra estaría obligada a terminar en el valor que le corresponde, o el lector vería la contradicción enseguida. Sin eje, las alturas no responden a nada y la única referencia son los números escritos arriba de cada barra.</p>
+
+<p>Esos números son correctos, o por lo menos son cifras que circulan, y ahí está el mecanismo que el gráfico parodia. Al mirar un gráfico de barras, lo primero que se percibe es la altura, y los números se leen después, si se leen. Cuando la altura y los números dicen cosas distintas, la impresión que queda es la de la altura. Quitar el eje y escribir los valores arriba es una práctica común y razonable, siempre que las barras sigan siendo proporcionales, porque entonces los números confirman lo que se ve, y este gráfico muestra lo que pasa cuando no lo son.</p>
+
+<h2 id="seis-cifras-que-no-son-del-mismo-tipo">Seis cifras que no son del mismo tipo</h2>
+
+<p>Aun con las barras corregidas, quedaría un problema en los datos, porque las seis cifras no miden lo mismo.</p>
+
+<ul>
+<li><b>Víctimas contadas una por una.</b> Los 2.977 muertos de los atentados del 11 de septiembre de 2001 (sin contar a los secuestradores) y los 4 estadounidenses muertos en el ataque a las instalaciones de los Estados Unidos en Bengasi, en 2012, son listas de personas con nombre.</li>
+<li><b>Un recuento oficial.</b> Los 1.836 muertos del huracán Katrina, en 2005, son la cifra más difundida, que suma varios estados y que tuvo revisiones posteriores.</li>
+<li><b>Una estimación.</b> Los 2.982 del huracán María, que en 2017 afectó sobre todo a Puerto Rico, salen de estimaciones de muertes en exceso, es decir, de comparar las muertes de los meses posteriores al huracán con las que se esperaban. La cifra oficial fue de 64 durante casi un año, hasta que en agosto de 2018 el gobierno de Puerto Rico adoptó la estimación de un estudio de la Universidad George Washington, de 2.975.</li>
+<li><b>Dos casos.</b> Las 2 muertes por ébola en los Estados Unidos, en 2014, fueron de personas que se habían contagiado en África occidental.</li>
+<li><b>Un conteo en curso.</b> Las 16.693 muertes por COVID-19 eran el acumulado de unas pocas semanas de una epidemia que recién empezaba. A fin de 2020 ya pasaban de 340.000.</li>
+</ul>
+
+<p>Poner en la misma fila de barras una lista de víctimas, una estimación estadística y un contador que todavía estaba subiendo invita a compararlos como si fueran equivalentes. El título tampoco ayuda, porque «muertes de estadounidenses por desastre» llama desastre a un atentado, a dos huracanes, a un ataque armado y a dos casos de una enfermedad.</p>
+
+<h2 id="tres-colores-tres-presidentes">Tres colores, tres presidentes</h2>
+
+<p>El color agrupa los hechos según quién era presidente en ese momento, y con eso sugiere una relación entre el presidente y la cifra que el gráfico no explica en ningún lado. Así, el lector termina viendo tres gobiernos con dos desastres cada uno. Además, los colores siguen a medias la convención de la política estadounidense, en la que el azul es el Partido Demócrata y el rojo, el Republicano. Obama está en azul y Trump en rojo, pero Bush, también republicano, está en naranja. Los tonos son los colores puros con nombre (<code>orange</code>, <code>blue</code>, <code>red</code>), con toda la saturación posible, y el azul y el rojo saturados, uno al lado del otro, parecen vibrar.</p>
+
+<p>El orden, en cambio, está bien. Los hechos van de 2001 a 2020, de izquierda a derecha, y como cada presidente gobernó un período continuo, el orden cronológico y el agrupamiento por color coinciden.</p>
+
+<h2 id="barras-que-miden">Barras que miden</h2>
+
+<p>La primera corrección es la obvia. Las mismas seis cifras, con barras proporcionales, horizontales (para que los nombres se lean sin girar la cabeza), ordenadas de mayor a menor y en un solo color, porque el presidente no es una variable que haga falta para leer las cifras. El año de cada hecho va en el rótulo, y las dos cifras que no son recuentos llevan la aclaración.</p>
+
+<figure><img src="figura-2.png" alt="Barras horizontales azules en escala lineal, ordenadas de mayor a menor: COVID-19 hasta abril de 2020, 16.693; huracán María (2017, estimación), 2.982; atentados del 11 de septiembre (2001), 2.977; huracán Katrina (2005), 1.836; ataque en Bengasi (2012), 4; ébola (2014), 2. Las barras de Bengasi y del ébola son tan cortas que no se ven" loading="lazy"></figure>
+
+<p>Con una escala proporcional, las barras de Bengasi y del ébola no llegan a medir un píxel. Siguen en el gráfico porque tienen su número escrito, pero visualmente desaparecen, y eso es exactamente lo que los datos dicen. El 11 de septiembre y María quedan iguales, como corresponde a dos cifras que difieren en cinco muertes.</p>
+
+<h2 id="la-escala-logaritmica">La escala logarítmica</h2>
+
+<p>Si interesa ver también los hechos más chicos, la alternativa es la escala logarítmica, en la que cada marca del eje es diez veces la anterior. Las seis cifras van de 2 a 16.693, es decir, abarcan cuatro órdenes de magnitud, y en esta escala todas ocupan un lugar visible. Usamos puntos y no barras, porque en escala logarítmica no hay cero desde donde empezar una barra, y cualquier punto de partida que se elija cambia su longitud.</p>
+
+<figure><img src="figura-3.png" alt="Gráfico de puntos con escala horizontal logarítmica, de 1 a 100.000. Ébola, 2, y Bengasi, 4, quedan a la izquierda, entre 1 y 10. Katrina, 1.836, 11 de septiembre, 2.977, y María, 2.982, quedan entre 1.000 y 10.000, y COVID-19, 16.693, apenas pasa los 10.000" loading="lazy"></figure>
+
+<p>El precio es que la distancia entre dos puntos ya no representa una diferencia sino un cociente. El espacio entre el ébola y Bengasi, que difieren en 2 muertes, es mayor que el que hay entre Katrina y el 11 de septiembre, que difieren en más de 1.100, porque en el primer caso una cifra es el doble de la otra y en el segundo, 1,6 veces. Por eso el subtítulo avisa cómo leer el eje. Ninguna de las dos versiones resuelve el problema de mezclar recuentos, estimaciones y un contador en marcha, que solo se arregla eligiendo qué se quiere comparar antes de dibujar.</p>
