@@ -100,7 +100,7 @@ precio producto = case Map.lookup producto precios of
 precio "alfajor"   -- "alfajor cuesta 850"
 precio "chicle"    -- "no hay chicle"</code></pre>
 
-<p>Si omitimos la rama de <code>Nothing</code>, <code>-Wall</code> avisa igual que con el triángulo. En Clojure, en cambio, el <code>nil</code> sigue viaje hasta que alguna función no sabe qué hacer con él. (Clojure tiene una biblioteca de pattern matching, core.match, pero no forma parte del lenguaje.)</p>
+<p>Si omitimos la rama de <code>Nothing</code>, <code>-Wall</code> avisa igual que con el triángulo. En Clojure, en cambio, nada obliga a revisar si llegó un <code>nil</code>, y el error aparece recién cuando alguna función no puede trabajar con él. (Clojure tiene una biblioteca de pattern matching, core.match, pero no forma parte del lenguaje.)</p>
 
 <h2>Clases sin objetos</h2>
 
